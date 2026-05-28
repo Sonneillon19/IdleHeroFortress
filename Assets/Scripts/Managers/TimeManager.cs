@@ -31,6 +31,11 @@ namespace IdleHeroFortress.Managers
             }
 
             Instance = this;
+            if (transform.parent != null)
+            {
+                transform.SetParent(null);
+            }
+
             DontDestroyOnLoad(gameObject);
 
             CurrentSpeed = defaultSpeed;

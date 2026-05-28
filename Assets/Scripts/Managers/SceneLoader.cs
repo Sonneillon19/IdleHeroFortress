@@ -16,6 +16,7 @@ namespace IdleHeroFortress.Managers
         public static SceneLoader Instance { get; private set; }
 
         private const string GameplaySceneName = "Gameplay_Main";
+        private const string CombatTestSceneName = "Combat_Test";
 
         private void Awake()
         {
@@ -26,6 +27,11 @@ namespace IdleHeroFortress.Managers
             }
 
             Instance = this;
+            if (transform.parent != null)
+            {
+                transform.SetParent(null);
+            }
+
             DontDestroyOnLoad(gameObject);
         }
 
@@ -36,7 +42,13 @@ namespace IdleHeroFortress.Managers
         {
             LoadScene(GameplaySceneName, GameState.Gameplay);
         }
-
+        /// <summary>
+        /// Loads test gameplay scene.
+        /// </summary>
+        public void LoadCombatTest()
+        {
+            LoadScene(CombatTestSceneName, GameState.Gameplay);
+        }
         /// <summary>
         /// Loads a scene by name and updates the global game state.
         /// </summary>

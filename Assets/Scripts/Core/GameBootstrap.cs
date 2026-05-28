@@ -40,7 +40,8 @@ namespace IdleHeroFortress.Core
 
             if (loadGameplayOnStart)
             {
-                SceneLoader.Instance.LoadGameplay();
+                //SceneLoader.Instance.LoadGameplay();
+                SceneLoader.Instance.LoadCombatTest();
             }
         }
     }

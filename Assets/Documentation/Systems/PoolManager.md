@@ -37,3 +37,37 @@ It only manages object reuse.
 
 ```text
 Scripts/Managers/PoolManager.cs
+Example
+
+Register a pool:
+
+PoolManager.Instance.RegisterPool("Enemy_Goblin", goblinPrefab, 10);
+
+Get an object:
+
+GameObject enemy = PoolManager.Instance.GetFromPool(
+    "Enemy_Goblin",
+    spawnPosition,
+    Quaternion.identity
+);
+
+Return an object:
+
+PoolManager.Instance.ReturnToPool("Enemy_Goblin", enemy);
+Recommended pool keys
+
+Use clear and stable names:
+
+Enemy_Goblin
+Enemy_Slime
+Projectile_Arrow
+VFX_Hit
+UI_DamageNumber
+Loot_GoldCoin
+Design Notes
+
+This pool is key-based.
+
+A prefab must be registered before objects can be requested.
+
+In future versions, pool configuration may move to ScriptableObjects.

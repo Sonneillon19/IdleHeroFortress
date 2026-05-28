@@ -20,19 +20,27 @@ namespace IdleHeroFortress.Managers
 
         private string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
 
-        private void Awake()
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
-
-            LoadOrCreateSave();
+            Destroy(gameObject);
+            return;
         }
+
+        Instance = this;
+
+        if (transform.parent != null)
+        {
+            transform.SetParent(null);
+        }
+
+        DontDestroyOnLoad(gameObject);
+
+        LoadOrCreateSave();
+
+        Debug.Log("[SaveManager] SaveManager ready.");
+    }
 
         /// <summary>
         /// Loads the save file if it exists. Otherwise, creates a new save.

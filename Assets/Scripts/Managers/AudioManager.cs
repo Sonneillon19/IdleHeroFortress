@@ -37,8 +37,12 @@ namespace IdleHeroFortress.Managers
                 Destroy(gameObject);
                 return;
             }
-
             Instance = this;
+            if (transform.parent != null)
+            {
+                transform.SetParent(null);
+            }
+
             DontDestroyOnLoad(gameObject);
 
             EnsureAudioSources();
