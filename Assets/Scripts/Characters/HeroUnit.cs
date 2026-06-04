@@ -5,8 +5,8 @@ namespace IdleHeroFortress.Characters
 {
     public sealed class HeroUnit : MonoBehaviour
     {
-        [Header("Identity")]
-        [SerializeField] private string heroId = "hero_test";
+        [Header("Definition")]
+        [SerializeField] private HeroDefinition heroDefinition;
 
         [Header("Progression")]
         [SerializeField] private int level = 1;
@@ -15,7 +15,9 @@ namespace IdleHeroFortress.Characters
         [Header("References")]
         [SerializeField] private HealthComponent healthComponent;
 
-        public string HeroId => heroId;
+        public HeroDefinition Definition => heroDefinition;
+        public string HeroId => heroDefinition != null ? heroDefinition.HeroId : "undefined";
+        public string HeroName => heroDefinition != null ? heroDefinition.HeroName : "Unknown Hero";
         public int Level => level;
         public int CurrentUpgradeCost => baseUpgradeCost * level;
 
@@ -29,23 +31,32 @@ namespace IdleHeroFortress.Characters
             ApplyLevelStats();
         }
 
+        public void Initialize(HeroDefinition definition)
+        {
+            heroDefinition = definition;
+            level = 1;
+            ApplyLevelStats();
+        }
+
         public void LevelUp()
         {
             level++;
             ApplyLevelStats();
 
-            Debug.Log($"[HeroUnit] {heroId} upgraded to level {level}");
+            Debug.Log($"[HeroUnit] {HeroName} upgraded to level {level}");
         }
 
         private void ApplyLevelStats()
         {
-            if (healthComponent == null)
+            if (healthComponent == null || heroDefinition == null)
                 return;
 
             CombatStats stats = healthComponent.GetStats();
 
-            stats.AttackDamage = 10 + ((level - 1) * 5);
-            stats.MaxHealth = 100 + ((level - 1) * 20);
+            stats.AttackDamage = heroDefinition.BaseDamage + ((level - 1) * 5);
+            stats.MaxHealth = heroDefinition.BaseHealth + ((level - 1) * 20);
+            stats.AttackCooldown = heroDefinition.AttackCooldown;
+            stats.AttackRange = heroDefinition.AttackRange;
 
             healthComponent.ResetHealth();
         }

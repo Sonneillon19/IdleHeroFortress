@@ -4,29 +4,64 @@ using UnityEngine;
 
 namespace IdleHeroFortress.Characters
 {
-    /// <summary>
-    /// Handles basic hero spawning into available board slots.
-    /// </summary>
     public sealed class HeroSpawner : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private HeroBoardManager boardManager;
-
-        [Header("Hero Prefab")]
-        [SerializeField] private GameObject heroPrefab;
+        [SerializeField] private HeroDatabase heroDatabase;
 
         [Header("Debug")]
-        [SerializeField] private bool spawnOnStart = true;
+        [SerializeField] private bool spawnOnStart = false;
 
         private void Start()
         {
             if (spawnOnStart)
             {
-                SpawnHero();
+                SpawnRandomHero();
             }
         }
 
-        public void SpawnHero()
+        public void SpawnRandomHero()
+        {
+            if (heroDatabase == null)
+            {
+                Debug.LogError("[HeroSpawner] HeroDatabase is missing.");
+                return;
+            }
+
+            HeroDefinition definition = heroDatabase.GetRandomHero();
+
+            if (definition == null)
+            {
+                Debug.LogError("[HeroSpawner] No hero definition available.");
+                return;
+            }
+
+            SpawnHero(definition);
+        }
+
+        public void SpawnKnight()
+        {
+            SpawnHeroById("knight");
+        }
+
+        public void SpawnHeroById(string heroId)
+        {
+            if (heroDatabase == null)
+            {
+                Debug.LogError("[HeroSpawner] HeroDatabase is missing.");
+                return;
+            }
+
+            HeroDefinition definition = heroDatabase.GetHeroById(heroId);
+
+            if (definition == null)
+                return;
+
+            SpawnHero(definition);
+        }
+
+        private void SpawnHero(HeroDefinition definition)
         {
             if (boardManager == null)
             {
@@ -34,9 +69,9 @@ namespace IdleHeroFortress.Characters
                 return;
             }
 
-            if (heroPrefab == null)
+            if (definition.HeroPrefab == null)
             {
-                Debug.LogError("[HeroSpawner] Hero prefab is missing.");
+                Debug.LogError($"[HeroSpawner] Hero prefab is missing for {definition.HeroName}.");
                 return;
             }
 
@@ -48,12 +83,20 @@ namespace IdleHeroFortress.Characters
                 return;
             }
 
-            GameObject hero = Instantiate(heroPrefab);
-            slot.PlaceHero(hero);
+            GameObject heroObject = Instantiate(definition.HeroPrefab);
 
-            EventBus.Publish(new HeroSpawnedEvent("hero_test", hero));
+            HeroUnit heroUnit = heroObject.GetComponent<HeroUnit>();
 
-            Debug.Log($"[HeroSpawner] Hero spawned in slot {slot.Column}, {slot.Row}");
+            if (heroUnit != null)
+            {
+                heroUnit.Initialize(definition);
+            }
+
+            slot.PlaceHero(heroObject);
+
+            EventBus.Publish(new HeroSpawnedEvent(definition.HeroId, heroObject));
+
+            Debug.Log($"[HeroSpawner] Spawned {definition.HeroName} in slot {slot.Column}, {slot.Row}");
         }
     }
 }

@@ -32,7 +32,7 @@ namespace IdleHeroFortress.UI
             HealthComponent health = hero.GetComponent<HealthComponent>();
             CombatStats stats = health.GetStats();
 
-            heroNameText.text = hero.HeroId;
+            heroNameText.text = hero.HeroName;
             levelText.text = $"Lv. {hero.Level}";
             damageText.text = $"Damage: {stats.AttackDamage}";
             healthText.text = $"HP: {stats.MaxHealth}";

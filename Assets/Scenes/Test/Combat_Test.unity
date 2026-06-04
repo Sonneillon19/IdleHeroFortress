@@ -1398,7 +1398,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1190030600}
         m_TargetAssemblyTypeName: IdleHeroFortress.Characters.HeroSpawner, Assembly-CSharp
-        m_MethodName: SpawnHero
+        m_MethodName: SpawnRandomHero
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1613,7 +1613,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroSpawner
   boardManager: {fileID: 590110648}
-  heroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
   spawnOnStart: 0
 --- !u!4 &1190030601
 Transform:
