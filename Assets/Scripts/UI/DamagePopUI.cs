@@ -25,7 +25,6 @@ namespace IdleHeroFortress.UI
         private void Update()
         {
             transform.position += Vector3.up * moveSpeed * Time.deltaTime;
-            transform.rotation = Quaternion.Euler(60f, 0f, 0f);
 
             timer += Time.deltaTime;
 

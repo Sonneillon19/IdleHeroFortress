@@ -1,0 +1,51 @@
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Combat;
+using TMPro;
+using UnityEngine;
+
+namespace IdleHeroFortress.UI
+{
+    public sealed class SelectedHeroPanelUI : MonoBehaviour
+    {
+        [Header("Labels")]
+        [SerializeField] private TMP_Text heroNameText;
+        [SerializeField] private TMP_Text levelText;
+        [SerializeField] private TMP_Text damageText;
+        [SerializeField] private TMP_Text healthText;
+        [SerializeField] private TMP_Text upgradeCostText;
+
+        private void Update()
+        {
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            if (HeroSelectionManager.Instance == null ||
+                HeroSelectionManager.Instance.SelectedHero == null)
+            {
+                SetEmpty();
+                return;
+            }
+
+            HeroUnit hero = HeroSelectionManager.Instance.SelectedHero;
+            HealthComponent health = hero.GetComponent<HealthComponent>();
+            CombatStats stats = health.GetStats();
+
+            heroNameText.text = hero.HeroId;
+            levelText.text = $"Lv. {hero.Level}";
+            damageText.text = $"Damage: {stats.AttackDamage}";
+            healthText.text = $"HP: {stats.MaxHealth}";
+            upgradeCostText.text = $"Upgrade: {hero.CurrentUpgradeCost} gold";
+        }
+
+        private void SetEmpty()
+        {
+            heroNameText.text = "No hero selected";
+            levelText.text = "-";
+            damageText.text = "-";
+            healthText.text = "-";
+            upgradeCostText.text = "-";
+        }
+    }
+}

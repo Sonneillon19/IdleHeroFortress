@@ -4,21 +4,26 @@ using UnityEngine;
 namespace IdleHeroFortress.Combat
 {
     /// <summary>
-    /// Automatically attacks a target HealthComponent.
+    /// Automatically attacks the current target provided by AutoTargetComponent.
     /// </summary>
     public sealed class AutoAttackComponent : MonoBehaviour
     {
         [Header("Combat")]
         [SerializeField] private HealthComponent selfHealth;
 
-        [Header("Target")]
-        [SerializeField] private HealthComponent targetHealth;
+        [Header("Targeting")]
+        [SerializeField] private AutoTargetComponent autoTarget;
 
         private float attackTimer;
 
         private void Update()
         {
-            if (selfHealth == null || targetHealth == null)
+            if (selfHealth == null || autoTarget == null)
+                return;
+
+            HealthComponent targetHealth = autoTarget.CurrentTarget;
+
+            if (targetHealth == null)
                 return;
 
             if (!selfHealth.IsAlive || !targetHealth.IsAlive)
@@ -36,11 +41,10 @@ namespace IdleHeroFortress.Combat
                 return;
 
             attackTimer = 0f;
-
-            PerformAttack(stats);
+            PerformAttack(stats, targetHealth);
         }
 
-        private void PerformAttack(CombatStats stats)
+        private void PerformAttack(CombatStats stats, HealthComponent targetHealth)
         {
             DamageInfo damageInfo = new DamageInfo(
                 stats.AttackDamage,
