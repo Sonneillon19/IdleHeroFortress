@@ -9,6 +9,8 @@ namespace IdleHeroFortress.Characters
     {
         [Header("Identity")]
         public string HeroId;
+        [Header("Role")]
+        public HeroRole Role;
         public string HeroName;
         [TextArea]
         public string Description;
@@ -25,5 +27,13 @@ namespace IdleHeroFortress.Characters
 
         [Header("Progression")]
         public HeroRarity Rarity;
+
+        [Header("Materials")]
+        public Material HeroMaterial;
+
+        [Header("Skill")]
+        public HeroSkillType SkillType;
+        public float SkillCooldown = 5f;
+        public int SkillPower = 20;
     }
 }

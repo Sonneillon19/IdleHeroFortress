@@ -90,6 +90,13 @@ namespace IdleHeroFortress.Characters
             if (heroUnit != null)
             {
                 heroUnit.Initialize(definition);
+                HeroVisualController visualController =
+                heroObject.GetComponent<HeroVisualController>();
+
+                if (visualController != null)
+                {
+                    visualController.ApplyDefinition(definition);
+                }
             }
 
             slot.PlaceHero(heroObject);

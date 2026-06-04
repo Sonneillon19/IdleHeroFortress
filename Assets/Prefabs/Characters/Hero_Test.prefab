@@ -527,6 +527,8 @@ GameObject:
   - component: {fileID: 3771127494212700709}
   - component: {fileID: 3800001792806416315}
   - component: {fileID: 9115643842674953562}
+  - component: {fileID: 8626010872703304709}
+  - component: {fileID: 7155584340529673147}
   m_Layer: 0
   m_Name: Hero_Test
   m_TagString: Untagged
@@ -612,7 +614,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a99de2329e9af24aa833da7fc749202, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroUnit
-  heroId: hero_test
+  heroDefinition: {fileID: 0}
   level: 1
   baseUpgradeCost: 25
   healthComponent: {fileID: 3470993092633614214}
@@ -662,6 +664,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.SelectionIndicator
   indicatorVisual: {fileID: 2524576922517948399}
+--- !u!114 &8626010872703304709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6286021723543781849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 452efbecfcbc125449af4af41a05c1d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroVisualController
+  targetRenderer: {fileID: 473191833137754307}
+--- !u!114 &7155584340529673147
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6286021723543781849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d702a7c6aaabaa441b8f2017091bd4c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroSkillComponent
+  heroUnit: {fileID: 8718259143099076258}
+  autoTarget: {fileID: 6374682124695333361}
 --- !u!1 &9054513444740659174
 GameObject:
   m_ObjectHideFlags: 0

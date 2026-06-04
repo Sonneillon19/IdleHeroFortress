@@ -12,14 +12,19 @@ namespace IdleHeroFortress.UI
 
         private float timer;
 
-        public void Initialize(int damageAmount)
+        public void Initialize(int damageAmount, bool isSkillDamage = false)
         {
             timer = 0f;
 
-            if (damageText != null)
-            {
-                damageText.text = damageAmount.ToString();
-            }
+            if (damageText == null)
+                return;
+
+            damageText.text = isSkillDamage
+                ? $"SKILL {damageAmount}"
+                : damageAmount.ToString();
+
+            damageText.fontSize = isSkillDamage ? 20f : 18f;
+            damageText.color = isSkillDamage ? Color.red : Color.white;
         }
 
         private void Update()

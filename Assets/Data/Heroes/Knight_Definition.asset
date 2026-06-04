@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Knight_Definition
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroDefinition
   HeroId: knight
+  Role: 0
   HeroName: Knight
   Description: 
   BaseHealth: 100
@@ -22,3 +23,7 @@ MonoBehaviour:
   HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
   Portrait: {fileID: 0}
   Rarity: 0
+  HeroMaterial: {fileID: 2100000, guid: 184b5f1cb01e76348a1ec578afca5e32, type: 2}
+  SkillType: 2
+  SkillCooldown: 5
+  SkillPower: 25

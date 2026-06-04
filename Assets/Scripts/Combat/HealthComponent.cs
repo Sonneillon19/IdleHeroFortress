@@ -39,7 +39,7 @@ namespace IdleHeroFortress.Combat
             if (!IsAlive)
                 return;
 
-            ShowDamagePopup(damageInfo.Amount);
+            ShowDamagePopup(damageInfo.Amount, damageInfo.IsSkillDamage);
             CurrentHealth -= damageInfo.Amount;
 
             if (CurrentHealth <= 0)
@@ -83,7 +83,7 @@ namespace IdleHeroFortress.Combat
                 canvas.enabled = isActive;
             }
         }
-        private void ShowDamagePopup(int amount)
+        private void ShowDamagePopup(int amount, bool isSkillDamage)
         {
             if (damagePopupPrefab == null)
                 return;
@@ -94,7 +94,22 @@ namespace IdleHeroFortress.Combat
                 Quaternion.identity
             );
 
-            popup.Initialize(amount);
+            popup.Initialize(amount, isSkillDamage);
+        }
+
+        public void Heal(int amount)
+        {
+            if (!IsAlive)
+                return;
+
+            CombatStats stats = GetStats();
+
+            CurrentHealth += amount;
+
+            if (CurrentHealth > stats.MaxHealth)
+            {
+                CurrentHealth = stats.MaxHealth;
+            }
         }
     }
 }

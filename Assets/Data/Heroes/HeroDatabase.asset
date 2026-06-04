@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroDatabase
   heroes:
   - {fileID: 11400000, guid: fc116c69156ddd348a785b2bc4416b18, type: 2}
+  - {fileID: 11400000, guid: 285d1ab1febb7824eb9666c7539a2413, type: 2}
+  - {fileID: 11400000, guid: 36c96c0271d3fa3499aa0cc7ddf9dca5, type: 2}
