@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
@@ -114,14 +115,53 @@ namespace IdleHeroFortress.Characters
 
         private void UseHeal(HeroDefinition definition)
         {
-            HealthComponent selfHealth = GetComponent<HealthComponent>();
+            HeroUnit targetHero = FindLowestHealthAlly();
 
-            if (selfHealth == null || !selfHealth.IsAlive)
+            if (targetHero == null)
                 return;
 
-            selfHealth.Heal(definition.SkillPower);
+            HealthComponent targetHealth =
+                targetHero.GetComponent<HealthComponent>();
 
-            Debug.Log($"[HeroSkill] {heroUnit.HeroName} used Heal.");
+            if (targetHealth == null)
+                return;
+
+            targetHealth.Heal(definition.SkillPower);
+
+            Debug.Log(
+                $"[HeroSkill] {heroUnit.HeroName} healed {targetHero.HeroName} for {definition.SkillPower}"
+            );
+        }
+
+        private HeroUnit FindLowestHealthAlly()
+        {
+            List<HeroUnit> heroes = HeroFinder.GetAllHeroes();
+
+            HeroUnit lowestHero = null;
+            float lowestHealthPercent = 1f;
+
+            foreach (HeroUnit hero in heroes)
+            {
+                if (hero == null)
+                    continue;
+
+                HealthComponent health =
+                    hero.GetComponent<HealthComponent>();
+
+                if (health == null || !health.IsAlive)
+                    continue;
+
+                if (health.HealthPercentage >= 1f)
+                    continue;
+
+                if (health.HealthPercentage < lowestHealthPercent)
+                {
+                    lowestHealthPercent = health.HealthPercentage;
+                    lowestHero = hero;
+                }
+            }
+
+            return lowestHero;
         }
     }
 }

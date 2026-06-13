@@ -173,7 +173,7 @@ GameObject:
   m_Component:
   - component: {fileID: 156582750}
   m_Layer: 0
-  m_Name: EnemySpawnPoint
+  m_Name: EnemySpawn_Top
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -188,7 +188,7 @@ Transform:
   m_GameObject: {fileID: 156582749}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.5, y: 0, z: 2.6}
+  m_LocalPosition: {x: 2, y: 0, z: 5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -360,11 +360,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc7903e957e184244b3ff3cc1f2841c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemySpawner
-  enemyPrefab: {fileID: 6275102745179610025, guid: e2227a77a05c58b4f806b0b555669d9d, type: 3}
-  spawnPoint: {fileID: 156582750}
-  autoSpawnOnStart: 1
+  enemyDefinitions:
+  - {fileID: 11400000, guid: 5e38ea5f96660884995ab4677db9d953, type: 2}
+  - {fileID: 11400000, guid: 1ae3415be15b09048aedb32588c43272, type: 2}
+  - {fileID: 11400000, guid: 622491034b01c8d45ad555f6791d65ed, type: 2}
+  spawnPoints:
+  - {fileID: 156582750}
+  - {fileID: 575406596}
+  - {fileID: 1136252007}
+  - {fileID: 1145108257}
   waveManager: {fileID: 394013477}
-  respawnDelay: 2
+  autoSpawnOnStart: 1
+  baseTarget: {fileID: 1917956261}
+  spawnDelay: 0.2
 --- !u!4 &354548751
 Transform:
   m_ObjectHideFlags: 0
@@ -409,7 +417,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8891ca93a61e2d746be110b8ad0e53a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Combat.WaveManager
-  enemiesPerWave: 2
+  baseEnemiesPerWave: 3
+  maxEnemiesPerWave: 50
+  enemiesIncreaseEveryWaves: 2
+  bossEveryWaves: 10
 --- !u!4 &394013478
 Transform:
   m_ObjectHideFlags: 0
@@ -1075,6 +1086,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 462034257}
   m_CullTransparentMesh: 1
+--- !u!1 &575406595
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 575406596}
+  m_Layer: 0
+  m_Name: EnemySpawn_MidTop
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &575406596
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 575406595}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &580046584
 GameObject:
   m_ObjectHideFlags: 0
@@ -1229,8 +1271,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b3d99e5ef184b3479c3de764fd6ff10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroBoardManager
-  columns: 5
-  rows: 4
+  columns: 4
+  rows: 3
   slotSpacing: 1.15
   slotPrefab: {fileID: 6783542420939504207, guid: 887f270d3c527e345a3ad00c8c65f69c, type: 3}
 --- !u!4 &590110649
@@ -1454,6 +1496,68 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &1136252006
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1136252007}
+  m_Layer: 0
+  m_Name: EnemySpawn_Mid
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1136252007
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1136252006}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1145108256
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1145108257}
+  m_Layer: 0
+  m_Name: EnemySpawn_Bottom
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1145108257
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1145108256}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2, y: 0, z: 2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1147515733
 GameObject:
   m_ObjectHideFlags: 0
@@ -2638,6 +2742,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1917956260
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1917956261}
+  m_Layer: 0
+  m_Name: BaseTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1917956261
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1917956260}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2038260493
 GameObject:
   m_ObjectHideFlags: 0
@@ -2917,6 +3052,9 @@ SceneRoots:
   - {fileID: 1121119534}
   - {fileID: 1104966425}
   - {fileID: 156582750}
+  - {fileID: 575406596}
+  - {fileID: 1136252007}
+  - {fileID: 1145108257}
   - {fileID: 354548751}
   - {fileID: 394013478}
   - {fileID: 580046589}
@@ -2924,3 +3062,4 @@ SceneRoots:
   - {fileID: 1190030601}
   - {fileID: 1723482685}
   - {fileID: 104119666}
+  - {fileID: 1917956261}

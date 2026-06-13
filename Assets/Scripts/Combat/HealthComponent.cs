@@ -13,9 +13,12 @@ namespace IdleHeroFortress.Combat
         [Header("Combat Stats")]
         [SerializeField] private CombatStats combatStats;
         [SerializeField] private DamagePopupUI damagePopupPrefab;
+        [SerializeField]private bool isEnemy;
         public int CurrentHealth { get; private set; }
 
         public bool IsAlive => CurrentHealth > 0;
+
+        public int CurrentHealthValue => CurrentHealth;
 
         private void Awake()
         {
@@ -62,6 +65,8 @@ namespace IdleHeroFortress.Combat
             );
 
             SetVisualsActive(false);
+
+            Destroy(gameObject, 0.1f);
         }
 
         /// <summary>
@@ -109,6 +114,19 @@ namespace IdleHeroFortress.Combat
             if (CurrentHealth > stats.MaxHealth)
             {
                 CurrentHealth = stats.MaxHealth;
+            }
+        }
+
+        public float HealthPercentage
+        {
+            get
+            {
+                CombatStats stats = GetStats();
+
+                if (stats.MaxHealth <= 0)
+                    return 0f;
+
+                return (float)CurrentHealth / stats.MaxHealth;
             }
         }
     }

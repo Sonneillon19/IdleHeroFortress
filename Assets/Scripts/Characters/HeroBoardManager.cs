@@ -87,5 +87,62 @@ namespace IdleHeroFortress.Characters
 
             return null;
         }
+        public IEnumerable<BoardSlot> GetFrontRowSlots()
+        {
+            foreach (BoardSlot slot in slots)
+            {
+                if (slot.IsFrontRow)
+                    yield return slot;
+            }
+        }
+        public IEnumerable<BoardSlot> GetBackRowSlots()
+        {
+            foreach (BoardSlot slot in slots)
+            {
+                if (slot.IsBackRow)
+                    yield return slot;
+            }
+        }
+        public BoardSlot GetBestAvailableSlot(HeroFormationRow preferredRow)
+        {
+            BoardSlot slot = GetAvailableSlotByPreferredRow(preferredRow);
+
+            if (slot != null)
+                return slot;
+
+            return GetFirstAvailableSlot();
+        }
+
+        private BoardSlot GetAvailableSlotByPreferredRow(HeroFormationRow preferredRow)
+        {
+            foreach (BoardSlot slot in slots)
+            {
+                if (!slot.CanPlaceHero())
+                    continue;
+
+                switch (preferredRow)
+                {
+                    case HeroFormationRow.Front:
+                        if (slot.IsFrontRow)
+                            return slot;
+                        break;
+
+                    case HeroFormationRow.Middle:
+                        if (slot.IsMiddleRow)
+                            return slot;
+                        break;
+
+                    case HeroFormationRow.Back:
+                        if (slot.IsBackRow)
+                            return slot;
+                        break;
+
+                    case HeroFormationRow.Any:
+                        return slot;
+                }
+            }
+
+            return null;
+        }
     }
 }
