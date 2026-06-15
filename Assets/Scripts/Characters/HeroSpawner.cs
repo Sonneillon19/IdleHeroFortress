@@ -1,6 +1,5 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
-using IdleHeroFortress.Characters;
 using UnityEngine;
 
 namespace IdleHeroFortress.Characters
@@ -76,8 +75,7 @@ namespace IdleHeroFortress.Characters
                 return;
             }
 
-            HeroFormationRow preferredRow = GetPreferredRow(definition);
-            BoardSlot slot = boardManager.GetBestAvailableSlot(preferredRow);
+            BoardSlot slot = boardManager.GetFirstAvailableSlot();
 
             if (slot == null)
             {
@@ -106,26 +104,6 @@ namespace IdleHeroFortress.Characters
             EventBus.Publish(new HeroSpawnedEvent(definition.HeroId, heroObject));
 
             Debug.Log($"[HeroSpawner] Spawned {definition.HeroName} in slot {slot.Column}, {slot.Row}");
-        }
-        private HeroFormationRow GetPreferredRow(HeroDefinition heroDefinition)
-        {
-            if (heroDefinition == null)
-                return HeroFormationRow.Any;
-
-            switch (heroDefinition.HeroId)
-            {
-                case "Knight":
-                    return HeroFormationRow.Front;
-
-                case "Archer":
-                    return HeroFormationRow.Back;
-
-                case "Priest":
-                    return HeroFormationRow.Back;
-
-                default:
-                    return HeroFormationRow.Any;
-            }
         }
     }
 }

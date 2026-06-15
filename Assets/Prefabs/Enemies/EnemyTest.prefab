@@ -274,8 +274,6 @@ GameObject:
   - component: {fileID: 5680601420867840368}
   - component: {fileID: 6026415341562263068}
   - component: {fileID: 8983830725825865467}
-  - component: {fileID: 5995593193805672871}
-  - component: {fileID: 9014270025991794026}
   m_Layer: 0
   m_Name: EnemyTest
   m_TagString: Enemy
@@ -315,11 +313,10 @@ MonoBehaviour:
   combatStats:
     MaxHealth: 50
     AttackDamage: 5
-    AttackRange: 3
+    AttackRange: 2
     AttackCooldown: 1
     GoldReward: 10
   damagePopupPrefab: {fileID: 6828132899518169834, guid: 12eed22aa4b36f2489c8e5473fabf904, type: 3}
-  isEnemy: 1
 --- !u!114 &8983830725825865467
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -333,38 +330,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyScalingComponent
   healthComponent: {fileID: 6026415341562263068}
---- !u!114 &5995593193805672871
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6275102745179610025}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e8039a82da677654cae11185b1963f21, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyAttackComponent
-  selfHealth: {fileID: 6026415341562263068}
-  attackCooldown: 1.5
-  attackDamage: 5
---- !u!114 &9014270025991794026
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6275102745179610025}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2ad847a34e6b5f844b941bf89b8fd288, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyMovementComponent
-  selfHealth: {fileID: 0}
-  enemyAttackComponent: {fileID: 0}
-  baseTarget: {fileID: 0}
-  moveSpeed: 1.5
-  stopDistance: 0.25
 --- !u!1 &8776925344099260617
 GameObject:
   m_ObjectHideFlags: 0

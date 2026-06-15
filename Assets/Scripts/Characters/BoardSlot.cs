@@ -16,10 +16,6 @@ namespace IdleHeroFortress.Characters
 
         public int Column => column;
         public int Row => row;
-        public bool IsFrontRow => row == 3;
-        public bool IsMiddleRow => row > 0 && row < 3;
-        public bool IsBackRow => row == 0;
-        public int FormationPriority => row;
         public bool IsOccupied => isOccupied;
         public GameObject CurrentHero { get; private set; }
 

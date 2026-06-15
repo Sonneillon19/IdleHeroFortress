@@ -1,8 +1,7 @@
 using System.Collections;
-using System.Collections.Generic;
-using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Combat;
 using UnityEngine;
 
 namespace IdleHeroFortress.Enemies
@@ -10,157 +9,77 @@ namespace IdleHeroFortress.Enemies
     public sealed class EnemySpawner : MonoBehaviour
     {
         [Header("Spawn")]
-        [SerializeField] private EnemyDefinition[] enemyDefinitions;
-        [SerializeField] private Transform[] spawnPoints;
-        [SerializeField] private WaveManager waveManager;
+        [SerializeField] private GameObject enemyPrefab;
+        [SerializeField] private Transform spawnPoint;
         [SerializeField] private bool autoSpawnOnStart = true;
-        [SerializeField] private Transform baseTarget;
+        [SerializeField] private WaveManager waveManager;
 
-        [Header("Spawn Settings")]
-        [SerializeField] private float spawnDelay = 1f;
+        [Header("Respawn")]
+        [SerializeField] private float respawnDelay = 2f;
 
-        private readonly List<GameObject> activeEnemies = new();
-        private int spawnedEnemiesThisWave;
+        private GameObject currentEnemy;
         private Coroutine spawnCoroutine;
 
         private void OnEnable()
         {
             EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
-            EventBus.Subscribe<WaveStartedEvent>(OnWaveStarted);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
-            EventBus.Unsubscribe<WaveStartedEvent>(OnWaveStarted);
         }
 
         private void Start()
         {
-            if (autoSpawnOnStart && waveManager != null)
+            if (autoSpawnOnStart)
             {
-                StartSpawningWave();
+                SpawnEnemy();
             }
-        }
-
-        private void OnWaveStarted(WaveStartedEvent eventData)
-        {
-            StartSpawningWave();
         }
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
         {
-            if (eventData.EnemyObject != null)
-            {
-                activeEnemies.Remove(eventData.EnemyObject);
-            }
-        }
-
-        private void StartSpawningWave()
-        {
-            spawnedEnemiesThisWave = 0;
-            activeEnemies.Clear();
+            if (eventData.EnemyObject != currentEnemy)
+                return;
 
             if (spawnCoroutine != null)
-            {
-                StopCoroutine(spawnCoroutine);
-            }
+                return;
 
-            spawnCoroutine = StartCoroutine(SpawnWaveRoutine());
+            spawnCoroutine = StartCoroutine(SpawnAfterDelay());
         }
-        private IEnumerator SpawnWaveRoutine()
+
+        private IEnumerator SpawnAfterDelay()
         {
-            while (CanSpawnMoreEnemiesThisWave())
-            {
-                CleanInactiveEnemies();
-                SpawnEnemy();
-                yield return new WaitForSeconds(spawnDelay);
-            }
+            yield return new WaitForSeconds(respawnDelay);
+
+            SpawnEnemy();
 
             spawnCoroutine = null;
         }
 
-        private bool CanSpawnMoreEnemiesThisWave()
+        public void SpawnEnemy()
         {
-            if (waveManager == null)
-                return false;
-
-            return spawnedEnemiesThisWave < waveManager.EnemiesRequiredThisWave;
-        }
-
-        private void SpawnEnemy()
-        {
-            EnemyDefinition selectedDefinition = GetRandomEnemyDefinition();
-
-            if (selectedDefinition == null || selectedDefinition.Prefab == null)
+            if (enemyPrefab == null || spawnPoint == null)
                 return;
 
-            Transform selectedSpawnPoint = spawnPoints[
-                Random.Range(0, spawnPoints.Length)
-            ];
+            if (currentEnemy != null)
+            {
+                Destroy(currentEnemy);
+            }
 
-            GameObject enemy = Instantiate(
-                selectedDefinition.Prefab,
-                selectedSpawnPoint.position,
+            currentEnemy = Instantiate(
+                enemyPrefab,
+                spawnPoint.position,
                 Quaternion.identity
             );
-            
-            EnemyDefinitionApplier applier = enemy.GetComponent<EnemyDefinitionApplier>();
 
-            if (applier != null)
-            {
-                applier.Apply(selectedDefinition);
-            }
-            EnemyMovementComponent movement = enemy.GetComponent<EnemyMovementComponent>();
+            EnemyScalingComponent scaling = currentEnemy.GetComponent<EnemyScalingComponent>();
 
-            if (movement != null)
-            {
-                movement.SetBaseTarget(baseTarget);
-            }
-
-            spawnedEnemiesThisWave++;
-            activeEnemies.Add(enemy);
-
-            EnemyScalingComponent scaling = enemy.GetComponent<EnemyScalingComponent>();
-
-            if (scaling != null)
+            if (scaling != null && waveManager != null)
             {
                 scaling.ApplyWaveScaling(waveManager.CurrentWave);
             }
-
-            Debug.Log($"[EnemySpawner] Spawned enemy {spawnedEnemiesThisWave}/{waveManager.EnemiesRequiredThisWave}");
-        }
-
-        private void CleanInactiveEnemies()
-        {
-            activeEnemies.RemoveAll(enemy => enemy == null);
-        }
-        private EnemyDefinition GetRandomEnemyDefinition()
-        {
-            if (enemyDefinitions == null || enemyDefinitions.Length == 0 || waveManager == null)
-                return null;
-
-            List<EnemyDefinition> validDefinitions = new();
-
-            foreach (EnemyDefinition definition in enemyDefinitions)
-            {
-                if (definition == null)
-                    continue;
-
-                if (definition.IsBoss)
-                    continue;
-
-                if (waveManager.CurrentWave < definition.MinWave)
-                    continue;
-
-                validDefinitions.Add(definition);
-            }
-
-            if (validDefinitions.Count == 0)
-                return null;
-
-            int randomIndex = Random.Range(0, validDefinitions.Count);
-            return validDefinitions[randomIndex];
         }
     }
 }
