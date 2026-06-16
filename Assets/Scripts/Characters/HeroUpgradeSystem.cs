@@ -1,5 +1,5 @@
-using IdleHeroFortress.Managers;
 using UnityEngine;
+using IdleHeroFortress.Economy;
 
 namespace IdleHeroFortress.Characters
 {
@@ -25,19 +25,18 @@ namespace IdleHeroFortress.Characters
 
             int cost = hero.CurrentUpgradeCost;
 
-            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+            if (GoldSystem.Instance == null)
             {
-                Debug.LogError("[HeroUpgradeSystem] SaveManager is not ready.");
+                Debug.LogError("[HeroUpgradeSystem] GoldSystem is not ready.");
                 return;
             }
 
-            if (SaveManager.Instance.CurrentSave.Gold < cost)
+            if (!GoldSystem.Instance.TrySpendGold(cost))
             {
                 Debug.LogWarning($"[HeroUpgradeSystem] Not enough gold. Required: {cost}");
                 return;
             }
 
-            SaveManager.Instance.CurrentSave.Gold -= cost;
             hero.LevelUp();
 
             Debug.Log($"[HeroUpgradeSystem] Selected hero upgraded. Cost: {cost}");

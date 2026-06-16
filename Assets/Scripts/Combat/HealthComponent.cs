@@ -62,6 +62,8 @@ namespace IdleHeroFortress.Combat
             );
 
             SetVisualsActive(false);
+
+            Destroy(gameObject, 0.1f);
         }
 
         /// <summary>

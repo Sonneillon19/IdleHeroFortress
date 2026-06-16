@@ -20,8 +20,24 @@ namespace IdleHeroFortress.Combat
                 return;
             }
 
-            if (CurrentTarget != null && CurrentTarget.IsAlive)
-                return;
+            if (CurrentTarget != null)
+            {
+                CombatStats stats = selfHealth.GetStats();
+
+                float distance = Vector3.Distance(
+                    transform.position,
+                    CurrentTarget.transform.position
+                );
+
+                if (!CurrentTarget.IsAlive || distance > stats.AttackRange)
+                {
+                    CurrentTarget = null;
+                }
+                else
+                {
+                    return;
+                }
+            }
 
             FindNearestTarget();
         }
