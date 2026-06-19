@@ -360,7 +360,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc7903e957e184244b3ff3cc1f2841c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemySpawner
-  enemyPrefab: {fileID: 6275102745179610025, guid: e2227a77a05c58b4f806b0b555669d9d, type: 3}
+  enemyDefinitions:
+  - {fileID: 11400000, guid: e9ca47f84ddd2094383cd386e23b08b0, type: 2}
+  - {fileID: 11400000, guid: 579d418a80a2de045bf2dc6aa337f395, type: 2}
+  - {fileID: 11400000, guid: 4bbeea599e9227146a06fead202e667e, type: 2}
   spawnPoints:
   - {fileID: 156582750}
   - {fileID: 1899090004}
@@ -1391,7 +1394,7 @@ Transform:
   m_GameObject: {fileID: 1110598624}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -8, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

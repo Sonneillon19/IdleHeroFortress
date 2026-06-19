@@ -10,7 +10,7 @@ namespace IdleHeroFortress.Enemies
     public sealed class EnemySpawner : MonoBehaviour
     {
         [Header("Spawn")]
-        [SerializeField] private GameObject enemyPrefab;
+        [SerializeField] private EnemyDefinition[] enemyDefinitions;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField] private WaveManager waveManager;
         [SerializeField] private bool autoSpawnOnStart = true;
@@ -92,9 +92,16 @@ namespace IdleHeroFortress.Enemies
 
         private void SpawnEnemy()
         {
-            if (enemyPrefab == null || spawnPoints == null || spawnPoints.Length == 0 || waveManager == null)
+            if (enemyDefinitions == null || enemyDefinitions.Length == 0 || spawnPoints == null || spawnPoints.Length == 0 || waveManager == null)
             {
-                Debug.LogWarning("[EnemySpawner] Missing enemyPrefab, spawnPoints or waveManager.");
+                Debug.LogWarning("[EnemySpawner] Missing enemyDefinitions, spawnPoints or waveManager.");
+                return;
+}
+            EnemyDefinition selectedDefinition = GetRandomEnemyDefinition();
+
+            if (selectedDefinition == null || selectedDefinition.Prefab == null)
+            {
+                Debug.LogWarning("[EnemySpawner] No valid enemy definition found.");
                 return;
             }
 
@@ -103,10 +110,17 @@ namespace IdleHeroFortress.Enemies
             ];
 
             GameObject enemy = Instantiate(
-                enemyPrefab,
+                selectedDefinition.Prefab,
                 selectedSpawnPoint.position,
                 Quaternion.identity
             );
+
+            EnemyDefinitionApplier applier = enemy.GetComponent<EnemyDefinitionApplier>();
+
+            if (applier != null)
+            {
+                applier.Apply(selectedDefinition);
+            }
 
             EnemyMovementComponent movement = enemy.GetComponent<EnemyMovementComponent>();
 
@@ -133,6 +147,34 @@ namespace IdleHeroFortress.Enemies
         private void CleanInactiveEnemies()
         {
             activeEnemies.RemoveAll(enemy => enemy == null);
+        }
+
+        private EnemyDefinition GetRandomEnemyDefinition()
+        {
+            if (enemyDefinitions == null || enemyDefinitions.Length == 0 || waveManager == null)
+                return null;
+
+            List<EnemyDefinition> validDefinitions = new();
+
+            foreach (EnemyDefinition definition in enemyDefinitions)
+            {
+                if (definition == null)
+                    continue;
+
+                if (definition.IsBoss)
+                    continue;
+
+                if (waveManager.CurrentWave < definition.MinWave)
+                    continue;
+
+                validDefinitions.Add(definition);
+            }
+
+            if (validDefinitions.Count == 0)
+                return null;
+
+            int randomIndex = Random.Range(0, validDefinitions.Count);
+            return validDefinitions[randomIndex];
         }
     }
 }

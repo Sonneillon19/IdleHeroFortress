@@ -13,6 +13,7 @@ namespace IdleHeroFortress.Combat
         [Header("Combat Stats")]
         [SerializeField] private CombatStats combatStats;
         [SerializeField] private DamagePopupUI damagePopupPrefab;
+        [SerializeField] private bool isEnemy;
         public int CurrentHealth { get; private set; }
 
         public bool IsAlive => CurrentHealth > 0;
@@ -54,12 +55,15 @@ namespace IdleHeroFortress.Combat
         /// </summary>
         private void Die()
         {
-            EventBus.Publish(
-                new EnemyDiedEvent(
-                    gameObject,
-                    combatStats.GoldReward
-                )
-            );
+            if (isEnemy)
+            {
+                EventBus.Publish(
+                    new EnemyDiedEvent(
+                        gameObject,
+                        combatStats.GoldReward
+                    )
+                );
+            }
 
             SetVisualsActive(false);
 
