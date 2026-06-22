@@ -23,6 +23,40 @@ namespace IdleHeroFortress.Save
             Gems = 0;
             CurrentStage = 1;
         }
+
+        public HeroProgressData GetHeroProgress(string heroId)
+        {
+            if (string.IsNullOrWhiteSpace(heroId))
+                return null;
+
+            foreach (HeroProgressData progress in HeroProgress)
+            {
+                if (progress != null && progress.HeroId == heroId)
+                    return progress;
+            }
+
+            return null;
+        }
+
+        public HeroProgressData GetOrCreateHeroProgress(string heroId)
+        {
+            HeroProgressData progress = GetHeroProgress(heroId);
+
+            if (progress != null)
+                return progress;
+
+            progress = new HeroProgressData
+            {
+                HeroId = heroId,
+                Level = 1,
+                MergeTier = 0,
+                Experience = 0
+            };
+
+            HeroProgress.Add(progress);
+
+            return progress;
+        }
     }
 
     [Serializable]
@@ -33,4 +67,5 @@ namespace IdleHeroFortress.Save
         public int MergeTier;
         public int Experience;
     }
+
 }

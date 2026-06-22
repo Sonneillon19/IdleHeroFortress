@@ -1,5 +1,7 @@
 using IdleHeroFortress.Combat;
 using UnityEngine;
+using IdleHeroFortress.Managers;
+using IdleHeroFortress.Save;
 
 namespace IdleHeroFortress.Characters
 {
@@ -34,13 +36,14 @@ namespace IdleHeroFortress.Characters
         public void Initialize(HeroDefinition definition)
         {
             heroDefinition = definition;
-            level = 1;
+            LoadProgress();
             ApplyLevelStats();
         }
 
         public void LevelUp()
         {
             level++;
+            SaveProgress();
             ApplyLevelStats();
 
             Debug.Log($"[HeroUnit] {HeroName} upgraded to level {level}");
@@ -59,6 +62,37 @@ namespace IdleHeroFortress.Characters
             stats.AttackRange = heroDefinition.AttackRange;
 
             healthComponent.ResetHealth();
+        }
+
+        private void LoadProgress()
+        {
+            if (heroDefinition == null)
+                return;
+
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+            {
+                level = 1;
+                return;
+            }
+
+            HeroProgressData progress =
+                SaveManager.Instance.CurrentSave.GetOrCreateHeroProgress(heroDefinition.HeroId);
+
+            level = Mathf.Max(1, progress.Level);
+        }
+
+        private void SaveProgress()
+        {
+            if (heroDefinition == null)
+                return;
+
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+                return;
+
+            HeroProgressData progress =
+                SaveManager.Instance.CurrentSave.GetOrCreateHeroProgress(heroDefinition.HeroId);
+
+            progress.Level = level;
         }
     }
 }
