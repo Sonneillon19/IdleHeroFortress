@@ -7,6 +7,7 @@ namespace IdleHeroFortress.Characters
         public static HeroSelectionManager Instance { get; private set; }
 
         public HeroUnit SelectedHero { get; private set; }
+        public HeroDefinition SelectedHeroDefinition { get; private set; }
 
         private void Awake()
         {
@@ -15,18 +16,10 @@ namespace IdleHeroFortress.Characters
 
         public void SelectHero(HeroUnit hero)
         {
-            if (SelectedHero != null)
-            {
-                SelectionIndicator previous =
-                    SelectedHero.GetComponent<SelectionIndicator>();
-
-                if (previous != null)
-                {
-                    previous.SetSelected(false);
-                }
-            }
+            ClearVisualSelection();
 
             SelectedHero = hero;
+            SelectedHeroDefinition = hero != null ? hero.Definition : null;
 
             if (SelectedHero != null)
             {
@@ -39,14 +32,46 @@ namespace IdleHeroFortress.Characters
                 }
 
                 Debug.Log(
-                    $"[HeroSelectionManager] Selected hero: {hero.HeroId} Lv. {hero.Level}"
+                    $"[HeroSelectionManager] Selected hero unit: {hero.HeroId} Lv. {hero.Level}"
+                );
+            }
+        }
+
+        public void SelectHeroDefinition(HeroDefinition definition)
+        {
+            ClearVisualSelection();
+
+            SelectedHero = null;
+            SelectedHeroDefinition = definition;
+
+            if (definition != null)
+            {
+                Debug.Log(
+                    $"[HeroSelectionManager] Selected hero definition: {definition.HeroId}"
                 );
             }
         }
 
         public void ClearSelection()
         {
+            ClearVisualSelection();
+
             SelectedHero = null;
+            SelectedHeroDefinition = null;
+        }
+
+        private void ClearVisualSelection()
+        {
+            if (SelectedHero == null)
+                return;
+
+            SelectionIndicator previous =
+                SelectedHero.GetComponent<SelectionIndicator>();
+
+            if (previous != null)
+            {
+                previous.SetSelected(false);
+            }
         }
     }
 }
