@@ -5,6 +5,7 @@ namespace IdleHeroFortress.Core
         Boot,
         MainMenu,
         Gameplay,
+        Fortress,
         Paused,
         Victory,
         Defeat,

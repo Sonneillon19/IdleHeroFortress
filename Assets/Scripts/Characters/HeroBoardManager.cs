@@ -19,13 +19,14 @@ namespace IdleHeroFortress.Characters
         private readonly List<BoardSlot> slots = new();
 
         public IReadOnlyList<BoardSlot> Slots => slots;
+        public bool IsReady => slots.Count > 0;
 
-        private void Start()
+        private void Awake()
         {
             BuildBoard();
         }
 
-        private void BuildBoard()
+        public void BuildBoard()
         {
             if (slotPrefab == null)
             {
@@ -80,12 +81,36 @@ namespace IdleHeroFortress.Characters
             foreach (BoardSlot slot in slots)
             {
                 if (slot.CanPlaceHero())
-                {
                     return slot;
-                }
             }
 
             return null;
+        }
+
+        public BoardSlot GetSlot(int column, int row)
+        {
+            foreach (BoardSlot slot in slots)
+            {
+                if (slot.Column == column && slot.Row == row)
+                    return slot;
+            }
+
+            Debug.LogWarning($"[HeroBoardManager] Slot not found at {column}, {row}.");
+            return null;
+        }
+
+        public void ClearHeroes()
+        {
+            foreach (BoardSlot slot in slots)
+            {
+                if (slot == null)
+                    continue;
+
+                if (slot.CurrentHero != null)
+                    Destroy(slot.CurrentHero);
+
+                slot.ClearSlot();
+            }
         }
     }
 }

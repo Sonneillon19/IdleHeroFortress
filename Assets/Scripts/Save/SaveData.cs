@@ -13,6 +13,8 @@ namespace IdleHeroFortress.Save
         public List<string> UnlockedHeroes = new();
         public List<HeroProgressData> HeroProgress = new();
 
+        public ArmySaveData Army = new();
+
         public float MasterVolume = 1f;
         public float MusicVolume = 1f;
         public float SfxVolume = 1f;
@@ -22,12 +24,23 @@ namespace IdleHeroFortress.Save
             Gold = 0;
             Gems = 0;
             CurrentStage = 1;
+            Army = new ArmySaveData();
+        }
+
+        public void EnsureDefaults()
+        {
+            UnlockedHeroes ??= new List<string>();
+            HeroProgress ??= new List<HeroProgressData>();
+            Army ??= new ArmySaveData();
+            Army.EnsureDefaults();
         }
 
         public HeroProgressData GetHeroProgress(string heroId)
         {
             if (string.IsNullOrWhiteSpace(heroId))
                 return null;
+
+            EnsureDefaults();
 
             foreach (HeroProgressData progress in HeroProgress)
             {
@@ -40,6 +53,11 @@ namespace IdleHeroFortress.Save
 
         public HeroProgressData GetOrCreateHeroProgress(string heroId)
         {
+            if (string.IsNullOrWhiteSpace(heroId))
+                return null;
+
+            EnsureDefaults();
+
             HeroProgressData progress = GetHeroProgress(heroId);
 
             if (progress != null)
@@ -68,4 +86,68 @@ namespace IdleHeroFortress.Save
         public int Experience;
     }
 
+    [Serializable]
+    public sealed class ArmySaveData
+    {
+        public const int DefaultTeamSize = 5;
+
+        public string ActiveFormationId = "default_5";
+        public List<ArmySlotSaveData> ActiveSlots = new();
+
+        public void EnsureDefaults()
+        {
+            if (string.IsNullOrWhiteSpace(ActiveFormationId))
+                ActiveFormationId = "default_5";
+
+            ActiveSlots ??= new List<ArmySlotSaveData>();
+
+            for (int i = ActiveSlots.Count - 1; i >= 0; i--)
+            {
+                if (ActiveSlots[i] == null)
+                    ActiveSlots.RemoveAt(i);
+            }
+
+            for (int index = 0; index < DefaultTeamSize; index++)
+            {
+                if (GetSlot(index) == null)
+                {
+                    ActiveSlots.Add(new ArmySlotSaveData
+                    {
+                        SlotIndex = index,
+                        HeroId = string.Empty,
+                        Column = index,
+                        Row = 0
+                    });
+                }
+            }
+
+            ActiveSlots.Sort((a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
+        }
+
+        public ArmySlotSaveData GetSlot(int slotIndex)
+        {
+            if (ActiveSlots == null)
+                return null;
+
+            foreach (ArmySlotSaveData slot in ActiveSlots)
+            {
+                if (slot != null && slot.SlotIndex == slotIndex)
+                    return slot;
+            }
+
+            return null;
+        }
+    }
+
+    [Serializable]
+    public sealed class ArmySlotSaveData
+    {
+        public int SlotIndex;
+        public string HeroId;
+        public int Column;
+        public int Row;
+        public bool Locked;
+
+        public bool HasHero => !string.IsNullOrWhiteSpace(HeroId);
+    }
 }

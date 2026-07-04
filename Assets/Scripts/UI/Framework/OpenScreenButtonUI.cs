@@ -1,0 +1,45 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace IdleHeroFortress.UI.Framework
+{
+    /// <summary>
+    /// Small reusable button bridge for opening a screen through ScreenManager.
+    /// Keeps scene buttons from activating panels directly.
+    /// </summary>
+    [RequireComponent(typeof(Button))]
+    public sealed class OpenScreenButtonUI : MonoBehaviour
+    {
+        [SerializeField] private string targetScreenId;
+
+        private Button button;
+
+        private void Awake()
+        {
+            button = GetComponent<Button>();
+            button.onClick.AddListener(OpenTargetScreen);
+        }
+
+        private void OnDestroy()
+        {
+            if (button != null)
+                button.onClick.RemoveListener(OpenTargetScreen);
+        }
+
+        public void SetTargetScreen(string screenId)
+        {
+            targetScreenId = screenId;
+        }
+
+        private void OpenTargetScreen()
+        {
+            if (ScreenManager.Instance == null)
+            {
+                Debug.LogWarning("[OpenScreenButtonUI] ScreenManager is missing.");
+                return;
+            }
+
+            ScreenManager.Instance.OpenScreen(targetScreenId);
+        }
+    }
+}

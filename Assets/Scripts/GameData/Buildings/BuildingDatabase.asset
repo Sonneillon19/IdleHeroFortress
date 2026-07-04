@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5b014b4e564e534cba78f1d08f10411, type: 3}
+  m_Name: BuildingDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Fortress.BuildingDatabase
+  buildings:
+  - {fileID: 11400000, guid: b3910e8076ad98043930c9a19c6997ca, type: 2}
+  - {fileID: 11400000, guid: 7bd2834388b195b42a85c05bbf61500f, type: 2}
+  - {fileID: 11400000, guid: 84688eb5a9003154da09547aa326054d, type: 2}
+  - {fileID: 11400000, guid: 5a60d6aae4071d340a9015cf0b773053, type: 2}
+  - {fileID: 11400000, guid: 31a736d7a90b7be42ae2daf73706b639, type: 2}
+  - {fileID: 11400000, guid: 5b13c5ccbbcdf9441a6ad64f5ecba9ca, type: 2}
+  - {fileID: 11400000, guid: 237fe6dd6684d9242ba69b3df57f25a8, type: 2}

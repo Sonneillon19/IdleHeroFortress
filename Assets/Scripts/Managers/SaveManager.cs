@@ -64,6 +64,7 @@ namespace IdleHeroFortress.Managers
         public void CreateNewSave()
         {
             CurrentSave = new SaveData();
+            CurrentSave.EnsureDefaults();
         }
 
         /// <summary>
@@ -75,6 +76,7 @@ namespace IdleHeroFortress.Managers
             {
                 Debug.LogWarning("[SaveManager] CurrentSave is null. Creating new save before saving.");
                 CurrentSave = new SaveData();
+            CurrentSave.EnsureDefaults();
             }
 
             string json = JsonUtility.ToJson(CurrentSave, true);
@@ -102,6 +104,10 @@ namespace IdleHeroFortress.Managers
             {
                 Debug.LogWarning("[SaveManager] Save file could not be parsed. Creating new save.");
                 CreateNewSave();
+            }
+            else
+            {
+                CurrentSave.EnsureDefaults();
             }
 
             Debug.Log("[SaveManager] Save loaded.");
