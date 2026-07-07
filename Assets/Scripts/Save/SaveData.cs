@@ -15,6 +15,8 @@ namespace IdleHeroFortress.Save
 
         public ArmySaveData Army = new();
 
+        public List<ProductionBuildingProgressData> ProductionBuildings = new();
+
         public float MasterVolume = 1f;
         public float MusicVolume = 1f;
         public float SfxVolume = 1f;
@@ -32,6 +34,7 @@ namespace IdleHeroFortress.Save
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();
             Army ??= new ArmySaveData();
+            ProductionBuildings ??= new List<ProductionBuildingProgressData>();
 
             EnsureInitialHeroesUnlocked();
 
@@ -96,6 +99,50 @@ namespace IdleHeroFortress.Save
 
             return progress;
         }
+
+        public ProductionBuildingProgressData GetProductionBuildingProgress(string buildingId)
+        {
+            if (string.IsNullOrWhiteSpace(buildingId))
+                return null;
+
+            EnsureDefaults();
+
+            foreach (ProductionBuildingProgressData progress in ProductionBuildings)
+            {
+                if (progress != null && progress.BuildingId == buildingId)
+                    return progress;
+            }
+
+            return null;
+        }
+
+        public ProductionBuildingProgressData GetOrCreateProductionBuildingProgress(
+            string buildingId,
+            bool startsUnlocked
+        )
+        {
+            if (string.IsNullOrWhiteSpace(buildingId))
+                return null;
+
+            EnsureDefaults();
+
+            ProductionBuildingProgressData progress = GetProductionBuildingProgress(buildingId);
+
+            if (progress != null)
+                return progress;
+
+            progress = new ProductionBuildingProgressData
+            {
+                BuildingId = buildingId,
+                Level = 1,
+                IsUnlocked = startsUnlocked,
+                ProductionRemainder = 0f
+            };
+
+            ProductionBuildings.Add(progress);
+
+            return progress;
+        }
     }
 
     [Serializable]
@@ -105,6 +152,17 @@ namespace IdleHeroFortress.Save
         public int Level;
         public int MergeTier;
         public int Experience;
+    }
+
+
+
+    [Serializable]
+    public sealed class ProductionBuildingProgressData
+    {
+        public string BuildingId;
+        public int Level;
+        public bool IsUnlocked;
+        public float ProductionRemainder;
     }
 
     [Serializable]

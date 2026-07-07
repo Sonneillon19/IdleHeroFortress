@@ -41,26 +41,7 @@ namespace IdleHeroFortress.Economy
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
         {
-            if (SaveManager.Instance == null)
-            {
-                Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
-                return;
-            }
-
-            if (SaveManager.Instance.CurrentSave == null)
-            {
-                Debug.LogWarning("[GoldSystem] CurrentSave is null. Creating new save.");
-                SaveManager.Instance.CreateNewSave();
-            }
-
-            int previousGold = SaveManager.Instance.CurrentSave.Gold;
-            int newGold = previousGold + eventData.GoldReward;
-
-            SaveManager.Instance.CurrentSave.Gold = newGold;
-
-            EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
-
-            Debug.Log($"[GoldSystem] Gold earned: {eventData.GoldReward} | Total: {newGold}");
+            AddGold(eventData.GoldReward);
         }
 
         private void OnApplicationQuit()
@@ -74,6 +55,33 @@ namespace IdleHeroFortress.Economy
                 return 0;
 
             return SaveManager.Instance.CurrentSave.Gold;
+        }
+
+        public void AddGold(int amount)
+        {
+            if (amount <= 0)
+                return;
+
+            if (SaveManager.Instance == null)
+            {
+                Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
+                return;
+            }
+
+            if (SaveManager.Instance.CurrentSave == null)
+            {
+                Debug.LogWarning("[GoldSystem] CurrentSave is null. Creating new save.");
+                SaveManager.Instance.CreateNewSave();
+            }
+
+            int previousGold = SaveManager.Instance.CurrentSave.Gold;
+            int newGold = previousGold + amount;
+
+            SaveManager.Instance.CurrentSave.Gold = newGold;
+
+            EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
+
+            Debug.Log($"[GoldSystem] Gold added: {amount} | Total: {newGold}");
         }
 
         public bool CanSpendGold(int amount)
