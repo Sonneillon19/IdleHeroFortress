@@ -32,7 +32,28 @@ namespace IdleHeroFortress.Save
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();
             Army ??= new ArmySaveData();
+
+            EnsureInitialHeroesUnlocked();
+
             Army.EnsureDefaults();
+        }
+
+        private void EnsureInitialHeroesUnlocked()
+        {
+            AddUnlockedHeroIfMissing("knight");
+            AddUnlockedHeroIfMissing("archer");
+            AddUnlockedHeroIfMissing("priest");
+        }
+
+        public void AddUnlockedHeroIfMissing(string heroId)
+        {
+            if (string.IsNullOrWhiteSpace(heroId))
+                return;
+
+            UnlockedHeroes ??= new List<string>();
+
+            if (!UnlockedHeroes.Contains(heroId))
+                UnlockedHeroes.Add(heroId);
         }
 
         public HeroProgressData GetHeroProgress(string heroId)
