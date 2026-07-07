@@ -5,16 +5,31 @@ using UnityEngine;
 namespace IdleHeroFortress.UI.Fortress.Barracks
 {
     /// <summary>
-    /// First fortress building screen.
-    ///
-    /// This is intentionally a light placeholder for Sprint 14.7.
-    /// The real Army/Barracks UI will be connected in the next sprint.
+    /// Barracks building screen.
+    /// Hosts the first real Fortress module: Active Army + Hero Collection.
     /// </summary>
     public sealed class BarracksScreen : UIScreen
     {
-        [Header("Temporary UI")]
+        [Header("Header")]
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text descriptionText;
+
+        [Header("Tabs")]
+        [SerializeField] private GameObject armyTabRoot;
+        [SerializeField] private GameObject heroesTabRoot;
+        [SerializeField] private bool openArmyTabByDefault = true;
+
+        [Header("Tab Controllers")]
+        [SerializeField] private BarracksArmyTabUI armyTab;
+        [SerializeField] private BarracksHeroesTabUI heroesTab;
+
+        protected override void OnOpen()
+        {
+            if (openArmyTabByDefault)
+                ShowArmyTab();
+            else
+                ShowHeroesTab();
+        }
 
         protected override void OnRefresh()
         {
@@ -22,7 +37,31 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 titleText.text = "Barracks";
 
             if (descriptionText != null)
-                descriptionText.text = "Army Management foundation ready. Active Army UI will be connected in the next phase.";
+                descriptionText.text = "Manage your active army and hero collection.";
+        }
+
+        public void ShowArmyTab()
+        {
+            if (armyTabRoot != null)
+                armyTabRoot.SetActive(true);
+
+            if (heroesTabRoot != null)
+                heroesTabRoot.SetActive(false);
+
+            if (armyTab != null)
+                armyTab.Refresh();
+        }
+
+        public void ShowHeroesTab()
+        {
+            if (armyTabRoot != null)
+                armyTabRoot.SetActive(false);
+
+            if (heroesTabRoot != null)
+                heroesTabRoot.SetActive(true);
+
+            if (heroesTab != null)
+                heroesTab.Refresh();
         }
     }
 }

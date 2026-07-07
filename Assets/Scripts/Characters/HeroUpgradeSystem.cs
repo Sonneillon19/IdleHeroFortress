@@ -1,4 +1,6 @@
 using UnityEngine;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
@@ -17,8 +19,7 @@ namespace IdleHeroFortress.Characters
                 return;
             }
 
-            HeroUnit selectedHero =
-                HeroSelectionManager.Instance.SelectedHero;
+            HeroUnit selectedHero = HeroSelectionManager.Instance.SelectedHero;
 
             if (selectedHero != null)
             {
@@ -26,8 +27,7 @@ namespace IdleHeroFortress.Characters
                 return;
             }
 
-            HeroDefinition selectedDefinition =
-                HeroSelectionManager.Instance.SelectedHeroDefinition;
+            HeroDefinition selectedDefinition = HeroSelectionManager.Instance.SelectedHeroDefinition;
 
             if (selectedDefinition != null)
             {
@@ -37,8 +37,10 @@ namespace IdleHeroFortress.Characters
 
             Debug.LogWarning("[HeroUpgradeSystem] No hero selected.");
         }
+
         private void UpgradeHeroUnit(HeroUnit hero)
         {
+            int previousLevel = hero.Level;
             int cost = hero.CurrentUpgradeCost;
 
             if (GoldSystem.Instance == null)
@@ -49,34 +51,34 @@ namespace IdleHeroFortress.Characters
 
             if (!GoldSystem.Instance.TrySpendGold(cost))
             {
-                Debug.LogWarning(
-                    $"[HeroUpgradeSystem] Not enough gold. Required: {cost}"
-                );
+                Debug.LogWarning($"[HeroUpgradeSystem] Not enough gold. Required: {cost}");
                 return;
             }
 
             hero.LevelUp();
 
-            Debug.Log(
-                $"[HeroUpgradeSystem] Hero upgraded: {hero.HeroName}"
-            );
+            EventBus.Publish(new HeroLevelChangedEvent(
+                hero.HeroId,
+                previousLevel,
+                hero.Level
+            ));
+
+            Debug.Log($"[HeroUpgradeSystem] Hero upgraded: {hero.HeroName}");
         }
 
         private void UpgradeHeroDefinition(HeroDefinition definition)
         {
-            if (SaveManager.Instance == null ||
-                SaveManager.Instance.CurrentSave == null)
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
             {
                 Debug.LogError("[HeroUpgradeSystem] SaveManager is not ready.");
                 return;
             }
 
-            HeroProgressData progress =
-                SaveManager.Instance.CurrentSave
-                    .GetOrCreateHeroProgress(definition.HeroId);
+            HeroProgressData progress = SaveManager.Instance.CurrentSave
+                .GetOrCreateHeroProgress(definition.HeroId);
 
-            int currentLevel = Mathf.Max(1, progress.Level);
-            int cost = 25 * currentLevel;
+            int previousLevel = Mathf.Max(1, progress.Level);
+            int cost = 25 * previousLevel;
 
             if (GoldSystem.Instance == null)
             {
@@ -86,17 +88,19 @@ namespace IdleHeroFortress.Characters
 
             if (!GoldSystem.Instance.TrySpendGold(cost))
             {
-                Debug.LogWarning(
-                    $"[HeroUpgradeSystem] Not enough gold. Required: {cost}"
-                );
+                Debug.LogWarning($"[HeroUpgradeSystem] Not enough gold. Required: {cost}");
                 return;
             }
 
-            progress.Level++;
+            progress.Level = previousLevel + 1;
 
-            Debug.Log(
-                $"[HeroUpgradeSystem] Collection hero upgraded: {definition.HeroName} Lv.{progress.Level}"
-            );
+            EventBus.Publish(new HeroLevelChangedEvent(
+                definition.HeroId,
+                previousLevel,
+                progress.Level
+            ));
+
+            Debug.Log($"[HeroUpgradeSystem] Collection hero upgraded: {definition.HeroName} Lv.{progress.Level}");
         }
     }
 }

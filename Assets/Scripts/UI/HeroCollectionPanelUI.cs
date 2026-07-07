@@ -1,4 +1,6 @@
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -14,6 +16,17 @@ namespace IdleHeroFortress.UI
         [Header("UI")]
         [SerializeField] private Transform contentParent;
         [SerializeField] private HeroCollectionEntryUI entryPrefab;
+
+        private void OnEnable()
+        {
+            EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+        }
 
         private void Start()
         {
@@ -35,17 +48,14 @@ namespace IdleHeroFortress.UI
             {
                 if (hero == null)
                     continue;
-                
-                //Temporal para pruebas: mostrar todos los heroes, incluso los que no estan desbloqueados.
-                //if (!IsHeroUnlocked(saveData, hero.HeroId))
-                //    continue;
+
+                // Temporal para pruebas: mostrar todos los heroes, incluso los que no estan desbloqueados.
+                // if (!IsHeroUnlocked(saveData, hero.HeroId))
+                //     continue;
 
                 int level = GetHeroLevel(saveData, hero.HeroId);
 
-                HeroCollectionEntryUI entry = Instantiate(
-                    entryPrefab,
-                    contentParent
-                );
+                HeroCollectionEntryUI entry = Instantiate(entryPrefab, contentParent);
 
                 entry.Initialize(
                     hero,
@@ -57,6 +67,9 @@ namespace IdleHeroFortress.UI
 
         private void ClearEntries()
         {
+            if (contentParent == null)
+                return;
+
             for (int i = contentParent.childCount - 1; i >= 0; i--)
             {
                 Destroy(contentParent.GetChild(i).gameObject);
@@ -78,7 +91,7 @@ namespace IdleHeroFortress.UI
 
             HeroProgressData progress = saveData.GetOrCreateHeroProgress(heroId);
 
-            return progress != null ? progress.Level : 1;
+            return progress != null ? Mathf.Max(1, progress.Level) : 1;
         }
 
         private void OnHeroSelected(HeroDefinition heroDefinition)
@@ -87,6 +100,11 @@ namespace IdleHeroFortress.UI
                 return;
 
             heroSelectionManager.SelectHeroDefinition(heroDefinition);
+        }
+
+        private void HandleHeroLevelChanged(HeroLevelChangedEvent eventData)
+        {
+            Refresh();
         }
     }
 }
