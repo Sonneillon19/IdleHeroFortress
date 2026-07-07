@@ -5,6 +5,7 @@ using IdleHeroFortress.Core.Events;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using IdleHeroFortress.Progression;
 
 namespace IdleHeroFortress.UI.Fortress.Barracks
 {
@@ -25,6 +26,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [Header("Labels")]
         [SerializeField] private TMP_Text selectedSlotText;
         [SerializeField] private TMP_Text teamSummaryText;
+        [SerializeField] private TMP_Text combatPowerText;
 
         private void Awake()
         {
@@ -38,6 +40,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         private void OnEnable()
         {
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
+            EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
 
             if (barracksController != null)
                 barracksController.SelectedSlotChanged += HandleSelectedSlotChanged;
@@ -48,6 +51,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         private void OnDisable()
         {
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
+            EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
 
             if (barracksController != null)
                 barracksController.SelectedSlotChanged -= HandleSelectedSlotChanged;
@@ -135,6 +139,20 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
 
                 teamSummaryText.text = $"Active Army: {filled}/{total}";
             }
+
+            if (combatPowerText != null)
+            {
+                ArmyData armyData = ArmyManager.Instance != null
+                    ? ArmyManager.Instance.GetActiveArmy()
+                    : null;
+
+                int combatPower = CombatPowerCalculator.CalculateArmyPower(
+                    armyData,
+                    heroDatabase
+                );
+
+                combatPowerText.text = $"Combat Power: {combatPower:N0}";
+            }
         }
 
         private void SelectSlot(int slotIndex)
@@ -176,6 +194,11 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         }
 
         private void HandleSelectedSlotChanged(int slotIndex)
+        {
+            Refresh();
+        }
+
+        private void HandleHeroLevelChanged(HeroLevelChangedEvent evt)
         {
             Refresh();
         }
