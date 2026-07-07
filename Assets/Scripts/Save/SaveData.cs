@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using IdleHeroFortress.Economy.Resources;
 
 namespace IdleHeroFortress.Save
 {
@@ -9,6 +10,8 @@ namespace IdleHeroFortress.Save
         public int Gold;
         public int Gems;
         public int CurrentStage;
+
+        public List<ResourceAmountData> Resources = new();
 
         public List<string> UnlockedHeroes = new();
         public List<HeroProgressData> HeroProgress = new();
@@ -31,14 +34,119 @@ namespace IdleHeroFortress.Save
 
         public void EnsureDefaults()
         {
+            Resources ??= new List<ResourceAmountData>();
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();
             Army ??= new ArmySaveData();
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
 
+            EnsureLegacyResourcesMigrated();
             EnsureInitialHeroesUnlocked();
 
             Army.EnsureDefaults();
+        }
+
+        private void EnsureLegacyResourcesMigrated()
+        {
+            EnsureResourceExists(ResourceType.Gold, Gold);
+            EnsureResourceExists(ResourceType.Gems, Gems);
+            EnsureResourceExists(ResourceType.Stone, 0);
+            EnsureResourceExists(ResourceType.Wood, 0);
+            EnsureResourceExists(ResourceType.Food, 0);
+            EnsureResourceExists(ResourceType.Crystal, 0);
+
+            Gold = GetResourceAmount(ResourceType.Gold);
+            Gems = GetResourceAmount(ResourceType.Gems);
+        }
+
+        private void EnsureResourceExists(ResourceType resourceType, int initialAmount)
+        {
+            if (GetResourceData(resourceType) != null)
+                return;
+
+            Resources.Add(new ResourceAmountData
+            {
+                ResourceType = resourceType,
+                Amount = Math.Max(0, initialAmount)
+            });
+        }
+
+        public int GetResourceAmount(ResourceType resourceType)
+        {
+            ResourceAmountData resourceData = GetOrCreateResourceData(resourceType);
+            return resourceData != null ? Math.Max(0, resourceData.Amount) : 0;
+        }
+
+        public void SetResourceAmount(ResourceType resourceType, int amount)
+        {
+            ResourceAmountData resourceData = GetOrCreateResourceData(resourceType);
+
+            if (resourceData == null)
+                return;
+
+            resourceData.Amount = Math.Max(0, amount);
+            SyncLegacyResourceFields(resourceType, resourceData.Amount);
+        }
+
+        public ResourceAmountData GetOrCreateResourceData(ResourceType resourceType)
+        {
+            Resources ??= new List<ResourceAmountData>();
+
+            ResourceAmountData existing = GetResourceData(resourceType);
+
+            if (existing != null)
+                return existing;
+
+            int initialAmount = GetLegacyInitialAmount(resourceType);
+
+            ResourceAmountData resourceData = new ResourceAmountData
+            {
+                ResourceType = resourceType,
+                Amount = Math.Max(0, initialAmount)
+            };
+
+            Resources.Add(resourceData);
+            return resourceData;
+        }
+
+        private ResourceAmountData GetResourceData(ResourceType resourceType)
+        {
+            if (Resources == null)
+                return null;
+
+            foreach (ResourceAmountData resourceData in Resources)
+            {
+                if (resourceData != null && resourceData.ResourceType == resourceType)
+                    return resourceData;
+            }
+
+            return null;
+        }
+
+        private int GetLegacyInitialAmount(ResourceType resourceType)
+        {
+            switch (resourceType)
+            {
+                case ResourceType.Gold:
+                    return Gold;
+                case ResourceType.Gems:
+                    return Gems;
+                default:
+                    return 0;
+            }
+        }
+
+        private void SyncLegacyResourceFields(ResourceType resourceType, int amount)
+        {
+            switch (resourceType)
+            {
+                case ResourceType.Gold:
+                    Gold = amount;
+                    break;
+                case ResourceType.Gems:
+                    Gems = amount;
+                    break;
+            }
         }
 
         private void EnsureInitialHeroesUnlocked()
@@ -146,6 +254,13 @@ namespace IdleHeroFortress.Save
     }
 
     [Serializable]
+    public sealed class ResourceAmountData
+    {
+        public ResourceType ResourceType;
+        public int Amount;
+    }
+
+    [Serializable]
     public sealed class HeroProgressData
     {
         public string HeroId;
@@ -153,8 +268,6 @@ namespace IdleHeroFortress.Save
         public int MergeTier;
         public int Experience;
     }
-
-
 
     [Serializable]
     public sealed class ProductionBuildingProgressData

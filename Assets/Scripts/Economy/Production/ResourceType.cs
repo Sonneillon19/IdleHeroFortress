@@ -1,12 +1,6 @@
+// ResourceType moved to IdleHeroFortress.Economy.Resources in Sprint 17.2.
+// This file intentionally contains no type so importing the package overwrites
+// the old production-only enum and prevents duplicate resource concepts.
 namespace IdleHeroFortress.Economy.Production
 {
-    public enum ResourceType
-    {
-        Gold = 0,
-        Gems = 1,
-        Stone = 2,
-        Wood = 3,
-        Food = 4,
-        Crystal = 5
-    }
 }

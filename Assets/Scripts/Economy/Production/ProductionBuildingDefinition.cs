@@ -1,3 +1,4 @@
+using IdleHeroFortress.Economy.Resources;
 using UnityEngine;
 
 namespace IdleHeroFortress.Economy.Production

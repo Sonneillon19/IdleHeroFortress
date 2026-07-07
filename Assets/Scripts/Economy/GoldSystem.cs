@@ -1,12 +1,14 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
 using UnityEngine;
 
 namespace IdleHeroFortress.Economy
 {
     /// <summary>
-    /// Handles gold rewards from defeated enemies.
+    /// Compatibility facade for systems that still work specifically with Gold.
+    /// New economy code should prefer ResourceSystem directly.
     /// </summary>
     public sealed class GoldSystem : MonoBehaviour
     {
@@ -19,12 +21,11 @@ namespace IdleHeroFortress.Economy
                 Destroy(gameObject);
                 return;
             }
+
             Instance = this;
 
             if (transform.parent != null)
-            {
                 transform.SetParent(null);
-            }
 
             DontDestroyOnLoad(gameObject);
         }
@@ -44,17 +45,16 @@ namespace IdleHeroFortress.Economy
             AddGold(eventData.GoldReward);
         }
 
-        private void OnApplicationQuit()
-        {
-            Instance = null;
-        }
-
         public int GetCurrentGold()
         {
+            if (ResourceSystem.Instance != null)
+                return ResourceSystem.Instance.GetAmount(ResourceType.Gold);
+
             if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
                 return 0;
 
-            return SaveManager.Instance.CurrentSave.Gold;
+            SaveManager.Instance.CurrentSave.EnsureDefaults();
+            return SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
         }
 
         public void AddGold(int amount)
@@ -62,30 +62,20 @@ namespace IdleHeroFortress.Economy
             if (amount <= 0)
                 return;
 
-            if (SaveManager.Instance == null)
+            if (ResourceSystem.Instance != null)
             {
-                Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
+                ResourceSystem.Instance.Add(ResourceType.Gold, amount);
                 return;
             }
 
-            if (SaveManager.Instance.CurrentSave == null)
-            {
-                Debug.LogWarning("[GoldSystem] CurrentSave is null. Creating new save.");
-                SaveManager.Instance.CreateNewSave();
-            }
-
-            int previousGold = SaveManager.Instance.CurrentSave.Gold;
-            int newGold = previousGold + amount;
-
-            SaveManager.Instance.CurrentSave.Gold = newGold;
-
-            EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
-
-            Debug.Log($"[GoldSystem] Gold added: {amount} | Total: {newGold}");
+            AddGoldFallback(amount);
         }
 
         public bool CanSpendGold(int amount)
         {
+            if (ResourceSystem.Instance != null)
+                return ResourceSystem.Instance.CanSpend(ResourceType.Gold, amount);
+
             return amount > 0 && GetCurrentGold() >= amount;
         }
 
@@ -94,6 +84,41 @@ namespace IdleHeroFortress.Economy
             if (amount <= 0)
                 return false;
 
+            if (ResourceSystem.Instance != null)
+                return ResourceSystem.Instance.TrySpend(ResourceType.Gold, amount);
+
+            return TrySpendGoldFallback(amount);
+        }
+
+        private void AddGoldFallback(int amount)
+        {
+            if (SaveManager.Instance == null)
+            {
+                Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
+                return;
+            }
+
+            if (SaveManager.Instance.CurrentSave == null)
+            {
+                Debug.LogWarning("[GoldSystem] CurrentSave is null. Creating new save.");
+                SaveManager.Instance.CreateNewSave();
+            }
+
+            SaveManager.Instance.CurrentSave.EnsureDefaults();
+
+            int previousGold = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
+            int newGold = previousGold + amount;
+
+            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, newGold);
+
+            EventBus.Publish(new ResourceChangedEvent(ResourceType.Gold, previousGold, newGold));
+            EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
+
+            Debug.Log($"[GoldSystem] Gold added: {amount} | Total: {newGold}");
+        }
+
+        private bool TrySpendGoldFallback(int amount)
+        {
             if (SaveManager.Instance == null)
             {
                 Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
@@ -106,7 +131,9 @@ namespace IdleHeroFortress.Economy
                 SaveManager.Instance.CreateNewSave();
             }
 
-            int previousGold = SaveManager.Instance.CurrentSave.Gold;
+            SaveManager.Instance.CurrentSave.EnsureDefaults();
+
+            int previousGold = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
 
             if (previousGold < amount)
             {
@@ -115,13 +142,20 @@ namespace IdleHeroFortress.Economy
             }
 
             int newGold = previousGold - amount;
-            SaveManager.Instance.CurrentSave.Gold = newGold;
+            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, newGold);
 
+            EventBus.Publish(new ResourceChangedEvent(ResourceType.Gold, previousGold, newGold));
             EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
 
             Debug.Log($"[GoldSystem] Gold spent: {amount} | Total: {newGold}");
 
             return true;
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (Instance == this)
+                Instance = null;
         }
     }
 }

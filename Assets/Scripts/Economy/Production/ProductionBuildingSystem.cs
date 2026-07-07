@@ -1,6 +1,7 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy;
+using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -117,7 +118,7 @@ namespace IdleHeroFortress.Economy.Production
 
             int cost = ProductionCalculator.GetUpgradeCost(definition, progress.Level);
 
-            if (GoldSystem.Instance == null || !GoldSystem.Instance.TrySpendGold(cost))
+            if (!TrySpendUpgradeCost(ResourceType.Gold, cost))
                 return false;
 
             int previousLevel = progress.Level;
@@ -176,19 +177,33 @@ namespace IdleHeroFortress.Economy.Production
                 SaveManager.Instance.Save();
         }
 
+        private bool TrySpendUpgradeCost(ResourceType resourceType, int amount)
+        {
+            if (ResourceSystem.Instance != null)
+                return ResourceSystem.Instance.TrySpend(resourceType, amount);
+
+            if (resourceType == ResourceType.Gold && GoldSystem.Instance != null)
+                return GoldSystem.Instance.TrySpendGold(amount);
+
+            Debug.LogWarning($"[ProductionBuildingSystem] Cannot spend resource. ResourceSystem missing: {resourceType}");
+            return false;
+        }
+
         private void ApplyResource(ResourceType resourceType, int amount)
         {
-            switch (resourceType)
+            if (ResourceSystem.Instance != null)
             {
-                case ResourceType.Gold:
-                    if (GoldSystem.Instance != null)
-                        GoldSystem.Instance.AddGold(amount);
-                    break;
-
-                default:
-                    Debug.LogWarning($"[ProductionBuildingSystem] Resource not implemented yet: {resourceType}");
-                    break;
+                ResourceSystem.Instance.Add(resourceType, amount);
+                return;
             }
+
+            if (resourceType == ResourceType.Gold && GoldSystem.Instance != null)
+            {
+                GoldSystem.Instance.AddGold(amount);
+                return;
+            }
+
+            Debug.LogWarning($"[ProductionBuildingSystem] Cannot apply resource. ResourceSystem missing: {resourceType}");
         }
 
         private void EnsureAllProductionBuildingsExist()
