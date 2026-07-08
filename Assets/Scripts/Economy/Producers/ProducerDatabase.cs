@@ -40,7 +40,27 @@ namespace IdleHeroFortress.Economy.Producers
                     results.Add(producer);
             }
 
+            results.Sort(CompareByTierThenId);
             return results;
+        }
+
+        private static int CompareByTierThenId(ProducerDefinition left, ProducerDefinition right)
+        {
+            if (left == null && right == null)
+                return 0;
+
+            if (left == null)
+                return 1;
+
+            if (right == null)
+                return -1;
+
+            int tierComparison = left.Tier.CompareTo(right.Tier);
+
+            if (tierComparison != 0)
+                return tierComparison;
+
+            return string.CompareOrdinal(left.ProducerId, right.ProducerId);
         }
     }
 }

@@ -14,3 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Economy.Producers.ProducerDatabase
   producers:
   - {fileID: 11400000, guid: 57f1930047fc7a6469669579611ad721, type: 2}
+  - {fileID: 11400000, guid: 3eeba73b43533164aa4d1f20d2be3ba2, type: 2}
+  - {fileID: 11400000, guid: 09970e135a094884e9457732f9d4bd9c, type: 2}
+  - {fileID: 11400000, guid: 8363aaecaab6c3a41a3bf2d8d97daad8, type: 2}
+  - {fileID: 11400000, guid: 52d444af8745ebc4b9f8e5f8992e1740, type: 2}

@@ -12,8 +12,11 @@ namespace IdleHeroFortress.Economy.Producers
         [Header("Identity")]
         [SerializeField] private string producerId;
         [SerializeField] private string displayName;
+        [SerializeField] [TextArea(2, 4)] private string description;
         [SerializeField] private string buildingId;
+        [SerializeField] private int tier = 1;
         [SerializeField] private Sprite icon;
+        [SerializeField] private Sprite lockedIcon;
 
         [Header("Production")]
         [SerializeField] private ResourceType resourceType = ResourceType.Gold;
@@ -33,8 +36,11 @@ namespace IdleHeroFortress.Economy.Producers
 
         public string ProducerId => producerId;
         public string DisplayName => displayName;
+        public string Description => description;
         public string BuildingId => buildingId;
+        public int Tier => tier;
         public Sprite Icon => icon;
+        public Sprite LockedIcon => lockedIcon;
         public ResourceType ResourceType => resourceType;
         public float BaseProductionPerSecond => baseProductionPerSecond;
         public float ProductionGrowthPerLevel => productionGrowthPerLevel;

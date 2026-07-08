@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Produces resources over time.
   icon: {fileID: 0}
   sortOrder: 1
-  targetScreenId: MineScreen
-  comingSoon: 1
+  targetScreenId: mine
+  comingSoon: 0
   category: 0
   unlockFortressLevel: 1
