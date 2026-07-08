@@ -19,6 +19,7 @@ namespace IdleHeroFortress.Save
         public ArmySaveData Army = new();
 
         public List<ProductionBuildingProgressData> ProductionBuildings = new();
+        public List<ProducerProgressData> Producers = new();
 
         public float MasterVolume = 1f;
         public float MusicVolume = 1f;
@@ -39,6 +40,7 @@ namespace IdleHeroFortress.Save
             HeroProgress ??= new List<HeroProgressData>();
             Army ??= new ArmySaveData();
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
+            Producers ??= new List<ProducerProgressData>();
 
             EnsureLegacyResourcesMigrated();
             EnsureInitialHeroesUnlocked();
@@ -208,6 +210,52 @@ namespace IdleHeroFortress.Save
             return progress;
         }
 
+
+
+        public ProducerProgressData GetProducerProgress(string producerId)
+        {
+            if (string.IsNullOrWhiteSpace(producerId))
+                return null;
+
+            EnsureDefaults();
+
+            foreach (ProducerProgressData progress in Producers)
+            {
+                if (progress != null && progress.ProducerId == producerId)
+                    return progress;
+            }
+
+            return null;
+        }
+
+        public ProducerProgressData GetOrCreateProducerProgress(
+            string producerId,
+            bool startsUnlocked
+        )
+        {
+            if (string.IsNullOrWhiteSpace(producerId))
+                return null;
+
+            EnsureDefaults();
+
+            ProducerProgressData progress = GetProducerProgress(producerId);
+
+            if (progress != null)
+                return progress;
+
+            progress = new ProducerProgressData
+            {
+                ProducerId = producerId,
+                Level = 1,
+                IsUnlocked = startsUnlocked,
+                ProductionRemainder = 0f
+            };
+
+            Producers.Add(progress);
+
+            return progress;
+        }
+
         public ProductionBuildingProgressData GetProductionBuildingProgress(string buildingId)
         {
             if (string.IsNullOrWhiteSpace(buildingId))
@@ -267,6 +315,16 @@ namespace IdleHeroFortress.Save
         public int Level;
         public int MergeTier;
         public int Experience;
+    }
+
+
+    [Serializable]
+    public sealed class ProducerProgressData
+    {
+        public string ProducerId;
+        public int Level;
+        public bool IsUnlocked;
+        public float ProductionRemainder;
     }
 
     [Serializable]

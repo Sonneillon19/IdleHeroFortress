@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Managers;
+using IdleHeroFortress.Save;
+using UnityEngine;
+
+namespace IdleHeroFortress.Economy.Producers
+{
+    public sealed class ProducerSystem : MonoBehaviour
+    {
+        public static ProducerSystem Instance { get; private set; }
+
+        private const float TickInterval = 1f;
+
+        [SerializeField] private ProducerDatabase database;
+        [SerializeField] private bool applyRuntimeProduction = true;
+
+        private float tickTimer;
+
+        public ProducerDatabase Database => database;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+
+            if (transform.parent != null)
+                transform.SetParent(null);
+
+            DontDestroyOnLoad(gameObject);
+        }
+
+        private void Start()
+        {
+            EnsureAllProducersExist();
+        }
+
+        private void Update()
+        {
+            if (!applyRuntimeProduction)
+                return;
+
+            tickTimer += Time.deltaTime;
+
+            if (tickTimer < TickInterval)
+                return;
+
+            float elapsedSeconds = tickTimer;
+            tickTimer = 0f;
+
+            ApplyProduction(elapsedSeconds, false);
+        }
+
+        public ProducerProgressData GetProgress(string producerId)
+        {
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+                return null;
+
+            ProducerDefinition definition = database != null
+                ? database.GetById(producerId)
+                : null;
+
+            bool startsUnlocked = definition != null && definition.StartsUnlocked;
+
+            return SaveManager.Instance.CurrentSave.GetOrCreateProducerProgress(
+                producerId,
+                startsUnlocked
+            );
+        }
+
+        public List<ProducerDefinition> GetProducersByBuildingId(string buildingId)
+        {
+            if (database == null)
+                return new List<ProducerDefinition>();
+
+            return database.GetByBuildingId(buildingId);
+        }
+
+        public float GetProductionPerSecond(string producerId)
+        {
+            ProducerDefinition definition = database != null
+                ? database.GetById(producerId)
+                : null;
+
+            ProducerProgressData progress = GetProgress(producerId);
+
+            if (definition == null || progress == null || !progress.IsUnlocked)
+                return 0f;
+
+            return ProducerCalculator.GetProductionPerSecond(definition, progress.Level);
+        }
+
+        public float GetTotalProductionPerSecondForBuilding(string buildingId)
+        {
+            if (database == null)
+                return 0f;
+
+            float total = 0f;
+
+            foreach (ProducerDefinition producer in database.GetByBuildingId(buildingId))
+            {
+                if (producer == null)
+                    continue;
+
+                total += GetProductionPerSecond(producer.ProducerId);
+            }
+
+            return total;
+        }
+
+        public int GetUpgradeCost(string producerId)
+        {
+            ProducerDefinition definition = database != null
+                ? database.GetById(producerId)
+                : null;
+
+            ProducerProgressData progress = GetProgress(producerId);
+
+            if (definition == null || progress == null)
+                return 0;
+
+            return ProducerCalculator.GetUpgradeCost(definition, progress.Level);
+        }
+
+        public bool TryUpgrade(string producerId)
+        {
+            ProducerDefinition definition = database != null
+                ? database.GetById(producerId)
+                : null;
+
+            ProducerProgressData progress = GetProgress(producerId);
+
+            if (definition == null || progress == null)
+                return false;
+
+            if (!progress.IsUnlocked)
+                return false;
+
+            if (ProducerCalculator.IsMaxLevel(definition, progress.Level))
+                return false;
+
+            int cost = ProducerCalculator.GetUpgradeCost(definition, progress.Level);
+
+            if (!TrySpendResource(definition.UpgradeCostResource, cost))
+                return false;
+
+            int previousLevel = progress.Level;
+            progress.Level++;
+
+            EventBus.Publish(new ProducerLevelChangedEvent(
+                definition.ProducerId,
+                definition.BuildingId,
+                previousLevel,
+                progress.Level
+            ));
+
+            SaveManager.Instance.Save();
+
+            Debug.Log($"[ProducerSystem] {definition.ProducerId} upgraded to level {progress.Level}");
+
+            return true;
+        }
+
+        public bool TryUnlock(string producerId)
+        {
+            ProducerDefinition definition = database != null
+                ? database.GetById(producerId)
+                : null;
+
+            ProducerProgressData progress = GetProgress(producerId);
+
+            if (definition == null || progress == null)
+                return false;
+
+            if (progress.IsUnlocked)
+                return true;
+
+            if (!TrySpendResource(definition.UnlockCostResource, definition.UnlockCost))
+                return false;
+
+            progress.IsUnlocked = true;
+
+            EventBus.Publish(new ProducerUnlockedEvent(
+                definition.ProducerId,
+                definition.BuildingId
+            ));
+
+            SaveManager.Instance.Save();
+
+            Debug.Log($"[ProducerSystem] {definition.ProducerId} unlocked.");
+
+            return true;
+        }
+
+        public void ApplyProduction(float elapsedSeconds, bool saveAfterApply)
+        {
+            if (elapsedSeconds <= 0f)
+                return;
+
+            if (database == null || SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+                return;
+
+            foreach (ProducerDefinition definition in database.Producers)
+            {
+                if (definition == null)
+                    continue;
+
+                ProducerProgressData progress =
+                    SaveManager.Instance.CurrentSave.GetOrCreateProducerProgress(
+                        definition.ProducerId,
+                        definition.StartsUnlocked
+                    );
+
+                if (progress == null || !progress.IsUnlocked)
+                    continue;
+
+                float productionPerSecond =
+                    ProducerCalculator.GetProductionPerSecond(definition, progress.Level);
+
+                float totalProduced = productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
+
+                int wholeAmount = Mathf.FloorToInt(totalProduced);
+                progress.ProductionRemainder = totalProduced - wholeAmount;
+
+                if (wholeAmount <= 0)
+                    continue;
+
+                ApplyResource(definition.ResourceType, wholeAmount);
+            }
+
+            if (saveAfterApply)
+                SaveManager.Instance.Save();
+        }
+
+        private bool TrySpendResource(ResourceType resourceType, int amount)
+        {
+            if (ResourceSystem.Instance == null)
+            {
+                Debug.LogWarning($"[ProducerSystem] Cannot spend resource. ResourceSystem missing: {resourceType}");
+                return false;
+            }
+
+            return ResourceSystem.Instance.TrySpend(resourceType, amount);
+        }
+
+        private void ApplyResource(ResourceType resourceType, int amount)
+        {
+            if (ResourceSystem.Instance == null)
+            {
+                Debug.LogWarning($"[ProducerSystem] Cannot apply resource. ResourceSystem missing: {resourceType}");
+                return;
+            }
+
+            ResourceSystem.Instance.Add(resourceType, amount);
+        }
+
+        private void EnsureAllProducersExist()
+        {
+            if (database == null || SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+                return;
+
+            foreach (ProducerDefinition definition in database.Producers)
+            {
+                if (definition == null)
+                    continue;
+
+                SaveManager.Instance.CurrentSave.GetOrCreateProducerProgress(
+                    definition.ProducerId,
+                    definition.StartsUnlocked
+                );
+            }
+
+            SaveManager.Instance.Save();
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (applyRuntimeProduction)
+                ApplyProduction(tickTimer, true);
+
+            if (Instance == this)
+                Instance = null;
+        }
+    }
+}

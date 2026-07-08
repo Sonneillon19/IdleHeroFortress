@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: mine
   displayName: Mine
   resourceType: 0
-  baseProductionPerSecond: 1
+  baseProductionPerSecond: 0
   productionGrowthPerLevel: 0.18
   baseUpgradeCost: 25
   upgradeCostGrowth: 1.35
