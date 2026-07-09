@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.ProductionPipeline;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
@@ -199,13 +200,24 @@ namespace IdleHeroFortress.Economy.Producers
             return true;
         }
 
-        public void ApplyProduction(float elapsedSeconds, bool saveAfterApply)
+        public ProductionReport ApplyProduction(float elapsedSeconds, bool saveAfterApply)
         {
+            return ApplyProduction(elapsedSeconds, saveAfterApply, false);
+        }
+
+        public ProductionReport ApplyProduction(
+            float elapsedSeconds,
+            bool saveAfterApply,
+            bool isOfflineProduction
+        )
+        {
+            ProductionReport report = new ProductionReport(Mathf.Max(0f, elapsedSeconds));
+
             if (elapsedSeconds <= 0f)
-                return;
+                return report;
 
             if (database == null || SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
-                return;
+                return report;
 
             foreach (ProducerDefinition definition in database.Producers)
             {
@@ -218,25 +230,30 @@ namespace IdleHeroFortress.Economy.Producers
                         definition.StartsUnlocked
                     );
 
-                if (progress == null || !progress.IsUnlocked)
-                    continue;
+                ProductionReport producerReport = ProductionReportBuilder.BuildProducerReport(
+                    definition,
+                    progress,
+                    elapsedSeconds
+                );
 
-                float productionPerSecond =
-                    ProducerCalculator.GetProductionPerSecond(definition, progress.Level);
+                foreach (ProductionReportEntry entry in producerReport.Entries)
+                    report.AddEntry(entry);
+            }
 
-                float totalProduced = productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
+            ApplyReportResources(report);
 
-                int wholeAmount = Mathf.FloorToInt(totalProduced);
-                progress.ProductionRemainder = totalProduced - wholeAmount;
-
-                if (wholeAmount <= 0)
-                    continue;
-
-                ApplyResource(definition.ResourceType, wholeAmount);
+            if (report.HasProduction)
+            {
+                EventBus.Publish(new ProductionReportGeneratedEvent(
+                    report,
+                    isOfflineProduction
+                ));
             }
 
             if (saveAfterApply)
                 SaveManager.Instance.Save();
+
+            return report;
         }
 
         private bool TrySpendResource(ResourceType resourceType, int amount)
@@ -250,15 +267,24 @@ namespace IdleHeroFortress.Economy.Producers
             return ResourceSystem.Instance.TrySpend(resourceType, amount);
         }
 
-        private void ApplyResource(ResourceType resourceType, int amount)
+        private void ApplyReportResources(ProductionReport report)
         {
+            if (report == null || !report.HasProduction)
+                return;
+
             if (ResourceSystem.Instance == null)
             {
-                Debug.LogWarning($"[ProducerSystem] Cannot apply resource. ResourceSystem missing: {resourceType}");
+                Debug.LogWarning("[ProducerSystem] Cannot apply production report. ResourceSystem missing.");
                 return;
             }
 
-            ResourceSystem.Instance.Add(resourceType, amount);
+            foreach (ResourceType resourceType in System.Enum.GetValues(typeof(ResourceType)))
+            {
+                int amount = report.GetTotalForResource(resourceType);
+
+                if (amount > 0)
+                    ResourceSystem.Instance.Add(resourceType, amount);
+            }
         }
 
         private void EnsureAllProducersExist()
