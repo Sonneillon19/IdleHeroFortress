@@ -10,6 +10,7 @@ namespace IdleHeroFortress.Save
         public int Gold;
         public int Gems;
         public int CurrentStage;
+        public CombatProgressData CombatProgress = new();
 
         public List<ResourceAmountData> Resources = new();
 
@@ -30,12 +31,17 @@ namespace IdleHeroFortress.Save
             Gold = 0;
             Gems = 0;
             CurrentStage = 1;
+            CombatProgress = new CombatProgressData();
             Army = new ArmySaveData();
         }
 
         public void EnsureDefaults()
         {
             Resources ??= new List<ResourceAmountData>();
+            CombatProgress ??= new CombatProgressData();
+            CombatProgress.EnsureDefaults(Math.Max(1, CurrentStage));
+            CurrentStage = CombatProgress.CurrentWave;
+
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();
             Army ??= new ArmySaveData();
@@ -298,6 +304,38 @@ namespace IdleHeroFortress.Save
             ProductionBuildings.Add(progress);
 
             return progress;
+        }
+    }
+
+    [Serializable]
+    public sealed class CombatProgressData
+    {
+        public int CurrentWave = 1;
+        public int BestWaveReached = 1;
+
+        public void EnsureDefaults(int legacyCurrentStage)
+        {
+            CurrentWave = Math.Max(1, CurrentWave);
+            BestWaveReached = Math.Max(1, BestWaveReached);
+
+            if (legacyCurrentStage > CurrentWave)
+                CurrentWave = legacyCurrentStage;
+
+            if (CurrentWave > BestWaveReached)
+                BestWaveReached = CurrentWave;
+        }
+
+        public void SetCurrentWave(int waveNumber)
+        {
+            CurrentWave = Math.Max(1, waveNumber);
+
+            if (CurrentWave > BestWaveReached)
+                BestWaveReached = CurrentWave;
+        }
+
+        public void ResetCurrentWave()
+        {
+            CurrentWave = 1;
         }
     }
 
