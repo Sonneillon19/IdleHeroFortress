@@ -12,6 +12,16 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
             float elapsedSeconds
         )
         {
+            return BuildProducerReport(definition, progress, elapsedSeconds, true);
+        }
+
+        public static ProductionReport BuildProducerReport(
+            ProducerDefinition definition,
+            ProducerProgressData progress,
+            float elapsedSeconds,
+            bool updateRemainder
+        )
+        {
             ProductionReport report = new ProductionReport(elapsedSeconds);
 
             if (definition == null || progress == null || !progress.IsUnlocked || elapsedSeconds <= 0f)
@@ -24,7 +34,9 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
 
             float totalProduced = productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
             int wholeAmount = Mathf.FloorToInt(totalProduced);
-            progress.ProductionRemainder = totalProduced - wholeAmount;
+
+            if (updateRemainder)
+                progress.ProductionRemainder = totalProduced - wholeAmount;
 
             if (wholeAmount <= 0)
                 return report;

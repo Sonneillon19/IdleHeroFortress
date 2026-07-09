@@ -211,6 +211,25 @@ namespace IdleHeroFortress.Economy.Producers
             bool isOfflineProduction
         )
         {
+            return ApplyProduction(elapsedSeconds, saveAfterApply, isOfflineProduction, true, true);
+        }
+
+        public ProductionReport PreviewProduction(
+            float elapsedSeconds,
+            bool isOfflineProduction
+        )
+        {
+            return ApplyProduction(elapsedSeconds, false, isOfflineProduction, false, false);
+        }
+
+        private ProductionReport ApplyProduction(
+            float elapsedSeconds,
+            bool saveAfterApply,
+            bool isOfflineProduction,
+            bool applyResources,
+            bool updateRemainders
+        )
+        {
             ProductionReport report = new ProductionReport(Mathf.Max(0f, elapsedSeconds));
 
             if (elapsedSeconds <= 0f)
@@ -233,14 +252,16 @@ namespace IdleHeroFortress.Economy.Producers
                 ProductionReport producerReport = ProductionReportBuilder.BuildProducerReport(
                     definition,
                     progress,
-                    elapsedSeconds
+                    elapsedSeconds,
+                    updateRemainders
                 );
 
                 foreach (ProductionReportEntry entry in producerReport.Entries)
                     report.AddEntry(entry);
             }
 
-            ApplyReportResources(report);
+            if (applyResources)
+                ApplyReportResources(report);
 
             if (report.HasProduction)
             {
@@ -267,10 +288,17 @@ namespace IdleHeroFortress.Economy.Producers
             return ResourceSystem.Instance.TrySpend(resourceType, amount);
         }
 
-        private void ApplyReportResources(ProductionReport report)
+        public void ApplyReportResources(ProductionReport report)
+        {
+            ApplyReportResources(report, 1);
+        }
+
+        public void ApplyReportResources(ProductionReport report, int multiplier)
         {
             if (report == null || !report.HasProduction)
                 return;
+
+            int safeMultiplier = Mathf.Max(1, multiplier);
 
             if (ResourceSystem.Instance == null)
             {
@@ -283,7 +311,7 @@ namespace IdleHeroFortress.Economy.Producers
                 int amount = report.GetTotalForResource(resourceType);
 
                 if (amount > 0)
-                    ResourceSystem.Instance.Add(resourceType, amount);
+                    ResourceSystem.Instance.Add(resourceType, amount * safeMultiplier);
             }
         }
 

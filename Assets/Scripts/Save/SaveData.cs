@@ -12,6 +12,10 @@ namespace IdleHeroFortress.Save
         public int CurrentStage;
         public CombatProgressData CombatProgress = new();
 
+        public int FortressRating;
+        public int HighestFortressRating;
+        public long LastOnlineUtcTicks;
+
         public List<ResourceAmountData> Resources = new();
 
         public List<string> UnlockedHeroes = new();
@@ -41,6 +45,9 @@ namespace IdleHeroFortress.Save
             CombatProgress ??= new CombatProgressData();
             CombatProgress.EnsureDefaults(Math.Max(1, CurrentStage));
             CurrentStage = CombatProgress.CurrentWave;
+
+            FortressRating = Math.Max(0, FortressRating);
+            HighestFortressRating = Math.Max(FortressRating, HighestFortressRating);
 
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();

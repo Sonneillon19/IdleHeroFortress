@@ -509,6 +509,8 @@ Transform:
   - {fileID: 1723122381}
   - {fileID: 1282403409}
   - {fileID: 531266433}
+  - {fileID: 1862903357}
+  - {fileID: 1415934925}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &531266432
@@ -690,6 +692,56 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25f39cf7feffc8842a8586918c6f72ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Managers.PoolManager
+--- !u!1 &1415934924
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1415934925}
+  - component: {fileID: 1415934926}
+  m_Layer: 0
+  m_Name: FortressRatingSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1415934925
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1415934924}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 439484469}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1415934926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1415934924}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4213455d93b069b4296ed7a10d167881, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.FortressRatingSystem
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  producerDatabase: {fileID: 11400000, guid: ff90a4b41829ae84fb47623cf7c8d4b2, type: 2}
+  buildingDatabase: {fileID: 11400000, guid: 58b606808a5ffaf459b972cbf7e35b1f, type: 2}
+  calculateOnStart: 1
+  saveWhenChanged: 1
+  logChanges: 0
 --- !u!1 &1709888396
 GameObject:
   m_ObjectHideFlags: 0
@@ -824,6 +876,57 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ca6edaa98e9d606419bb37c9864326a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Economy.GoldSystem
+--- !u!1 &1862903356
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1862903357}
+  - component: {fileID: 1862903358}
+  m_Layer: 0
+  m_Name: OfflineProgressSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1862903357
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1862903356}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 439484469}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1862903358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1862903356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04ad766c94d1bf648a7c7e724e815eb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Offline.OfflineProgressSystem
+  enableOfflineProgress: 1
+  minimumOfflineSeconds: 60
+  maxOfflineSeconds: 300
+  saveTimestampOnPause: 1
+  saveTimestampOnQuit: 1
+  openPopupAutomatically: 1
+  offlinePopupScreenId: offline_progress
 --- !u!1 &1867730418
 GameObject:
   m_ObjectHideFlags: 0
