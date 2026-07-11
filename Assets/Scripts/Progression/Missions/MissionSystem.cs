@@ -14,6 +14,11 @@ public class MissionSystem : MonoBehaviour
 
     private readonly Dictionary<string, MissionProgressData> progressByMissionId = new Dictionary<string, MissionProgressData>();
 
+    public event Action<MissionProgressChangedEvent> ProgressChanged;
+    public event Action<MissionCompletedEvent> MissionCompleted;
+    public event Action<MissionClaimedEvent> MissionClaimed;
+    public event Action MissionsRefreshed;
+
     public MissionDatabase Database => missionDatabase;
 
     private void Awake()
@@ -30,12 +35,14 @@ public class MissionSystem : MonoBehaviour
     private void Start()
     {
         InitializeProgressIfNeeded();
+        MissionsRefreshed?.Invoke();
     }
 
     public void SetDatabase(MissionDatabase database)
     {
         missionDatabase = database;
         InitializeProgressIfNeeded();
+        MissionsRefreshed?.Invoke();
     }
 
     public IReadOnlyList<MissionDefinition> GetMissionsByType(MissionType type)
@@ -76,6 +83,7 @@ public class MissionSystem : MonoBehaviour
             return;
 
         InitializeProgressIfNeeded();
+        bool changedAnyMission = false;
 
         for (int i = 0; i < missionDatabase.Missions.Count; i++)
         {
@@ -93,6 +101,7 @@ public class MissionSystem : MonoBehaviour
                 : progress.CurrentAmount + signal.Amount;
 
             progress.CurrentAmount = Math.Min(progress.CurrentAmount, mission.RequiredAmount);
+            changedAnyMission = changedAnyMission || progress.CurrentAmount != previousAmount;
 
             MissionClaimState state = GetClaimState(mission);
             PublishProgressChanged(mission, progress, state);
@@ -104,7 +113,11 @@ public class MissionSystem : MonoBehaviour
                 Debug.Log($"[MissionSystem] {mission.MissionId}: {progress.CurrentAmount}/{mission.RequiredAmount}");
         }
 
+        if (!changedAnyMission)
+            return;
+
         Save();
+        MissionsRefreshed?.Invoke();
     }
 
     public bool ClaimMission(string missionId)
@@ -123,6 +136,7 @@ public class MissionSystem : MonoBehaviour
         PublishProgressChanged(mission, progress, MissionClaimState.Claimed);
         PublishMissionClaimed(mission.MissionId);
         Save();
+        MissionsRefreshed?.Invoke();
 
         return true;
     }
@@ -149,6 +163,13 @@ public class MissionSystem : MonoBehaviour
         }
 
         Save();
+        MissionsRefreshed?.Invoke();
+    }
+
+    public void Refresh()
+    {
+        InitializeProgressIfNeeded();
+        MissionsRefreshed?.Invoke();
     }
 
     private void InitializeProgressIfNeeded()
@@ -220,9 +241,7 @@ public class MissionSystem : MonoBehaviour
 
     private void ApplyRewards(MissionDefinition mission)
     {
-        // Integration point:
-        // Replace this method body with the current Reward Framework call used in your project.
-        // This class intentionally keeps the reward payload generic: ResourceId + Amount.
+        // Sprint 19 will connect this payload to the existing Reward Framework.
         for (int i = 0; i < mission.Rewards.Count; i++)
         {
             MissionRewardEntry reward = mission.Rewards[i];
@@ -232,26 +251,30 @@ public class MissionSystem : MonoBehaviour
 
     private void Save()
     {
-        // Integration point:
-        // Persist progressByMissionId through SaveData.MissionProgress.
-        // See Assets/Docs/Sprints/EPIC6_Sprint17_Missions.md for the exact SaveData fields to add.
+        // Sprint 19 will connect progressByMissionId to SaveData through the existing Save Framework.
     }
 
     private void PublishProgressChanged(MissionDefinition mission, MissionProgressData progress, MissionClaimState state)
     {
-        // Integration point:
-        // EventBus.Publish(new MissionProgressChangedEvent(mission.MissionId, progress.CurrentAmount, mission.RequiredAmount, state));
+        MissionProgressChangedEvent payload = new MissionProgressChangedEvent(
+            mission.MissionId,
+            progress.CurrentAmount,
+            mission.RequiredAmount,
+            state);
+
+        ProgressChanged?.Invoke(payload);
+        // EventBus bridge will be added in Sprint 19 using the project's current EventBus signature.
     }
 
     private void PublishMissionCompleted(string missionId)
     {
-        // Integration point:
-        // EventBus.Publish(new MissionCompletedEvent(missionId));
+        MissionCompletedEvent payload = new MissionCompletedEvent(missionId);
+        MissionCompleted?.Invoke(payload);
     }
 
     private void PublishMissionClaimed(string missionId)
     {
-        // Integration point:
-        // EventBus.Publish(new MissionClaimedEvent(missionId));
+        MissionClaimedEvent payload = new MissionClaimedEvent(missionId);
+        MissionClaimed?.Invoke(payload);
     }
 }

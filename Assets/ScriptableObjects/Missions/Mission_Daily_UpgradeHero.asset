@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7d31031612d97e49825430529a7ba15, type: 3}
+  m_Name: Mission_Daily_UpgradeHero
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  MissionId: daily_upgrade_hero_01
+  DisplayName: Hero Training
+  Description: Upgrade any hero 3 times
+  MissionType: 0
+  ResetType: 1
+  SortOrder: 30
+  ObjectiveType: 4
+  TargetId: 
+  RequiredAmount: 3
+  StartsUnlocked: 1
+  RequiredFortressRating: 0
+  Rewards:
+  - ResourceId: Gold
+    Amount: 200
