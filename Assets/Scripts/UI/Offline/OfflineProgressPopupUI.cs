@@ -164,8 +164,13 @@ namespace IdleHeroFortress.UI.Offline
 
         private void HandleClaimClicked()
         {
+            ProductionReport claimedReport = hasPendingEvent ? pendingEvent.Report : null;
+
             if (OfflineProgressSystem.Instance != null)
                 OfflineProgressSystem.Instance.ClaimPendingOfflineRewards();
+
+            if (claimedReport != null)
+                EventBus.Publish(new OfflineRewardClaimedEvent(claimedReport));
 
             hasPendingEvent = false;
 

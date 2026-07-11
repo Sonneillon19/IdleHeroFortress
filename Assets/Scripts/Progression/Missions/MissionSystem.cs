@@ -1,18 +1,26 @@
 using System;
 using System.Collections.Generic;
+using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Economy.Rewards;
+using IdleHeroFortress.Managers;
+using IdleHeroFortress.Save;
 using UnityEngine;
 
-public class MissionSystem : MonoBehaviour
+public sealed class MissionSystem : MonoBehaviour
 {
     public static MissionSystem Instance { get; private set; }
 
     [Header("Database")]
     [SerializeField] private MissionDatabase missionDatabase;
 
+    [Header("Persistence")]
+    [SerializeField] private bool saveAfterProgressChange = true;
+
     [Header("Debug")]
     [SerializeField] private bool logProgress;
 
-    private readonly Dictionary<string, MissionProgressData> progressByMissionId = new Dictionary<string, MissionProgressData>();
+    private readonly Dictionary<string, MissionProgressData> progressByMissionId = new();
+    private bool initialized;
 
     public event Action<MissionProgressChangedEvent> ProgressChanged;
     public event Action<MissionCompletedEvent> MissionCompleted;
@@ -30,6 +38,11 @@ public class MissionSystem : MonoBehaviour
         }
 
         Instance = this;
+
+        if (transform.parent != null)
+            transform.SetParent(null);
+
+        DontDestroyOnLoad(gameObject);
     }
 
     private void Start()
@@ -41,12 +54,16 @@ public class MissionSystem : MonoBehaviour
     public void SetDatabase(MissionDatabase database)
     {
         missionDatabase = database;
+        initialized = false;
+        progressByMissionId.Clear();
         InitializeProgressIfNeeded();
         MissionsRefreshed?.Invoke();
     }
 
     public IReadOnlyList<MissionDefinition> GetMissionsByType(MissionType type)
     {
+        InitializeProgressIfNeeded();
+
         if (missionDatabase == null)
             return Array.Empty<MissionDefinition>();
 
@@ -55,6 +72,8 @@ public class MissionSystem : MonoBehaviour
 
     public MissionProgressData GetProgress(string missionId)
     {
+        InitializeProgressIfNeeded();
+
         if (string.IsNullOrWhiteSpace(missionId))
             return null;
 
@@ -101,8 +120,11 @@ public class MissionSystem : MonoBehaviour
                 : progress.CurrentAmount + signal.Amount;
 
             progress.CurrentAmount = Math.Min(progress.CurrentAmount, mission.RequiredAmount);
-            changedAnyMission = changedAnyMission || progress.CurrentAmount != previousAmount;
 
+            if (Math.Abs(progress.CurrentAmount - previousAmount) < double.Epsilon)
+                continue;
+
+            changedAnyMission = true;
             MissionClaimState state = GetClaimState(mission);
             PublishProgressChanged(mission, progress, state);
 
@@ -116,12 +138,14 @@ public class MissionSystem : MonoBehaviour
         if (!changedAnyMission)
             return;
 
-        Save();
+        SaveProgress();
         MissionsRefreshed?.Invoke();
     }
 
     public bool ClaimMission(string missionId)
     {
+        InitializeProgressIfNeeded();
+
         MissionDefinition mission = missionDatabase != null ? missionDatabase.GetById(missionId) : null;
         if (mission == null)
             return false;
@@ -130,12 +154,14 @@ public class MissionSystem : MonoBehaviour
         if (progress.IsClaimed || progress.CurrentAmount < mission.RequiredAmount)
             return false;
 
-        ApplyRewards(mission);
+        if (!TryApplyRewards(mission))
+            return false;
+
         progress.IsClaimed = true;
 
         PublishProgressChanged(mission, progress, MissionClaimState.Claimed);
         PublishMissionClaimed(mission.MissionId);
-        Save();
+        SaveProgress(force: true);
         MissionsRefreshed?.Invoke();
 
         return true;
@@ -146,7 +172,9 @@ public class MissionSystem : MonoBehaviour
         if (missionDatabase == null)
             return;
 
+        InitializeProgressIfNeeded();
         string resetKey = GetResetKey(resetType);
+        bool changed = false;
 
         for (int i = 0; i < missionDatabase.Missions.Count; i++)
         {
@@ -158,11 +186,14 @@ public class MissionSystem : MonoBehaviour
             progress.CurrentAmount = 0;
             progress.IsClaimed = false;
             progress.LastResetKey = resetKey;
+            changed = true;
 
             PublishProgressChanged(mission, progress, MissionClaimState.InProgress);
         }
 
-        Save();
+        if (changed)
+            SaveProgress(force: true);
+
         MissionsRefreshed?.Invoke();
     }
 
@@ -174,11 +205,37 @@ public class MissionSystem : MonoBehaviour
 
     private void InitializeProgressIfNeeded()
     {
-        if (missionDatabase == null)
+        if (initialized || missionDatabase == null)
             return;
+
+        SaveData saveData = GetSaveData();
+        if (saveData == null)
+            return;
+
+        progressByMissionId.Clear();
+
+        for (int i = saveData.MissionProgress.Count - 1; i >= 0; i--)
+        {
+            MissionProgressData savedProgress = saveData.MissionProgress[i];
+
+            if (savedProgress == null || string.IsNullOrWhiteSpace(savedProgress.MissionId))
+            {
+                saveData.MissionProgress.RemoveAt(i);
+                continue;
+            }
+
+            if (progressByMissionId.ContainsKey(savedProgress.MissionId))
+            {
+                saveData.MissionProgress.RemoveAt(i);
+                continue;
+            }
+
+            progressByMissionId.Add(savedProgress.MissionId, savedProgress);
+        }
 
         string dailyKey = GetResetKey(MissionResetType.Daily);
         string weeklyKey = GetResetKey(MissionResetType.Weekly);
+        bool changed = false;
 
         for (int i = 0; i < missionDatabase.Missions.Count; i++)
         {
@@ -186,26 +243,64 @@ public class MissionSystem : MonoBehaviour
             if (mission == null || !mission.IsValid())
                 continue;
 
-            MissionProgressData progress = GetOrCreateProgress(mission);
-            string expectedResetKey = mission.ResetType == MissionResetType.Weekly ? weeklyKey : dailyKey;
+            MissionProgressData progress = GetOrCreateProgressInternal(mission, saveData);
+            string expectedResetKey = mission.ResetType switch
+            {
+                MissionResetType.Daily => dailyKey,
+                MissionResetType.Weekly => weeklyKey,
+                _ => "none"
+            };
 
             if (mission.ResetType != MissionResetType.None && progress.LastResetKey != expectedResetKey)
             {
                 progress.CurrentAmount = 0;
                 progress.IsClaimed = false;
                 progress.LastResetKey = expectedResetKey;
+                changed = true;
             }
         }
+
+        initialized = true;
+
+        if (changed)
+            SaveProgress(force: true);
     }
 
     private MissionProgressData GetOrCreateProgress(MissionDefinition mission)
+    {
+        InitializeProgressIfNeeded();
+
+        if (progressByMissionId.TryGetValue(mission.MissionId, out MissionProgressData progress))
+            return progress;
+
+        SaveData saveData = GetSaveData();
+        return GetOrCreateProgressInternal(mission, saveData);
+    }
+
+    private MissionProgressData GetOrCreateProgressInternal(MissionDefinition mission, SaveData saveData)
     {
         if (progressByMissionId.TryGetValue(mission.MissionId, out MissionProgressData progress))
             return progress;
 
         progress = new MissionProgressData(mission.MissionId, GetResetKey(mission.ResetType));
         progressByMissionId.Add(mission.MissionId, progress);
+        saveData?.MissionProgress.Add(progress);
         return progress;
+    }
+
+    private static SaveData GetSaveData()
+    {
+        if (SaveManager.Instance == null)
+        {
+            Debug.LogError("[MissionSystem] SaveManager.Instance is null.");
+            return null;
+        }
+
+        if (SaveManager.Instance.CurrentSave == null)
+            SaveManager.Instance.CreateNewSave();
+
+        SaveManager.Instance.CurrentSave.EnsureDefaults();
+        return SaveManager.Instance.CurrentSave;
     }
 
     private bool CanReceiveProgress(MissionDefinition mission, MissionProgressSignal signal)
@@ -216,13 +311,11 @@ public class MissionSystem : MonoBehaviour
         if (mission.ObjectiveType != signal.ObjectiveType)
             return false;
 
-        if (!string.IsNullOrWhiteSpace(mission.TargetId) && mission.TargetId != signal.TargetId)
-            return false;
-
-        return true;
+        return string.IsNullOrWhiteSpace(mission.TargetId) ||
+               string.Equals(mission.TargetId, signal.TargetId, StringComparison.OrdinalIgnoreCase);
     }
 
-    private string GetResetKey(MissionResetType resetType)
+    private static string GetResetKey(MissionResetType resetType)
     {
         DateTime utcNow = DateTime.UtcNow;
 
@@ -239,19 +332,57 @@ public class MissionSystem : MonoBehaviour
         return "none";
     }
 
-    private void ApplyRewards(MissionDefinition mission)
+    private static bool TryApplyRewards(MissionDefinition mission)
     {
-        // Sprint 19 will connect this payload to the existing Reward Framework.
+        if (RewardSystem.Instance == null)
+        {
+            Debug.LogError("[MissionSystem] RewardSystem.Instance is null. Mission was not claimed.");
+            return false;
+        }
+
+        RewardBundle bundle = new RewardBundle(mission.MissionId, mission.DisplayName);
+
         for (int i = 0; i < mission.Rewards.Count; i++)
         {
             MissionRewardEntry reward = mission.Rewards[i];
-            Debug.Log($"[MissionSystem] Reward pending integration: {reward.Amount} {reward.ResourceId}");
+            if (reward == null || reward.Amount <= 0)
+                continue;
+
+            if (!Enum.TryParse(reward.ResourceId, true, out ResourceType resourceType))
+            {
+                Debug.LogWarning($"[MissionSystem] Invalid resource id '{reward.ResourceId}' in mission '{mission.MissionId}'.");
+                return false;
+            }
+
+            int amount = Mathf.RoundToInt((float)reward.Amount);
+            if (amount <= 0)
+                continue;
+
+            bundle.AddReward(new RewardAmount(RewardType.Resource, resourceType, string.Empty, amount));
         }
+
+        if (!bundle.HasRewards)
+        {
+            Debug.LogWarning($"[MissionSystem] Mission '{mission.MissionId}' has no valid rewards.");
+            return false;
+        }
+
+        RewardSystem.Instance.ApplyRewardBundle(bundle, $"Mission:{mission.MissionId}");
+        return true;
     }
 
-    private void Save()
+    private void SaveProgress(bool force = false)
     {
-        // Sprint 19 will connect progressByMissionId to SaveData through the existing Save Framework.
+        if (!force && !saveAfterProgressChange)
+            return;
+
+        if (SaveManager.Instance == null)
+        {
+            Debug.LogError("[MissionSystem] Could not save mission progress because SaveManager.Instance is null.");
+            return;
+        }
+
+        SaveManager.Instance.Save();
     }
 
     private void PublishProgressChanged(MissionDefinition mission, MissionProgressData progress, MissionClaimState state)
@@ -263,7 +394,6 @@ public class MissionSystem : MonoBehaviour
             state);
 
         ProgressChanged?.Invoke(payload);
-        // EventBus bridge will be added in Sprint 19 using the project's current EventBus signature.
     }
 
     private void PublishMissionCompleted(string missionId)
@@ -276,5 +406,13 @@ public class MissionSystem : MonoBehaviour
     {
         MissionClaimedEvent payload = new MissionClaimedEvent(missionId);
         MissionClaimed?.Invoke(payload);
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveProgress(force: true);
+
+        if (Instance == this)
+            Instance = null;
     }
 }

@@ -26,6 +26,8 @@ namespace IdleHeroFortress.Save
         public List<ProductionBuildingProgressData> ProductionBuildings = new();
         public List<ProducerProgressData> Producers = new();
 
+        public List<MissionProgressData> MissionProgress = new();
+
         public float MasterVolume = 1f;
         public float MusicVolume = 1f;
         public float SfxVolume = 1f;
@@ -54,6 +56,7 @@ namespace IdleHeroFortress.Save
             Army ??= new ArmySaveData();
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
             Producers ??= new List<ProducerProgressData>();
+            MissionProgress ??= new List<MissionProgressData>();
 
             EnsureLegacyResourcesMigrated();
             EnsureInitialHeroesUnlocked();
