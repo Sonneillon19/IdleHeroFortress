@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 626d48b4c8a37a24498b8c050209e142, type: 3}
+  m_Name: Territory_ForgottenForest
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Territories.TerritoryDefinition
+  TerritoryId: forgotten_forest
+  DisplayName: Forgotten Forest
+  Description: 'The first territory explored by the heroes.
+
+    An ancient forest
+    filled with creatures and forgotten secrets.'
+  Icon: {fileID: 0}
+  StartsUnlocked: 1
+  UnlockCombination: 0
+  UnlockConditions: []
+  BossInterval: 100
+  BaseEnemiesPerWave: 3
+  MaxEnemiesPerWave: 50
+  EnemiesIncreaseEveryWaves: 2
+  NormalEnemies:
+  - {fileID: 11400000, guid: e9ca47f84ddd2094383cd386e23b08b0, type: 2}
+  - {fileID: 11400000, guid: 579d418a80a2de045bf2dc6aa337f395, type: 2}
+  - {fileID: 11400000, guid: 4bbeea599e9227146a06fead202e667e, type: 2}
+  EliteEnemies: []
+  Bosses: []
+  ResourceDrops:
+  - ResourceType: 0
+    MinAmount: 1
+    MaxAmount: 5
+    DropChance: 1
+  - ResourceType: 3
+    MinAmount: 1
+    MaxAmount: 2
+    DropChance: 0.25
+  Modifiers:
+  - ModifierType: 0
+    Multiplier: 1
+  - ModifierType: 1
+    Multiplier: 1
+  Background: {fileID: 0}
+  Music: {fileID: 0}

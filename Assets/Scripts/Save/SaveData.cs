@@ -28,6 +28,10 @@ namespace IdleHeroFortress.Save
 
         public List<MissionProgressData> MissionProgress = new();
 
+        public string ActiveTerritoryId;
+        public List<TerritoryProgressData> TerritoryProgress = new();
+        public List<string> ProgressFlags = new();
+
         public float MasterVolume = 1f;
         public float MusicVolume = 1f;
         public float SfxVolume = 1f;
@@ -57,6 +61,8 @@ namespace IdleHeroFortress.Save
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
             Producers ??= new List<ProducerProgressData>();
             MissionProgress ??= new List<MissionProgressData>();
+            TerritoryProgress ??= new List<TerritoryProgressData>();
+            ProgressFlags ??= new List<string>();
 
             EnsureLegacyResourcesMigrated();
             EnsureInitialHeroesUnlocked();
@@ -314,6 +320,91 @@ namespace IdleHeroFortress.Save
             ProductionBuildings.Add(progress);
 
             return progress;
+        }
+
+        public TerritoryProgressData GetTerritoryProgress(string territoryId)
+        {
+            if (string.IsNullOrWhiteSpace(territoryId))
+                return null;
+
+            TerritoryProgress ??= new List<TerritoryProgressData>();
+
+            foreach (TerritoryProgressData progress in TerritoryProgress)
+            {
+                if (progress != null && progress.TerritoryId == territoryId)
+                    return progress;
+            }
+
+            return null;
+        }
+
+        public TerritoryProgressData GetOrCreateTerritoryProgress(
+            string territoryId,
+            bool startsUnlocked
+        )
+        {
+            if (string.IsNullOrWhiteSpace(territoryId))
+                return null;
+
+            TerritoryProgress ??= new List<TerritoryProgressData>();
+
+            TerritoryProgressData progress = GetTerritoryProgress(territoryId);
+
+            if (progress != null)
+            {
+                progress.EnsureDefaults();
+                return progress;
+            }
+
+            progress = new TerritoryProgressData
+            {
+                TerritoryId = territoryId,
+                IsUnlocked = startsUnlocked,
+                CurrentWave = 1,
+                HighestWaveReached = 1
+            };
+
+            TerritoryProgress.Add(progress);
+            return progress;
+        }
+
+        public bool IsMissionClaimed(string missionId)
+        {
+            if (string.IsNullOrWhiteSpace(missionId) || MissionProgress == null)
+                return false;
+
+            foreach (MissionProgressData progress in MissionProgress)
+            {
+                if (progress != null &&
+                    progress.MissionId == missionId &&
+                    progress.IsClaimed)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool HasProgressFlag(string flagId)
+        {
+            return !string.IsNullOrWhiteSpace(flagId) &&
+                   ProgressFlags != null &&
+                   ProgressFlags.Contains(flagId);
+        }
+
+        public bool AddProgressFlag(string flagId)
+        {
+            if (string.IsNullOrWhiteSpace(flagId))
+                return false;
+
+            ProgressFlags ??= new List<string>();
+
+            if (ProgressFlags.Contains(flagId))
+                return false;
+
+            ProgressFlags.Add(flagId);
+            return true;
         }
     }
 
