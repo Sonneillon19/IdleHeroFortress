@@ -1,4 +1,5 @@
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
@@ -54,13 +55,13 @@ namespace IdleHeroFortress.UI
         private void RefreshFromHeroUnit(HeroUnit hero)
         {
             HealthComponent health = hero.GetComponent<HealthComponent>();
-            CombatStats stats = health.GetStats();
+            CombatStats stats = health != null ? health.GetStats() : null;
 
             heroNameText.text = hero.HeroName;
             roleText.text = hero.Definition.Role.ToString();
             levelText.text = $"Lv. {hero.Level}";
-            damageText.text = $"Damage: {stats.AttackDamage}";
-            healthText.text = $"HP: {stats.MaxHealth}";
+            damageText.text = $"Damage: {(stats != null ? stats.AttackDamage : 0)}";
+            healthText.text = $"HP: {(stats != null ? stats.MaxHealth : 0)}";
             upgradeCostText.text = $"Upgrade: {hero.CurrentUpgradeCost} gold";
             skillText.text = $"Skill: {hero.Definition.SkillType}";
         }
@@ -68,45 +69,26 @@ namespace IdleHeroFortress.UI
         private void RefreshFromHeroDefinition(HeroDefinition definition)
         {
             int level = GetSavedHeroLevel(definition.HeroId);
-
-            int damage = CalculateScaledDamage(definition.BaseDamage, level);
-            int health = CalculateScaledHealth(definition.BaseHealth, level);
-            int upgradeCost = CalculateUpgradeCost(level);
+            HeroRuntimeStats runtimeStats = HeroRuntimeStatsCalculator.Calculate(definition, level);
 
             heroNameText.text = definition.HeroName;
             roleText.text = definition.Role.ToString();
             levelText.text = $"Lv. {level}";
-            damageText.text = $"Damage: {damage}";
-            healthText.text = $"HP: {health}";
-            upgradeCostText.text = $"Upgrade: {upgradeCost} gold";
+            damageText.text = $"Damage: {runtimeStats.AttackDamage}";
+            healthText.text = $"HP: {runtimeStats.MaxHealth}";
+            upgradeCostText.text = $"Upgrade: {runtimeStats.UpgradeCost} gold";
             skillText.text = $"Skill: {definition.SkillType}";
         }
 
         private int GetSavedHeroLevel(string heroId)
         {
-            if (SaveManager.Instance == null ||
-                SaveManager.Instance.CurrentSave == null)
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
                 return 1;
 
-            HeroProgressData progress =
-                SaveManager.Instance.CurrentSave.GetOrCreateHeroProgress(heroId);
+            HeroProgressData progress = SaveManager.Instance.CurrentSave
+                .GetOrCreateHeroProgress(heroId);
 
             return progress != null ? Mathf.Max(1, progress.Level) : 1;
-        }
-
-        private int CalculateScaledDamage(int baseDamage, int level)
-        {
-            return Mathf.RoundToInt(baseDamage * (1f + ((level - 1) * 0.15f)));
-        }
-
-        private int CalculateScaledHealth(int baseHealth, int level)
-        {
-            return Mathf.RoundToInt(baseHealth * (1f + ((level - 1) * 0.20f)));
-        }
-
-        private int CalculateUpgradeCost(int level)
-        {
-            return Mathf.RoundToInt(10 * Mathf.Pow(1.08f, level - 1));
         }
 
         private void SetEmpty()

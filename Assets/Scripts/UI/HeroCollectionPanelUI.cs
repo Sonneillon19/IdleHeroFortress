@@ -12,6 +12,7 @@ namespace IdleHeroFortress.UI
         [Header("References")]
         [SerializeField] private HeroDatabase heroDatabase;
         [SerializeField] private HeroSelectionManager heroSelectionManager;
+        [SerializeField] private HeroUpgradeSystem heroUpgradeSystem;
 
         [Header("UI")]
         [SerializeField] private Transform contentParent;
@@ -49,18 +50,14 @@ namespace IdleHeroFortress.UI
                 if (hero == null)
                     continue;
 
-                // Temporal para pruebas: mostrar todos los heroes, incluso los que no estan desbloqueados.
-                // if (!IsHeroUnlocked(saveData, hero.HeroId))
-                //     continue;
-
                 int level = GetHeroLevel(saveData, hero.HeroId);
-
                 HeroCollectionEntryUI entry = Instantiate(entryPrefab, contentParent);
 
                 entry.Initialize(
                     hero,
                     level,
-                    OnHeroSelected
+                    OnHeroSelected,
+                    OnHeroUpgradeRequested
                 );
             }
         }
@@ -71,17 +68,7 @@ namespace IdleHeroFortress.UI
                 return;
 
             for (int i = contentParent.childCount - 1; i >= 0; i--)
-            {
                 Destroy(contentParent.GetChild(i).gameObject);
-            }
-        }
-
-        private bool IsHeroUnlocked(SaveData saveData, string heroId)
-        {
-            if (saveData == null)
-                return false;
-
-            return saveData.UnlockedHeroes.Contains(heroId);
         }
 
         private int GetHeroLevel(SaveData saveData, string heroId)
@@ -90,16 +77,27 @@ namespace IdleHeroFortress.UI
                 return 1;
 
             HeroProgressData progress = saveData.GetOrCreateHeroProgress(heroId);
-
             return progress != null ? Mathf.Max(1, progress.Level) : 1;
         }
 
         private void OnHeroSelected(HeroDefinition heroDefinition)
         {
-            if (heroSelectionManager == null)
-                return;
+            if (heroSelectionManager != null)
+                heroSelectionManager.SelectHeroDefinition(heroDefinition);
+        }
 
-            heroSelectionManager.SelectHeroDefinition(heroDefinition);
+        private void OnHeroUpgradeRequested(HeroDefinition heroDefinition)
+        {
+            if (heroUpgradeSystem == null)
+            {
+                Debug.LogError(
+                    "[HeroCollectionPanelUI] HeroUpgradeSystem is not assigned.",
+                    this
+                );
+                return;
+            }
+
+            heroUpgradeSystem.TryUpgradeHero(heroDefinition);
         }
 
         private void HandleHeroLevelChanged(HeroLevelChangedEvent eventData)

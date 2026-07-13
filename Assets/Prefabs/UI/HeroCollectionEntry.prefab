@@ -119,6 +119,7 @@ MonoBehaviour:
   levelText: {fileID: 5684559053178304068}
   portraitImage: {fileID: 7240689900618497502}
   selectButton: {fileID: 395300390203640049}
+  upgradeButton: {fileID: 1378720721015155268}
 --- !u!1 &2743180463605994335
 GameObject:
   m_ObjectHideFlags: 0
@@ -378,20 +379,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 4372956764319492830}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 8119176450742644669}
-        m_TargetAssemblyTypeName: IdleHeroFortress.Characters.HeroUpgradeSystem,
-          Assembly-CSharp
-        m_MethodName: UpgradeSelectedHero
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &5975413694294950296
 GameObject:
   m_ObjectHideFlags: 0

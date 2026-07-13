@@ -5,17 +5,14 @@ using UnityEngine;
 
 namespace IdleHeroFortress.Combat
 {
-    /// <summary>
-    /// Handles health, incoming damage and death.
-    /// </summary>
     public sealed class HealthComponent : MonoBehaviour
     {
         [Header("Combat Stats")]
         [SerializeField] private CombatStats combatStats;
         [SerializeField] private DamagePopupUI damagePopupPrefab;
         [SerializeField] private bool isEnemy;
-        public int CurrentHealth { get; private set; }
 
+        public int CurrentHealth { get; private set; }
         public bool IsAlive => CurrentHealth > 0;
 
         private void Awake()
@@ -23,18 +20,36 @@ namespace IdleHeroFortress.Combat
             ResetHealth();
         }
 
-        /// <summary>
-        /// Resets health to max value.
-        /// </summary>
         public void ResetHealth()
         {
-            CurrentHealth = combatStats.MaxHealth;
+            CurrentHealth = combatStats != null ? combatStats.MaxHealth : 1;
             SetVisualsActive(true);
         }
 
-        /// <summary>
-        /// Applies damage.
-        /// </summary>
+        public void ApplyMaxHealth(int maxHealth, bool preserveCurrentHealthRatio)
+        {
+            if (combatStats == null)
+                return;
+
+            int previousMaxHealth = Mathf.Max(1, combatStats.MaxHealth);
+            float healthRatio = IsAlive
+                ? Mathf.Clamp01((float)CurrentHealth / previousMaxHealth)
+                : 0f;
+
+            combatStats.MaxHealth = Mathf.Max(1, maxHealth);
+
+            if (!IsAlive)
+                return;
+
+            CurrentHealth = preserveCurrentHealthRatio
+                ? Mathf.Clamp(
+                    Mathf.RoundToInt(combatStats.MaxHealth * healthRatio),
+                    1,
+                    combatStats.MaxHealth
+                )
+                : combatStats.MaxHealth;
+        }
+
         public void TakeDamage(DamageInfo damageInfo)
         {
             if (!IsAlive)
@@ -50,45 +65,31 @@ namespace IdleHeroFortress.Combat
             }
         }
 
-        /// <summary>
-        /// Kills this entity.
-        /// </summary>
         private void Die()
         {
             if (isEnemy)
             {
-                EventBus.Publish(
-                    new EnemyDiedEvent(
-                        gameObject,
-                        combatStats.GoldReward
-                    )
-                );
+                EventBus.Publish(new EnemyDiedEvent(gameObject, combatStats.GoldReward));
             }
 
             SetVisualsActive(false);
-
             Destroy(gameObject, 0.1f);
         }
 
-        /// <summary>
-        /// Returns attack values.
-        /// </summary>
         public CombatStats GetStats()
         {
             return combatStats;
         }
+
         private void SetVisualsActive(bool isActive)
         {
             foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
-            {
                 renderer.enabled = isActive;
-            }
 
             foreach (Canvas canvas in GetComponentsInChildren<Canvas>())
-            {
                 canvas.enabled = isActive;
-            }
         }
+
         private void ShowDamagePopup(int amount, bool isSkillDamage)
         {
             if (damagePopupPrefab == null)
@@ -105,17 +106,10 @@ namespace IdleHeroFortress.Combat
 
         public void Heal(int amount)
         {
-            if (!IsAlive)
+            if (!IsAlive || combatStats == null)
                 return;
 
-            CombatStats stats = GetStats();
-
-            CurrentHealth += amount;
-
-            if (CurrentHealth > stats.MaxHealth)
-            {
-                CurrentHealth = stats.MaxHealth;
-            }
+            CurrentHealth = Mathf.Min(CurrentHealth + amount, combatStats.MaxHealth);
         }
     }
 }

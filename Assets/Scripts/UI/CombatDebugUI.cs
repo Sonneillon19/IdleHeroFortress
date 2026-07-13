@@ -20,15 +20,13 @@ namespace IdleHeroFortress.UI
         private void OnEnable()
         {
             EventBus.Subscribe<GoldChangedEvent>(OnGoldChanged);
-            EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
-            EventBus.Subscribe<WaveStartedEvent>(OnWaveStarted);
+            EventBus.Subscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<GoldChangedEvent>(OnGoldChanged);
-            EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
-            EventBus.Unsubscribe<WaveStartedEvent>(OnWaveStarted);
+            EventBus.Unsubscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
         }
 
         private void Start()
@@ -41,15 +39,14 @@ namespace IdleHeroFortress.UI
             UpdateGold(eventData.NewGold);
         }
 
-        private void OnEnemyDied(EnemyDiedEvent eventData)
+        private void OnWaveProgressChanged(WaveProgressChangedEvent eventData)
         {
-            UpdateWaveInfo();
-            UpdateGoldFromSave();
-        }
+            if (waveText != null)
+                waveText.text = $"Wave: {eventData.Wave}";
 
-        private void OnWaveStarted(WaveStartedEvent eventData)
-        {
-            UpdateWaveInfo();
+            if (enemiesText != null)
+                enemiesText.text = $"Enemies: {eventData.RemainingEnemies}";
+
             UpdateGoldFromSave();
         }
 
@@ -65,14 +62,10 @@ namespace IdleHeroFortress.UI
                 return;
 
             if (waveText != null)
-            {
                 waveText.text = $"Wave: {waveManager.CurrentWave}";
-            }
 
             if (enemiesText != null)
-            {
-                enemiesText.text = $"Enemies: {waveManager.DefeatedEnemiesInWave}";
-            }
+                enemiesText.text = $"Enemies: {waveManager.EnemiesRemainingThisWave}";
         }
 
         private void UpdateGoldFromSave()
@@ -80,9 +73,7 @@ namespace IdleHeroFortress.UI
             int gold = 0;
 
             if (SaveManager.Instance != null && SaveManager.Instance.CurrentSave != null)
-            {
                 gold = SaveManager.Instance.CurrentSave.Gold;
-            }
 
             UpdateGold(gold);
         }
@@ -90,9 +81,7 @@ namespace IdleHeroFortress.UI
         private void UpdateGold(int goldAmount)
         {
             if (goldText != null)
-            {
                 goldText.text = $"Gold: {goldAmount}";
-            }
         }
     }
 }

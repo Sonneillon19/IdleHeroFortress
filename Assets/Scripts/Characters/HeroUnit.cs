@@ -1,7 +1,10 @@
+using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Combat;
-using UnityEngine;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
+using UnityEngine;
 
 namespace IdleHeroFortress.Characters
 {
@@ -12,7 +15,6 @@ namespace IdleHeroFortress.Characters
 
         [Header("Progression")]
         [SerializeField] private int level = 1;
-        [SerializeField] private int baseUpgradeCost = 25;
 
         [Header("References")]
         [SerializeField] private HealthComponent healthComponent;
@@ -21,47 +23,85 @@ namespace IdleHeroFortress.Characters
         public string HeroId => heroDefinition != null ? heroDefinition.HeroId : "undefined";
         public string HeroName => heroDefinition != null ? heroDefinition.HeroName : "Unknown Hero";
         public int Level => level;
-        public int CurrentUpgradeCost => baseUpgradeCost * level;
+        public HeroRuntimeStats RuntimeStats { get; private set; }
+        public int CurrentUpgradeCost => RuntimeStats.UpgradeCost > 0
+            ? RuntimeStats.UpgradeCost
+            : HeroRuntimeStatsCalculator.CalculateUpgradeCost(level);
 
         private void Awake()
         {
             if (healthComponent == null)
-            {
                 healthComponent = GetComponent<HealthComponent>();
-            }
+        }
 
-            ApplyLevelStats();
+        private void OnEnable()
+        {
+            EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
         }
 
         public void Initialize(HeroDefinition definition)
         {
             heroDefinition = definition;
             LoadProgress();
-            ApplyLevelStats();
+            RefreshRuntimeState(false);
         }
 
+        // Compatibility method. New upgrades should go through HeroUpgradeSystem.
         public void LevelUp()
         {
+            int previousLevel = level;
             level++;
             SaveProgress();
-            ApplyLevelStats();
+            RefreshRuntimeState(true);
 
-            Debug.Log($"[HeroUnit] {HeroName} upgraded to level {level}");
+            EventBus.Publish(new HeroLevelChangedEvent(
+                HeroId,
+                previousLevel,
+                level,
+                HeroProgressChangeReason.Upgrade
+            ));
         }
 
-        private void ApplyLevelStats()
+        public void RefreshRuntimeState(bool preserveHealthRatio = true)
         {
-            if (healthComponent == null || heroDefinition == null)
+            if (heroDefinition == null || healthComponent == null)
                 return;
 
-            CombatStats stats = healthComponent.GetStats();
+            RuntimeStats = HeroRuntimeStatsCalculator.Calculate(heroDefinition, level);
 
-            stats.AttackDamage = heroDefinition.BaseDamage + ((level - 1) * 5);
-            stats.MaxHealth = heroDefinition.BaseHealth + ((level - 1) * 20);
-            stats.AttackCooldown = heroDefinition.AttackCooldown;
-            stats.AttackRange = heroDefinition.AttackRange;
+            CombatStats combatStats = healthComponent.GetStats();
 
-            healthComponent.ResetHealth();
+            if (combatStats == null)
+                return;
+
+            combatStats.AttackDamage = RuntimeStats.AttackDamage;
+            combatStats.AttackCooldown = RuntimeStats.AttackCooldown;
+            combatStats.AttackRange = RuntimeStats.AttackRange;
+
+            healthComponent.ApplyMaxHealth(
+                RuntimeStats.MaxHealth,
+                preserveHealthRatio
+            );
+        }
+
+        private void HandleHeroLevelChanged(HeroLevelChangedEvent eventData)
+        {
+            if (heroDefinition == null ||
+                !string.Equals(eventData.HeroId, HeroId, System.StringComparison.Ordinal))
+                return;
+
+            level = Mathf.Max(1, eventData.NewLevel);
+            RefreshRuntimeState(true);
+
+            Debug.Log(
+                $"[HeroUnit] Runtime synchronized: {HeroName} Lv.{level} ({eventData.Reason})",
+                this
+            );
         }
 
         private void LoadProgress()
@@ -75,24 +115,26 @@ namespace IdleHeroFortress.Characters
                 return;
             }
 
-            HeroProgressData progress =
-                SaveManager.Instance.CurrentSave.GetOrCreateHeroProgress(heroDefinition.HeroId);
+            HeroProgressData progress = SaveManager.Instance.CurrentSave
+                .GetOrCreateHeroProgress(heroDefinition.HeroId);
 
-            level = Mathf.Max(1, progress.Level);
+            level = progress != null ? Mathf.Max(1, progress.Level) : 1;
         }
 
         private void SaveProgress()
         {
-            if (heroDefinition == null)
+            if (heroDefinition == null ||
+                SaveManager.Instance == null ||
+                SaveManager.Instance.CurrentSave == null)
                 return;
 
-            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
-                return;
+            HeroProgressData progress = SaveManager.Instance.CurrentSave
+                .GetOrCreateHeroProgress(heroDefinition.HeroId);
 
-            HeroProgressData progress =
-                SaveManager.Instance.CurrentSave.GetOrCreateHeroProgress(heroDefinition.HeroId);
+            if (progress != null)
+                progress.Level = level;
 
-            progress.Level = level;
+            SaveManager.Instance.Save();
         }
     }
 }

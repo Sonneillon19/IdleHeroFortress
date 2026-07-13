@@ -6,9 +6,6 @@ using UnityEngine;
 
 namespace IdleHeroFortress.Combat
 {
-    /// <summary>
-    /// Controls basic wave progression for the combat sandbox.
-    /// </summary>
     public sealed class WaveManager : MonoBehaviour
     {
         [Header("Wave Settings")]
@@ -24,7 +21,15 @@ namespace IdleHeroFortress.Combat
         public int EnemiesRequiredThisWave { get; private set; }
         public int CurrentWave { get; private set; } = 1;
         public int BestWaveReached { get; private set; } = 1;
+
+        // Kept for compatibility. It represents enemies already resolved this wave,
+        // whether defeated or removed after reaching the base.
         public int DefeatedEnemiesInWave { get; private set; }
+        public int ProcessedEnemiesInWave => DefeatedEnemiesInWave;
+        public int EnemiesRemainingThisWave => Mathf.Max(
+            0,
+            EnemiesRequiredThisWave - ProcessedEnemiesInWave
+        );
 
         private void OnEnable()
         {
@@ -46,40 +51,69 @@ namespace IdleHeroFortress.Combat
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
         {
+            ResolveEnemy("defeated");
+        }
+
+        private void OnEnemyReachedBase(EnemyReachedBaseEvent eventData)
+        {
+            ResolveEnemy("reached base");
+        }
+
+        private void ResolveEnemy(string reason)
+        {
+            if (ProcessedEnemiesInWave >= EnemiesRequiredThisWave)
+                return;
+
             DefeatedEnemiesInWave++;
+            PublishProgress();
 
-            Debug.Log($"[WaveManager] Enemy defeated {DefeatedEnemiesInWave}/{EnemiesRequiredThisWave}");
+            Debug.Log(
+                $"[WaveManager] Enemy {reason}. Remaining: " +
+                $"{EnemiesRemainingThisWave}/{EnemiesRequiredThisWave}"
+            );
 
-            if (DefeatedEnemiesInWave >= EnemiesRequiredThisWave)
-            {
+            if (ProcessedEnemiesInWave >= EnemiesRequiredThisWave)
                 AdvanceWave();
-            }
         }
 
         private void StartWave(int waveNumber)
         {
             CurrentWave = Mathf.Max(1, waveNumber);
             BestWaveReached = Mathf.Max(BestWaveReached, CurrentWave);
-
             EnemiesRequiredThisWave = CalculateEnemiesForWave(CurrentWave);
             DefeatedEnemiesInWave = 0;
 
             SaveWaveProgressIfNeeded(saveOnWaveStart);
 
             EventBus.Publish(new WaveStartedEvent(CurrentWave));
+            PublishProgress();
 
-            Debug.Log($"[WaveManager] Wave {CurrentWave} started. Best wave: {BestWaveReached}");
+            Debug.Log(
+                $"[WaveManager] Wave {CurrentWave} started. " +
+                $"Enemies: {EnemiesRequiredThisWave}. Best wave: {BestWaveReached}"
+            );
+        }
+
+        private void PublishProgress()
+        {
+            EventBus.Publish(new WaveProgressChangedEvent(
+                CurrentWave,
+                ProcessedEnemiesInWave,
+                EnemiesRequiredThisWave,
+                EnemiesRemainingThisWave
+            ));
         }
 
         private void AdvanceWave()
         {
             StartWave(CurrentWave + 1);
         }
+
         private int CalculateEnemiesForWave(int waveNumber)
         {
-            int extraEnemies = (waveNumber - 1) / enemiesIncreaseEveryWaves;
+            int safeInterval = Mathf.Max(1, enemiesIncreaseEveryWaves);
+            int extraEnemies = (waveNumber - 1) / safeInterval;
             int totalEnemies = baseEnemiesPerWave + extraEnemies;
-
             return Mathf.Min(totalEnemies, maxEnemiesPerWave);
         }
 
@@ -114,7 +148,6 @@ namespace IdleHeroFortress.Combat
 
             saveData.CombatProgress.SetCurrentWave(CurrentWave);
             saveData.CurrentStage = CurrentWave;
-
             BestWaveReached = Mathf.Max(BestWaveReached, saveData.CombatProgress.BestWaveReached);
 
             if (writeToDisk)
@@ -124,20 +157,6 @@ namespace IdleHeroFortress.Combat
         private void OnApplicationQuit()
         {
             SaveWaveProgressIfNeeded(true);
-        }
-
-        private void OnEnemyReachedBase(EnemyReachedBaseEvent eventData)
-        {
-            DefeatedEnemiesInWave++;
-
-            Debug.Log(
-                $"[WaveManager] Enemy reached base. Progress {DefeatedEnemiesInWave}/{EnemiesRequiredThisWave}"
-            );
-
-            if (DefeatedEnemiesInWave >= EnemiesRequiredThisWave)
-            {
-                AdvanceWave();
-            }
         }
     }
 }
