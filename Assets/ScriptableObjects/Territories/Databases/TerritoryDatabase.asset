@@ -15,3 +15,4 @@ MonoBehaviour:
   DefaultTerritory: {fileID: 11400000, guid: 19136df38d7e7e24bb7741b7a8cfef11, type: 2}
   Territories:
   - {fileID: 11400000, guid: 19136df38d7e7e24bb7741b7a8cfef11, type: 2}
+  - {fileID: 11400000, guid: a5274b55cb496af4d829c1c7c412d964, type: 2}

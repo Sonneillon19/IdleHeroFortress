@@ -12,16 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 626d48b4c8a37a24498b8c050209e142, type: 3}
   m_Name: Territory_CrystalDesert
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Territories.TerritoryDefinition
-  TerritoryId: forgotten_forest
-  DisplayName: Forgotten Forest
-  Description: 'The first territory explored by the heroes.
-
-    An ancient forest
-    filled with creatures and forgotten secrets.'
+  TerritoryId: crystal_desert
+  DisplayName: Crystal Desert
+  Description: A hostile desert covered in ancient crystals.
   Icon: {fileID: 0}
-  StartsUnlocked: 1
+  StartsUnlocked: 0
   UnlockCombination: 0
-  UnlockConditions: []
+  UnlockConditions:
+  - ConditionType: 1
+    TargetId: forgotten_forest
+    RequiredAmount: 50
+    ResourceType: 0
   BossInterval: 100
   BaseEnemiesPerWave: 3
   MaxEnemiesPerWave: 50
@@ -34,17 +35,21 @@ MonoBehaviour:
   Bosses: []
   ResourceDrops:
   - ResourceType: 0
-    MinAmount: 1
-    MaxAmount: 5
+    MinAmount: 2
+    MaxAmount: 8
     DropChance: 1
-  - ResourceType: 3
+  - ResourceType: 5
     MinAmount: 1
     MaxAmount: 2
-    DropChance: 0.25
+    DropChance: 0.2
   Modifiers:
   - ModifierType: 0
-    Multiplier: 1
+    Multiplier: 0.9
   - ModifierType: 1
-    Multiplier: 1
+    Multiplier: 1.25
+  - ModifierType: 5
+    Multiplier: 1.15
+  - ModifierType: 6
+    Multiplier: 1.1
   Background: {fileID: 0}
   Music: {fileID: 0}

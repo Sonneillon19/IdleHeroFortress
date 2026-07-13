@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c318dab9579995f4ea8a1e3e00922f5b, type: 3}
+  m_Name: Enemy_ForestBoss_Test
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyDefinition
+  EnemyId: forest_boss_test
+  DisplayName: Forest Guardian Test
+  Prefab: {fileID: 6275102745179610025, guid: 9f6bb07955c6fdc4b96134f8a52e661d, type: 3}
+  MaxHealth: 500
+  AttackDamage: 10
+  AttackRange: 1.5
+  AttackCooldown: 1.5
+  MoveSpeed: 1
+  GoldReward: 50
+  MinWave: 1
+  IsBoss: 1

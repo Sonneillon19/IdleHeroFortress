@@ -1,11 +1,9 @@
+using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Managers;
 using UnityEngine;
 
 namespace IdleHeroFortress.Combat
 {
-    /// <summary>
-    /// Automatically attacks the current target provided by AutoTargetComponent.
-    /// </summary>
     public sealed class AutoAttackComponent : MonoBehaviour
     {
         [Header("Combat")]
@@ -23,36 +21,24 @@ namespace IdleHeroFortress.Combat
 
             HealthComponent targetHealth = autoTarget.CurrentTarget;
 
-            if (targetHealth == null)
-                return;
-
-            if (!selfHealth.IsAlive || !targetHealth.IsAlive)
+            if (targetHealth == null || !selfHealth.IsAlive || !targetHealth.IsAlive)
                 return;
 
             CombatStats stats = selfHealth.GetStats();
-
-            float deltaTime = TimeManager.Instance != null
-                ? TimeManager.Instance.DeltaTime
-                : Time.deltaTime;
-
+            float deltaTime = TimeManager.Instance != null ? TimeManager.Instance.DeltaTime : Time.deltaTime;
             attackTimer += deltaTime;
 
             if (attackTimer < stats.AttackCooldown)
                 return;
 
             attackTimer = 0f;
-            PerformAttack(stats, targetHealth);
-        }
+            int damage = EncounterCombatModifiers.ScaleOutgoingDamage(gameObject, stats.AttackDamage);
 
-        private void PerformAttack(CombatStats stats, HealthComponent targetHealth)
-        {
-            DamageInfo damageInfo = new DamageInfo(
-                stats.AttackDamage,
+            targetHealth.TakeDamage(new DamageInfo(
+                damage,
                 gameObject,
                 targetHealth.gameObject
-            );
-
-            targetHealth.TakeDamage(damageInfo);
+            ));
         }
     }
 }

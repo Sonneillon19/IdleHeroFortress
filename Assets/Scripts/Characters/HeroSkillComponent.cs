@@ -1,6 +1,7 @@
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Managers;
 using UnityEngine;
 
@@ -16,14 +17,10 @@ namespace IdleHeroFortress.Characters
         private void Awake()
         {
             if (heroUnit == null)
-            {
                 heroUnit = GetComponent<HeroUnit>();
-            }
 
             if (autoTarget == null)
-            {
                 autoTarget = GetComponent<AutoTargetComponent>();
-            }
         }
 
         private void Update()
@@ -31,10 +28,7 @@ namespace IdleHeroFortress.Characters
             if (heroUnit == null || heroUnit.Definition == null)
                 return;
 
-            float deltaTime = TimeManager.Instance != null
-                ? TimeManager.Instance.DeltaTime
-                : Time.deltaTime;
-
+            float deltaTime = TimeManager.Instance != null ? TimeManager.Instance.DeltaTime : Time.deltaTime;
             skillTimer += deltaTime;
 
             if (skillTimer < heroUnit.Definition.SkillCooldown)
@@ -51,77 +45,45 @@ namespace IdleHeroFortress.Characters
             switch (definition.SkillType)
             {
                 case HeroSkillType.PowerStrike:
-                    UsePowerStrike(definition);
+                    DamageCurrentTarget(definition.SkillPower, 1);
                     break;
-
                 case HeroSkillType.QuickShot:
-                    UseQuickShot(definition);
+                    DamageCurrentTarget(definition.SkillPower, 2);
                     break;
-
                 case HeroSkillType.Heal:
                     UseHeal(definition);
                     break;
             }
 
-            EventBus.Publish(
-                new SkillUsedEvent(
-                    definition.SkillType.ToString(),
-                    gameObject
-                )
-            );
+            EventBus.Publish(new SkillUsedEvent(definition.SkillType.ToString(), gameObject));
         }
 
-        private void UsePowerStrike(HeroDefinition definition)
+        private void DamageCurrentTarget(int baseDamage, int hitCount)
         {
-            HealthComponent target = autoTarget.CurrentTarget;
+            HealthComponent target = autoTarget != null ? autoTarget.CurrentTarget : null;
 
             if (target == null || !target.IsAlive)
                 return;
 
-            DamageInfo damageInfo = new DamageInfo(
-                definition.SkillPower,
-                gameObject,
-                target.gameObject,
-                true
-            );
+            int damage = EncounterCombatModifiers.ScaleOutgoingDamage(gameObject, baseDamage);
 
-            target.TakeDamage(damageInfo);
-
-            Debug.Log($"[HeroSkill] {heroUnit.HeroName} used Power Strike.");
-        }
-
-        private void UseQuickShot(HeroDefinition definition)
-        {
-            HealthComponent target = autoTarget.CurrentTarget;
-
-            if (target == null || !target.IsAlive)
-                return;
-
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < hitCount && target.IsAlive; i++)
             {
-                DamageInfo damageInfo = new DamageInfo(
-                    definition.SkillPower,
+                target.TakeDamage(new DamageInfo(
+                    damage,
                     gameObject,
                     target.gameObject,
                     true
-                );
-
-                target.TakeDamage(damageInfo);
+                ));
             }
-
-            Debug.Log($"[HeroSkill] {heroUnit.HeroName} used Quick Shot.");
         }
 
         private void UseHeal(HeroDefinition definition)
         {
             HealthComponent selfHealth = GetComponent<HealthComponent>();
 
-            if (selfHealth == null || !selfHealth.IsAlive)
-                return;
-
-            selfHealth.Heal(definition.SkillPower);
-
-            Debug.Log($"[HeroSkill] {heroUnit.HeroName} used Heal.");
+            if (selfHealth != null && selfHealth.IsAlive)
+                selfHealth.Heal(definition.SkillPower);
         }
     }
 }

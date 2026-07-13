@@ -77,6 +77,18 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 offlineSimulation);
 
             CurrentEncounter = new EncounterRuntime(context);
+            CurrentEncounter.SetPlannedEnemies(
+                EncounterCompositionBuilder.Build(territory, context)
+            );
+
+            if (CurrentEncounter.PlannedEnemies.Count == 0 && context.IsCombat)
+            {
+                Debug.LogWarning(
+                    $"[EncounterDirector] No valid enemies were planned for " +
+                    $"'{territory.TerritoryId}' wave {safeWave} ({encounterType}).",
+                    this);
+            }
+
             ChangeState(EncounterState.Ready);
 
             EventBus.Publish(new EncounterPreparedEvent(CurrentEncounter));

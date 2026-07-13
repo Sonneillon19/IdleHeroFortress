@@ -23,34 +23,17 @@ namespace IdleHeroFortress.Combat
         public int EnemiesRequiredThisWave { get; private set; }
         public int CurrentWave { get; private set; } = 1;
         public int BestWaveReached { get; private set; } = 1;
-
         public int DefeatedEnemiesInWave { get; private set; }
         public int ProcessedEnemiesInWave => DefeatedEnemiesInWave;
-        public int EnemiesRemainingThisWave => Mathf.Max(
-            0,
-            EnemiesRequiredThisWave - ProcessedEnemiesInWave
-        );
+        public int EnemiesRemainingThisWave => Mathf.Max(0, EnemiesRequiredThisWave - ProcessedEnemiesInWave);
 
         public TerritoryDefinition ActiveTerritory => TerritoryManager.Instance != null
             ? TerritoryManager.Instance.ActiveTerritory
             : null;
 
-        public bool IsBossWave => ActiveTerritory != null &&
-                                  ActiveTerritory.IsBossWave(CurrentWave);
+        public bool IsBossWave => ActiveTerritory != null && ActiveTerritory.IsBossWave(CurrentWave);
 
         private Coroutine initializationCoroutine;
-
-        private void OnEnable()
-        {
-            EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
-            EventBus.Subscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
-        }
-
-        private void OnDisable()
-        {
-            EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
-            EventBus.Unsubscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
-        }
 
         private void Start()
         {
@@ -81,19 +64,14 @@ namespace IdleHeroFortress.Combat
             initializationCoroutine = null;
         }
 
-        private void OnEnemyDied(EnemyDiedEvent eventData)
+        public void ConfigureEncounterEnemyCount(int plannedEnemyCount)
         {
-            ResolveEnemy("defeated");
+            EnemiesRequiredThisWave = Mathf.Max(0, plannedEnemyCount);
+            DefeatedEnemiesInWave = 0;
+            PublishProgress();
         }
 
-        private void OnEnemyReachedBase(EnemyReachedBaseEvent eventData)
-        {
-            // Kept temporarily for compatibility with the current combat loop.
-            // Sprint 23 removes base-reaching enemies from the primary territory mode.
-            ResolveEnemy("reached base");
-        }
-
-        private void ResolveEnemy(string reason)
+        public void ReportEncounterEnemyResolved(string reason)
         {
             if (ProcessedEnemiesInWave >= EnemiesRequiredThisWave)
                 return;
@@ -102,12 +80,22 @@ namespace IdleHeroFortress.Combat
             PublishProgress();
 
             Debug.Log(
-                $"[WaveManager] Enemy {reason}. Remaining: " +
-                $"{EnemiesRemainingThisWave}/{EnemiesRequiredThisWave}"
-            );
+                $"[WaveManager] Encounter enemy {reason}. Remaining: " +
+                $"{EnemiesRemainingThisWave}/{EnemiesRequiredThisWave}",
+                this);
+        }
 
-            if (ProcessedEnemiesInWave >= EnemiesRequiredThisWave)
-                AdvanceWave();
+        public void AdvanceAfterEncounterVictory()
+        {
+            if (EnemiesRequiredThisWave > 0 && EnemiesRemainingThisWave > 0)
+            {
+                Debug.LogWarning(
+                    "[WaveManager] Cannot advance while encounter enemies remain.",
+                    this);
+                return;
+            }
+
+            StartWave(CurrentWave + 1);
         }
 
         private void StartWave(int waveNumber)
@@ -118,19 +106,15 @@ namespace IdleHeroFortress.Combat
             DefeatedEnemiesInWave = 0;
 
             SaveWaveProgressIfNeeded(saveOnWaveStart);
-
             EventBus.Publish(new WaveStartedEvent(CurrentWave));
             PublishProgress();
 
-            string territoryId = ActiveTerritory != null
-                ? ActiveTerritory.TerritoryId
-                : "legacy";
+            string territoryId = ActiveTerritory != null ? ActiveTerritory.TerritoryId : "legacy";
 
             Debug.Log(
                 $"[WaveManager] Territory '{territoryId}' wave {CurrentWave} started. " +
-                $"Enemies: {EnemiesRequiredThisWave}. Best wave: {BestWaveReached}. " +
-                $"Boss wave: {IsBossWave}."
-            );
+                $"Expected enemies: {EnemiesRequiredThisWave}. Boss wave: {IsBossWave}.",
+                this);
         }
 
         private void PublishProgress()
@@ -143,32 +127,22 @@ namespace IdleHeroFortress.Combat
             ));
         }
 
-        private void AdvanceWave()
-        {
-            StartWave(CurrentWave + 1);
-        }
-
         private int CalculateEnemiesForWave(int waveNumber)
         {
             TerritoryDefinition territory = ActiveTerritory;
 
             if (territory != null)
-                return territory.CalculateEnemiesForWave(waveNumber);
+                return territory.IsBossWave(waveNumber) ? 1 : territory.CalculateEnemiesForWave(waveNumber);
 
             int safeInterval = Mathf.Max(1, enemiesIncreaseEveryWaves);
             int extraEnemies = (waveNumber - 1) / safeInterval;
-            int totalEnemies = baseEnemiesPerWave + extraEnemies;
-            return Mathf.Min(totalEnemies, maxEnemiesPerWave);
+            return Mathf.Min(baseEnemiesPerWave + extraEnemies, maxEnemiesPerWave);
         }
 
         private void LoadLegacyWaveProgress()
         {
-            if (!saveWaveProgress ||
-                SaveManager.Instance == null ||
-                SaveManager.Instance.CurrentSave == null)
-            {
+            if (!saveWaveProgress || SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
                 return;
-            }
 
             SaveData saveData = SaveManager.Instance.CurrentSave;
             saveData.EnsureDefaults();
@@ -177,10 +151,7 @@ namespace IdleHeroFortress.Combat
                 return;
 
             CurrentWave = Mathf.Max(1, saveData.CombatProgress.CurrentWave);
-            BestWaveReached = Mathf.Max(1, saveData.CombatProgress.BestWaveReached);
-
-            if (CurrentWave > BestWaveReached)
-                BestWaveReached = CurrentWave;
+            BestWaveReached = Mathf.Max(CurrentWave, saveData.CombatProgress.BestWaveReached);
         }
 
         private void SaveWaveProgressIfNeeded(bool writeToDisk)
@@ -192,19 +163,10 @@ namespace IdleHeroFortress.Combat
 
             if (territoryManager != null && territoryManager.IsReady)
             {
-                territoryManager.SetActiveWaveProgress(
-                    CurrentWave,
-                    BestWaveReached,
-                    writeToDisk
-                );
+                territoryManager.SetActiveWaveProgress(CurrentWave, BestWaveReached, writeToDisk);
                 return;
             }
 
-            SaveLegacyWaveProgress(writeToDisk);
-        }
-
-        private void SaveLegacyWaveProgress(bool writeToDisk)
-        {
             if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
                 return;
 
@@ -213,7 +175,6 @@ namespace IdleHeroFortress.Combat
             saveData.CombatProgress ??= new CombatProgressData();
             saveData.CombatProgress.SetCurrentWave(CurrentWave);
             saveData.CurrentStage = CurrentWave;
-            BestWaveReached = Mathf.Max(BestWaveReached, saveData.CombatProgress.BestWaveReached);
 
             if (writeToDisk)
                 SaveManager.Instance.Save();
