@@ -15,7 +15,7 @@ MonoBehaviour:
   EnemyId: forest_boss_test
   DisplayName: Forest Guardian Test
   Prefab: {fileID: 6275102745179610025, guid: 9f6bb07955c6fdc4b96134f8a52e661d, type: 3}
-  MaxHealth: 500
+  MaxHealth: 5000
   AttackDamage: 10
   AttackRange: 1.5
   AttackCooldown: 1.5

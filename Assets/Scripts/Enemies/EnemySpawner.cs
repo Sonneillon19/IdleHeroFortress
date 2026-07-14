@@ -125,6 +125,7 @@ namespace IdleHeroFortress.Enemies
             scaling?.ApplyEncounterScaling(definition, context);
 
             activeEnemies.Add(enemy);
+            EventBus.Publish(new EncounterEnemySpawnedEvent(activeEncounter, enemy));
 
             Debug.Log(
                 $"[EnemySpawner] Spawned '{definition.EnemyId}' " +

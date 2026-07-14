@@ -49,15 +49,28 @@ namespace IdleHeroFortress.Save
                 FarmWave = Math.Max(1, HighestWaveReached);
         }
 
-        public void EnterBossFarm(int bossWave)
+        public void EnterBossFarm(int bossWave, int farmWave)
         {
-            int safeBossWave = Math.Max(1, bossWave);
+            int safeBossWave = Math.Max(2, bossWave);
+            int safeFarmWave = Math.Max(1, Math.Min(farmWave, safeBossWave - 1));
+
             IsFarming = true;
             BlockedBossWave = safeBossWave;
-            FarmWave = Math.Max(1, safeBossWave - 1);
-            CurrentWave = FarmWave;
+            FarmWave = safeFarmWave;
+            CurrentWave = safeFarmWave;
             BossRetryCount++;
             FarmVictoriesSinceBossFailure = 0;
+        }
+
+        public void CancelBossFarm(int resumeWave)
+        {
+            int safeWave = Math.Max(1, resumeWave);
+            IsFarming = false;
+            BlockedBossWave = 0;
+            BossRetryCount = 0;
+            FarmVictoriesSinceBossFailure = 0;
+            FarmWave = safeWave;
+            CurrentWave = safeWave;
         }
 
         public void RegisterFarmVictory()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
@@ -10,6 +11,8 @@ namespace IdleHeroFortress.Gameplay.Encounters
         [SerializeField] private WaveManager waveManager;
         [SerializeField] private bool countEnemiesReachingBase;
         [SerializeField] private bool logResolution;
+
+        private readonly HashSet<GameObject> spawnedEnemies = new();
 
         private int resolvedEnemies;
         private bool resolving;
@@ -24,6 +27,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
         private void OnEnable()
         {
             EventBus.Subscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Subscribe<EncounterEnemySpawnedEvent>(OnEncounterEnemySpawned);
             EventBus.Subscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Subscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
@@ -32,9 +36,12 @@ namespace IdleHeroFortress.Gameplay.Encounters
         private void OnDisable()
         {
             EventBus.Unsubscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Unsubscribe<EncounterEnemySpawnedEvent>(OnEncounterEnemySpawned);
             EventBus.Unsubscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Unsubscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
+
+            spawnedEnemies.Clear();
         }
 
         private void OnEncounterPrepared(EncounterPreparedEvent eventData)
@@ -42,9 +49,22 @@ namespace IdleHeroFortress.Gameplay.Encounters
             activeEncounter = eventData.Encounter;
             resolvedEnemies = 0;
             resolving = false;
+            spawnedEnemies.Clear();
 
-            if (waveManager != null)
+            if (waveManager != null && activeEncounter != null)
                 waveManager.ConfigureEncounterEnemyCount(activeEncounter.PlannedEnemies.Count);
+        }
+
+        private void OnEncounterEnemySpawned(EncounterEnemySpawnedEvent eventData)
+        {
+            if (activeEncounter == null ||
+                eventData.Encounter != activeEncounter ||
+                eventData.EnemyObject == null)
+            {
+                return;
+            }
+
+            spawnedEnemies.Add(eventData.EnemyObject);
         }
 
         private void OnEncounterResolved(EncounterResolvedEvent eventData)
@@ -53,24 +73,35 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return;
 
             resolving = true;
+            spawnedEnemies.Clear();
         }
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
         {
-            ResolveEnemy("defeated");
+            ResolveEnemy(eventData.EnemyObject, "defeated");
         }
 
         private void OnEnemyReachedBase(EnemyReachedBaseEvent eventData)
         {
             if (countEnemiesReachingBase)
-                ResolveEnemy("reached base");
+                ResolveEnemy(eventData.EnemyObject, "reached base");
         }
 
-        private void ResolveEnemy(string reason)
+        private void ResolveEnemy(GameObject enemyObject, string reason)
         {
             EncounterRuntime encounter = EncounterDirector.Instance?.CurrentEncounter;
 
-            if (encounter == null || encounter.State != EncounterState.Running || resolving)
+            if (encounter == null ||
+                encounter != activeEncounter ||
+                encounter.State != EncounterState.Running ||
+                resolving ||
+                enemyObject == null)
+            {
+                return;
+            }
+
+            // Ignore delayed death/reached-base events from an older encounter.
+            if (!spawnedEnemies.Remove(enemyObject))
                 return;
 
             int required = encounter.PlannedEnemies.Count;
@@ -94,7 +125,8 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (logResolution)
             {
                 Debug.Log(
-                    $"[CombatEncounterController] Encounter victory with {resolvedEnemies} defeated enemies.",
+                    $"[CombatEncounterController] Encounter victory with " +
+                    $"{resolvedEnemies} defeated enemies.",
                     this);
             }
 

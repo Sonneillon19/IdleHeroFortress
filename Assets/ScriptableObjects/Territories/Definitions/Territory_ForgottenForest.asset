@@ -22,7 +22,7 @@ MonoBehaviour:
   StartsUnlocked: 1
   UnlockCombination: 0
   UnlockConditions: []
-  BossInterval: 100
+  BossInterval: 2
   BaseEnemiesPerWave: 3
   MaxEnemiesPerWave: 50
   EnemiesIncreaseEveryWaves: 2
@@ -35,14 +35,20 @@ MonoBehaviour:
   EliteEnemies: []
   Bosses:
   - {fileID: 11400000, guid: e176527fc544c8a46b796f9429fc80b4, type: 2}
+  NormalRewardRolls: 1
+  BossRewardRolls: 3
   ResourceDrops:
   - ResourceType: 0
-    MinAmount: 1
-    MaxAmount: 5
+    MinAmount: 5
+    MaxAmount: 10
     DropChance: 1
   - ResourceType: 3
     MinAmount: 1
-    MaxAmount: 2
+    MaxAmount: 3
+    DropChance: 0.5
+  - ResourceType: 5
+    MinAmount: 1
+    MaxAmount: 1
     DropChance: 0.25
   Modifiers:
   - ModifierType: 0

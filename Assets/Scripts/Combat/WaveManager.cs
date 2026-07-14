@@ -57,6 +57,7 @@ namespace IdleHeroFortress.Combat
                 if (progress != null)
                 {
                     progress.EnsureDefaults();
+                    ReconcileExpeditionState(progress, TerritoryManager.Instance.ActiveTerritory);
                     CurrentWave = Mathf.Max(1, progress.CurrentWave);
                     BestWaveReached = Mathf.Max(1, progress.HighestWaveReached);
                 }
@@ -159,7 +160,32 @@ namespace IdleHeroFortress.Combat
                 return;
             }
 
-            progress.EnterBossFarm(bossWave);
+            TerritoryDefinition territory = ActiveTerritory;
+
+            if (territory == null)
+            {
+                StartWave(Mathf.Max(1, bossWave - 1));
+                return;
+            }
+
+            if (progress.IsFarming &&
+                progress.BlockedBossWave > 0 &&
+                progress.BlockedBossWave != bossWave)
+            {
+                Debug.LogWarning(
+                    $"[WaveManager] Ignored boss escape from wave {bossWave} while " +
+                    $"farming for blocked boss {progress.BlockedBossWave}. " +
+                    "The expedition state was reconciled instead.",
+                    this);
+
+                ReconcileExpeditionState(progress, territory);
+                TerritoryManager.Instance.PersistActiveProgress(true);
+                StartWave(progress.CurrentWave);
+                return;
+            }
+
+            int farmWave = territory.GetPreviousFarmableWave(bossWave);
+            progress.EnterBossFarm(bossWave, farmWave);
             CurrentWave = progress.FarmWave;
             TerritoryManager.Instance.PersistActiveProgress(true);
 
@@ -172,6 +198,41 @@ namespace IdleHeroFortress.Combat
             }
 
             StartWave(progress.FarmWave);
+        }
+
+        private void ReconcileExpeditionState(
+            TerritoryProgressData progress,
+            TerritoryDefinition territory)
+        {
+            if (progress == null || territory == null || !progress.IsFarming)
+                return;
+
+            int blockedBossWave = progress.BlockedBossWave;
+
+            // Territory data can change during development or live content updates.
+            // Never keep a stale farm lock pointing to a wave that is no longer a boss.
+            if (blockedBossWave <= 1 || !territory.IsBossWave(blockedBossWave))
+            {
+                int resumeWave = Mathf.Max(1, progress.CurrentWave);
+                progress.CancelBossFarm(resumeWave);
+
+                if (logExpeditionState)
+                {
+                    Debug.LogWarning(
+                        $"[WaveManager] Cleared stale boss farm state. " +
+                        $"Wave {blockedBossWave} is not a boss under the current territory rules.",
+                        this);
+                }
+
+                return;
+            }
+
+            int expectedFarmWave = territory.GetPreviousFarmableWave(blockedBossWave);
+            progress.FarmWave = expectedFarmWave;
+
+            // Preserve an in-progress boss retry; otherwise return to the valid farm wave.
+            if (progress.CurrentWave != blockedBossWave)
+                progress.CurrentWave = expectedFarmWave;
         }
 
         private void StartWave(int waveNumber)

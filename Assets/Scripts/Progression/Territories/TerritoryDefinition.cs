@@ -22,7 +22,7 @@ namespace IdleHeroFortress.Progression.Territories
         public List<TerritoryUnlockCondition> UnlockConditions = new();
 
         [Header("Infinite Wave Rules")]
-        [Min(1)] public int BossInterval = 100;
+        [Min(2)] public int BossInterval = 100;
         [Min(1)] public int BaseEnemiesPerWave = 3;
         [Min(1)] public int MaxEnemiesPerWave = 50;
         [Min(1)] public int EnemiesIncreaseEveryWaves = 2;
@@ -37,6 +37,8 @@ namespace IdleHeroFortress.Progression.Territories
         public List<EnemyDefinition> Bosses = new();
 
         [Header("Resource Drops")]
+        [Min(1)] public int NormalRewardRolls = 1;
+        [Min(1)] public int BossRewardRolls = 3;
         public List<TerritoryResourceDropData> ResourceDrops = new();
 
         [Header("Difficulty Modifiers")]
@@ -49,8 +51,18 @@ namespace IdleHeroFortress.Progression.Territories
         public bool IsBossWave(int waveNumber)
         {
             int safeWave = Mathf.Max(1, waveNumber);
-            int safeInterval = Mathf.Max(1, BossInterval);
+            int safeInterval = Mathf.Max(2, BossInterval);
             return safeWave % safeInterval == 0;
+        }
+
+        public int GetPreviousFarmableWave(int bossWave)
+        {
+            int candidate = Mathf.Max(1, bossWave - 1);
+
+            while (candidate > 1 && IsBossWave(candidate))
+                candidate--;
+
+            return candidate;
         }
 
         public int CalculateEnemiesForWave(int waveNumber)
@@ -82,12 +94,14 @@ namespace IdleHeroFortress.Progression.Territories
         private void OnValidate()
         {
             TerritoryId = TerritoryId?.Trim();
-            BossInterval = Mathf.Max(1, BossInterval);
+            BossInterval = Mathf.Max(2, BossInterval);
             BaseEnemiesPerWave = Mathf.Max(1, BaseEnemiesPerWave);
             MaxEnemiesPerWave = Mathf.Max(BaseEnemiesPerWave, MaxEnemiesPerWave);
             EnemiesIncreaseEveryWaves = Mathf.Max(1, EnemiesIncreaseEveryWaves);
             BossTimeLimitSeconds = Mathf.Max(1f, BossTimeLimitSeconds);
             FarmVictoriesBeforeBossRetry = Mathf.Max(1, FarmVictoriesBeforeBossRetry);
+            NormalRewardRolls = Mathf.Max(1, NormalRewardRolls);
+            BossRewardRolls = Mathf.Max(1, BossRewardRolls);
         }
 #endif
     }
