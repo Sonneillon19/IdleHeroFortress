@@ -20,6 +20,9 @@ namespace IdleHeroFortress.Combat
         [SerializeField] private bool saveWaveProgress = true;
         [SerializeField] private bool saveOnWaveStart = true;
 
+        [Header("Expedition Loop")]
+        [SerializeField] private bool logExpeditionState;
+
         public int EnemiesRequiredThisWave { get; private set; }
         public int CurrentWave { get; private set; } = 1;
         public int BestWaveReached { get; private set; } = 1;
@@ -31,7 +34,9 @@ namespace IdleHeroFortress.Combat
             ? TerritoryManager.Instance.ActiveTerritory
             : null;
 
+        public TerritoryProgressData ActiveProgress => TerritoryManager.Instance?.ActiveProgress;
         public bool IsBossWave => ActiveTerritory != null && ActiveTerritory.IsBossWave(CurrentWave);
+        public bool IsFarming => ActiveProgress != null && ActiveProgress.IsFarming && !IsBossWave;
 
         private Coroutine initializationCoroutine;
 
@@ -51,6 +56,7 @@ namespace IdleHeroFortress.Combat
 
                 if (progress != null)
                 {
+                    progress.EnsureDefaults();
                     CurrentWave = Mathf.Max(1, progress.CurrentWave);
                     BestWaveReached = Mathf.Max(1, progress.HighestWaveReached);
                 }
@@ -95,7 +101,77 @@ namespace IdleHeroFortress.Combat
                 return;
             }
 
+            TerritoryProgressData progress = ActiveProgress;
+            TerritoryDefinition territory = ActiveTerritory;
+
+            if (progress == null || territory == null)
+            {
+                StartWave(CurrentWave + 1);
+                return;
+            }
+
+            if (IsBossWave)
+            {
+                int clearedBossWave = CurrentWave;
+
+                if (progress.IsFarming && progress.BlockedBossWave == clearedBossWave)
+                    progress.ClearBossBlock(clearedBossWave);
+                else
+                    progress.SetWaveProgress(clearedBossWave + 1, Mathf.Max(BestWaveReached, clearedBossWave));
+
+                BestWaveReached = Mathf.Max(BestWaveReached, clearedBossWave);
+                TerritoryManager.Instance.PersistActiveProgress(true);
+                StartWave(clearedBossWave + 1);
+                return;
+            }
+
+            if (progress.IsFarming)
+            {
+                progress.RegisterFarmVictory();
+                int requiredFarmVictories = Mathf.Max(1, territory.FarmVictoriesBeforeBossRetry);
+
+                if (progress.FarmVictoriesSinceBossFailure >= requiredFarmVictories)
+                {
+                    int bossWave = progress.BlockedBossWave;
+                    progress.BeginBossRetry();
+                    TerritoryManager.Instance.PersistActiveProgress(true);
+                    StartWave(bossWave);
+                }
+                else
+                {
+                    TerritoryManager.Instance.PersistActiveProgress(true);
+                    StartWave(progress.FarmWave);
+                }
+
+                return;
+            }
+
             StartWave(CurrentWave + 1);
+        }
+
+        public void HandleBossEscape(int bossWave)
+        {
+            TerritoryProgressData progress = ActiveProgress;
+
+            if (progress == null)
+            {
+                StartWave(Mathf.Max(1, bossWave - 1));
+                return;
+            }
+
+            progress.EnterBossFarm(bossWave);
+            CurrentWave = progress.FarmWave;
+            TerritoryManager.Instance.PersistActiveProgress(true);
+
+            if (logExpeditionState)
+            {
+                Debug.Log(
+                    $"[WaveManager] Boss wave {bossWave} blocked. " +
+                    $"Auto-farming wave {progress.FarmWave}. Retry #{progress.BossRetryCount}.",
+                    this);
+            }
+
+            StartWave(progress.FarmWave);
         }
 
         private void StartWave(int waveNumber)
@@ -110,10 +186,11 @@ namespace IdleHeroFortress.Combat
             PublishProgress();
 
             string territoryId = ActiveTerritory != null ? ActiveTerritory.TerritoryId : "legacy";
+            string mode = IsBossWave ? "Boss" : IsFarming ? "Farm" : "Progression";
 
             Debug.Log(
                 $"[WaveManager] Territory '{territoryId}' wave {CurrentWave} started. " +
-                $"Expected enemies: {EnemiesRequiredThisWave}. Boss wave: {IsBossWave}.",
+                $"Mode: {mode}. Expected enemies: {EnemiesRequiredThisWave}.",
                 this);
         }
 
@@ -163,21 +240,30 @@ namespace IdleHeroFortress.Combat
 
             if (territoryManager != null && territoryManager.IsReady)
             {
-                territoryManager.SetActiveWaveProgress(CurrentWave, BestWaveReached, writeToDisk);
+                TerritoryProgressData progress = territoryManager.ActiveProgress;
+
+                if (progress != null)
+                {
+                    progress.CurrentWave = CurrentWave;
+                    progress.HighestWaveReached = Mathf.Max(progress.HighestWaveReached, BestWaveReached);
+                    territoryManager.PersistActiveProgress(writeToDisk);
+                }
+
                 return;
             }
 
-            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+            SaveManager saveManager = SaveManager.Instance;
+            if (saveManager == null || saveManager.CurrentSave == null)
                 return;
 
-            SaveData saveData = SaveManager.Instance.CurrentSave;
+            SaveData saveData = saveManager.CurrentSave;
             saveData.EnsureDefaults();
             saveData.CombatProgress ??= new CombatProgressData();
             saveData.CombatProgress.SetCurrentWave(CurrentWave);
             saveData.CurrentStage = CurrentWave;
 
             if (writeToDisk)
-                SaveManager.Instance.Save();
+                saveManager.TrySave(logSuccess: !SaveManager.IsApplicationQuitting);
         }
 
         private void OnApplicationQuit()

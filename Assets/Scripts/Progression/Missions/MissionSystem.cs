@@ -371,18 +371,22 @@ public sealed class MissionSystem : MonoBehaviour
         return true;
     }
 
-    private void SaveProgress(bool force = false)
+    private void SaveProgress(bool force = false, bool logUnavailable = true)
     {
         if (!force && !saveAfterProgressChange)
             return;
 
-        if (SaveManager.Instance == null)
+        SaveManager saveManager = SaveManager.Instance;
+
+        if (saveManager == null)
         {
-            Debug.LogError("[MissionSystem] Could not save mission progress because SaveManager.Instance is null.");
+            if (logUnavailable && !SaveManager.IsApplicationQuitting)
+                Debug.LogWarning("[MissionSystem] Mission progress could not be saved because SaveManager is unavailable.");
+
             return;
         }
 
-        SaveManager.Instance.Save();
+        saveManager.TrySave(logSuccess: !SaveManager.IsApplicationQuitting);
     }
 
     private void PublishProgressChanged(MissionDefinition mission, MissionProgressData progress, MissionClaimState state)
@@ -410,8 +414,11 @@ public sealed class MissionSystem : MonoBehaviour
 
     private void OnApplicationQuit()
     {
-        SaveProgress(force: true);
+        SaveProgress(force: true, logUnavailable: false);
+    }
 
+    private void OnDestroy()
+    {
         if (Instance == this)
             Instance = null;
     }

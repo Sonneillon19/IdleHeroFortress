@@ -96,7 +96,7 @@ namespace IdleHeroFortress.Offline
             if (lastTicks <= 0L || lastTicks > nowTicks)
             {
                 SaveManager.Instance.CurrentSave.LastOnlineUtcTicks = nowTicks;
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
                 return;
             }
 
@@ -105,7 +105,7 @@ namespace IdleHeroFortress.Offline
             if (actualOfflineSeconds < minimumOfflineSeconds)
             {
                 SaveManager.Instance.CurrentSave.LastOnlineUtcTicks = nowTicks;
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
                 return;
             }
 
@@ -166,7 +166,7 @@ namespace IdleHeroFortress.Offline
             ClearPendingOfflineReport();
 
             if (SaveManager.Instance != null)
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
 
             return true;
         }
@@ -181,13 +181,14 @@ namespace IdleHeroFortress.Offline
 
         public void SaveCurrentTimestamp(bool writeToDisk)
         {
-            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+            SaveManager saveManager = SaveManager.Instance;
+            if (saveManager == null || saveManager.CurrentSave == null)
                 return;
 
-            SaveManager.Instance.CurrentSave.LastOnlineUtcTicks = DateTime.UtcNow.Ticks;
+            saveManager.CurrentSave.LastOnlineUtcTicks = DateTime.UtcNow.Ticks;
 
             if (writeToDisk)
-                SaveManager.Instance.Save();
+                saveManager.TrySave(logSuccess: !SaveManager.IsApplicationQuitting);
         }
 
         private void OnApplicationPause(bool pauseStatus)
@@ -201,8 +202,13 @@ namespace IdleHeroFortress.Offline
         private void OnApplicationQuit()
         {
             if (saveTimestampOnQuit)
-                SaveCurrentTimestamp(true);
+                SaveCurrentTimestamp(false);
 
+            SaveManager.Instance?.TrySave(logSuccess: false);
+        }
+
+        private void OnDestroy()
+        {
             if (Instance == this)
                 Instance = null;
         }

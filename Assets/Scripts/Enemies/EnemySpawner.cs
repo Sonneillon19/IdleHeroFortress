@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Gameplay.Encounters;
@@ -18,6 +19,10 @@ namespace IdleHeroFortress.Enemies
         [SerializeField] private float spawnDelay = 0.5f;
         [SerializeField] private bool clearPreviousEncounterEnemies = true;
 
+        [Header("Expedition Enemy Behavior")]
+        [SerializeField] private bool keepEnemiesStationary = true;
+        [SerializeField] private bool disableEnemyOffense = true;
+
         private readonly List<GameObject> activeEnemies = new();
         private Coroutine spawnCoroutine;
         private EncounterRuntime activeEncounter;
@@ -26,6 +31,7 @@ namespace IdleHeroFortress.Enemies
         private void OnEnable()
         {
             EventBus.Subscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Subscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Subscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
         }
@@ -33,6 +39,7 @@ namespace IdleHeroFortress.Enemies
         private void OnDisable()
         {
             EventBus.Unsubscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Unsubscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Unsubscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
 
@@ -52,6 +59,21 @@ namespace IdleHeroFortress.Enemies
                 ClearActiveEnemies();
 
             spawnCoroutine = StartCoroutine(SpawnEncounterRoutine());
+        }
+
+        private void OnEncounterResolved(EncounterResolvedEvent eventData)
+        {
+            if (activeEncounter == null || eventData.Encounter != activeEncounter)
+                return;
+
+            if (spawnCoroutine != null)
+            {
+                StopCoroutine(spawnCoroutine);
+                spawnCoroutine = null;
+            }
+
+            if (eventData.Result.Outcome != EncounterOutcome.Victory)
+                ClearActiveEnemies();
         }
 
         private IEnumerator SpawnEncounterRoutine()
@@ -97,8 +119,7 @@ namespace IdleHeroFortress.Enemies
             EnemyDefinitionApplier applier = enemy.GetComponent<EnemyDefinitionApplier>();
             applier?.Apply(definition);
 
-            EnemyMovementComponent movement = enemy.GetComponent<EnemyMovementComponent>();
-            movement?.SetBaseTarget(baseTarget);
+            ConfigureExpeditionBehavior(enemy);
 
             EnemyScalingComponent scaling = enemy.GetComponent<EnemyScalingComponent>();
             scaling?.ApplyEncounterScaling(definition, context);
@@ -110,6 +131,30 @@ namespace IdleHeroFortress.Enemies
                 $"{nextEnemyIndex + 1}/{activeEncounter.PlannedEnemies.Count} " +
                 $"for {activeEncounter.RuntimeId}.",
                 this);
+        }
+
+        private void ConfigureExpeditionBehavior(GameObject enemy)
+        {
+            EnemyMovementComponent movement = enemy.GetComponent<EnemyMovementComponent>();
+
+            if (movement != null)
+            {
+                if (keepEnemiesStationary)
+                    movement.enabled = false;
+                else
+                    movement.SetBaseTarget(baseTarget);
+            }
+
+            if (!disableEnemyOffense)
+                return;
+
+            AutoTargetComponent autoTarget = enemy.GetComponent<AutoTargetComponent>();
+            if (autoTarget != null)
+                autoTarget.enabled = false;
+
+            AutoAttackComponent autoAttack = enemy.GetComponent<AutoAttackComponent>();
+            if (autoAttack != null)
+                autoAttack.enabled = false;
         }
 
         private void OnEnemyDied(EnemyDiedEvent eventData)

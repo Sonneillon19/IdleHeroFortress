@@ -162,7 +162,7 @@ namespace IdleHeroFortress.Economy.Producers
                 progress.Level
             ));
 
-            SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave();
 
             Debug.Log($"[ProducerSystem] {definition.ProducerId} upgraded to level {progress.Level}");
 
@@ -193,7 +193,7 @@ namespace IdleHeroFortress.Economy.Producers
                 definition.BuildingId
             ));
 
-            SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave();
 
             Debug.Log($"[ProducerSystem] {definition.ProducerId} unlocked.");
 
@@ -272,7 +272,7 @@ namespace IdleHeroFortress.Economy.Producers
             }
 
             if (saveAfterApply)
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
 
             return report;
         }
@@ -331,14 +331,19 @@ namespace IdleHeroFortress.Economy.Producers
                 );
             }
 
-            SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave();
         }
 
         private void OnApplicationQuit()
         {
-            if (applyRuntimeProduction)
-                ApplyProduction(tickTimer, true);
+            if (applyRuntimeProduction && SaveManager.Instance != null)
+                ApplyProduction(tickTimer, false);
 
+            SaveManager.Instance?.TrySave(logSuccess: false);
+        }
+
+        private void OnDestroy()
+        {
             if (Instance == this)
                 Instance = null;
         }

@@ -150,9 +150,11 @@ namespace IdleHeroFortress.Economy.Resources
 
         private void OnApplicationQuit()
         {
-            if (SaveManager.Instance != null)
-                SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave(logSuccess: false);
+        }
 
+        private void OnDestroy()
+        {
             if (Instance == this)
                 Instance = null;
         }

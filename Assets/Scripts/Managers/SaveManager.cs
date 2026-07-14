@@ -14,6 +14,8 @@ namespace IdleHeroFortress.Managers
     {
         public static SaveManager Instance { get; private set; }
 
+        public static bool IsApplicationQuitting { get; private set; }
+
         private const string SaveFileName = "save_data.json";
 
         public SaveData CurrentSave { get; private set; }
@@ -29,6 +31,7 @@ namespace IdleHeroFortress.Managers
         }
 
         Instance = this;
+        IsApplicationQuitting = false;
 
         if (transform.parent != null)
         {
@@ -72,17 +75,42 @@ namespace IdleHeroFortress.Managers
         /// </summary>
         public void Save()
         {
+            TrySave();
+        }
+
+        /// <summary>
+        /// Attempts to save without throwing when Unity is already tearing down objects.
+        /// </summary>
+        public bool TrySave(bool logSuccess = true)
+        {
             if (CurrentSave == null)
             {
+                if (IsApplicationQuitting)
+                    return false;
+
                 Debug.LogWarning("[SaveManager] CurrentSave is null. Creating new save before saving.");
                 CurrentSave = new SaveData();
-            CurrentSave.EnsureDefaults();
             }
 
-            string json = JsonUtility.ToJson(CurrentSave, true);
-            File.WriteAllText(SavePath, json);
+            CurrentSave.EnsureDefaults();
 
-            Debug.Log($"[SaveManager] Save completed at: {SavePath}");
+            try
+            {
+                string json = JsonUtility.ToJson(CurrentSave, true);
+                File.WriteAllText(SavePath, json);
+
+                if (logSuccess)
+                    Debug.Log($"[SaveManager] Save completed at: {SavePath}");
+
+                return true;
+            }
+            catch (System.Exception exception)
+            {
+                if (!IsApplicationQuitting)
+                    Debug.LogError($"[SaveManager] Save failed: {exception.Message}");
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -131,7 +159,16 @@ namespace IdleHeroFortress.Managers
 
         private void OnApplicationQuit()
         {
-            Save();
+            IsApplicationQuitting = true;
+            TrySave(logSuccess: true);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance != this)
+                return;
+
+            IsApplicationQuitting = true;
             Instance = null;
         }
     }

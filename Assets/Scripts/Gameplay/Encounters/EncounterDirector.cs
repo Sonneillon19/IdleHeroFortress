@@ -187,9 +187,18 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return;
             }
 
+            int retryCount = 0;
+            if (territoryManager.ActiveProgress != null &&
+                territoryManager.ActiveTerritory != null &&
+                territoryManager.ActiveTerritory.IsBossWave(eventData.WaveNumber))
+            {
+                retryCount = territoryManager.ActiveProgress.BossRetryCount;
+            }
+
             PrepareEncounter(
                 territoryManager.ActiveTerritory,
-                eventData.WaveNumber);
+                eventData.WaveNumber,
+                retryCount);
         }
 
         private void OnTerritoryChanged(TerritoryChangedEvent eventData)

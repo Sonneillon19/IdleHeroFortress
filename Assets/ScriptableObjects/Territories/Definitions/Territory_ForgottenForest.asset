@@ -26,12 +26,15 @@ MonoBehaviour:
   BaseEnemiesPerWave: 3
   MaxEnemiesPerWave: 50
   EnemiesIncreaseEveryWaves: 2
+  BossTimeLimitSeconds: 30
+  FarmVictoriesBeforeBossRetry: 5
   NormalEnemies:
   - {fileID: 11400000, guid: e9ca47f84ddd2094383cd386e23b08b0, type: 2}
   - {fileID: 11400000, guid: 579d418a80a2de045bf2dc6aa337f395, type: 2}
   - {fileID: 11400000, guid: 4bbeea599e9227146a06fead202e667e, type: 2}
   EliteEnemies: []
-  Bosses: []
+  Bosses:
+  - {fileID: 11400000, guid: e176527fc544c8a46b796f9429fc80b4, type: 2}
   ResourceDrops:
   - ResourceType: 0
     MinAmount: 1

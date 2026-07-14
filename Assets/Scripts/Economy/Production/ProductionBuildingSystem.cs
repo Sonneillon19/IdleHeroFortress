@@ -130,7 +130,7 @@ namespace IdleHeroFortress.Economy.Production
                 progress.Level
             ));
 
-            SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave();
 
             Debug.Log($"[ProductionBuildingSystem] {buildingId} upgraded to level {progress.Level}");
 
@@ -174,7 +174,7 @@ namespace IdleHeroFortress.Economy.Production
             }
 
             if (saveAfterApply)
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
         }
 
         private bool TrySpendUpgradeCost(ResourceType resourceType, int amount)
@@ -222,13 +222,19 @@ namespace IdleHeroFortress.Economy.Production
                 );
             }
 
-            SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave();
         }
 
         private void OnApplicationQuit()
         {
-            ApplyProduction(tickTimer, true);
+            if (SaveManager.Instance != null)
+                ApplyProduction(tickTimer, false);
 
+            SaveManager.Instance?.TrySave(logSuccess: false);
+        }
+
+        private void OnDestroy()
+        {
             if (Instance == this)
                 Instance = null;
         }

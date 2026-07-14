@@ -8,11 +8,12 @@ namespace IdleHeroFortress.Gameplay.Encounters
     public sealed class CombatEncounterController : MonoBehaviour
     {
         [SerializeField] private WaveManager waveManager;
-        [SerializeField] private bool countEnemiesReachingBase = true;
+        [SerializeField] private bool countEnemiesReachingBase;
         [SerializeField] private bool logResolution;
 
         private int resolvedEnemies;
         private bool resolving;
+        private EncounterRuntime activeEncounter;
 
         private void Awake()
         {
@@ -23,6 +24,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
         private void OnEnable()
         {
             EventBus.Subscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Subscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Subscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
         }
@@ -30,17 +32,27 @@ namespace IdleHeroFortress.Gameplay.Encounters
         private void OnDisable()
         {
             EventBus.Unsubscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Unsubscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Unsubscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
         }
 
         private void OnEncounterPrepared(EncounterPreparedEvent eventData)
         {
+            activeEncounter = eventData.Encounter;
             resolvedEnemies = 0;
             resolving = false;
 
             if (waveManager != null)
-                waveManager.ConfigureEncounterEnemyCount(eventData.Encounter.PlannedEnemies.Count);
+                waveManager.ConfigureEncounterEnemyCount(activeEncounter.PlannedEnemies.Count);
+        }
+
+        private void OnEncounterResolved(EncounterResolvedEvent eventData)
+        {
+            if (activeEncounter == null || eventData.Encounter != activeEncounter)
+                return;
+
+            resolving = true;
         }
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
@@ -67,9 +79,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return;
 
             resolvedEnemies++;
-
-            if (waveManager != null)
-                waveManager.ReportEncounterEnemyResolved(reason);
+            waveManager?.ReportEncounterEnemyResolved(reason);
 
             if (resolvedEnemies < required)
                 return;
@@ -78,13 +88,13 @@ namespace IdleHeroFortress.Gameplay.Encounters
 
             EncounterDirector.Instance.CompleteCurrentEncounter(
                 resolvedEnemies,
-                "All planned enemies were resolved."
+                "All planned enemies were defeated."
             );
 
             if (logResolution)
             {
                 Debug.Log(
-                    $"[CombatEncounterController] Encounter victory with {resolvedEnemies} resolved enemies.",
+                    $"[CombatEncounterController] Encounter victory with {resolvedEnemies} defeated enemies.",
                     this);
             }
 

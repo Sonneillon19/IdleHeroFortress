@@ -27,6 +27,10 @@ namespace IdleHeroFortress.Progression.Territories
         [Min(1)] public int MaxEnemiesPerWave = 50;
         [Min(1)] public int EnemiesIncreaseEveryWaves = 2;
 
+        [Header("Boss Encounter Rules")]
+        [Min(1f)] public float BossTimeLimitSeconds = 30f;
+        [Min(1)] public int FarmVictoriesBeforeBossRetry = 5;
+
         [Header("Enemy Pools")]
         public List<EnemyDefinition> NormalEnemies = new();
         public List<EnemyDefinition> EliteEnemies = new();
@@ -82,6 +86,8 @@ namespace IdleHeroFortress.Progression.Territories
             BaseEnemiesPerWave = Mathf.Max(1, BaseEnemiesPerWave);
             MaxEnemiesPerWave = Mathf.Max(BaseEnemiesPerWave, MaxEnemiesPerWave);
             EnemiesIncreaseEveryWaves = Mathf.Max(1, EnemiesIncreaseEveryWaves);
+            BossTimeLimitSeconds = Mathf.Max(1f, BossTimeLimitSeconds);
+            FarmVictoriesBeforeBossRetry = Mathf.Max(1, FarmVictoriesBeforeBossRetry);
         }
 #endif
     }

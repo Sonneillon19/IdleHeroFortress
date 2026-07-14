@@ -91,12 +91,18 @@ namespace IdleHeroFortress.Progression.Territories
                 ? ActiveTerritory.TerritoryId
                 : string.Empty;
 
+            SaveManager saveManager = SaveManager.Instance;
+            SaveData saveData = saveManager != null ? saveManager.CurrentSave : null;
+
+            if (saveData == null)
+                return false;
+
             ActiveTerritory = territory;
             ActiveProgress = progress;
-            SaveManager.Instance.CurrentSave.ActiveTerritoryId = territory.TerritoryId;
+            saveData.ActiveTerritoryId = territory.TerritoryId;
 
             if (saveOnTerritoryChange)
-                SaveManager.Instance.Save();
+                saveManager.TrySave();
 
             EventBus.Publish(new TerritoryChangedEvent(
                 previousTerritoryId,
@@ -120,20 +126,11 @@ namespace IdleHeroFortress.Progression.Territories
             bool saveToDisk
         )
         {
-            if (!IsReady || ActiveProgress == null || ActiveTerritory == null)
+            if (!TryGetSaveContext(out SaveManager saveManager, out SaveData saveData))
                 return;
 
             ActiveProgress.SetWaveProgress(currentWave, highestWaveReached);
-
-            SaveData saveData = SaveManager.Instance.CurrentSave;
-
-            // Compatibility mirror during the migration period.
-            saveData.CombatProgress.SetCurrentWave(ActiveProgress.CurrentWave);
-            saveData.CombatProgress.BestWaveReached = Math.Max(
-                saveData.CombatProgress.BestWaveReached,
-                ActiveProgress.HighestWaveReached
-            );
-            saveData.CurrentStage = ActiveProgress.CurrentWave;
+            MirrorActiveProgressToLegacySave(saveData);
 
             EventBus.Publish(new TerritoryProgressChangedEvent(
                 ActiveTerritory.TerritoryId,
@@ -144,7 +141,56 @@ namespace IdleHeroFortress.Progression.Territories
             EvaluateUnlocks(saveToDisk: false);
 
             if (saveToDisk)
-                SaveManager.Instance.Save();
+                saveManager.TrySave(logSuccess: !SaveManager.IsApplicationQuitting);
+        }
+
+        public void PersistActiveProgress(bool saveToDisk)
+        {
+            if (!TryGetSaveContext(out SaveManager saveManager, out SaveData saveData))
+                return;
+
+            ActiveProgress.EnsureDefaults();
+            MirrorActiveProgressToLegacySave(saveData);
+
+            EventBus.Publish(new TerritoryProgressChangedEvent(
+                ActiveTerritory.TerritoryId,
+                ActiveProgress.CurrentWave,
+                ActiveProgress.HighestWaveReached
+            ));
+
+            EvaluateUnlocks(saveToDisk: false);
+
+            if (saveToDisk)
+                saveManager.TrySave(logSuccess: !SaveManager.IsApplicationQuitting);
+        }
+
+        private bool TryGetSaveContext(out SaveManager saveManager, out SaveData saveData)
+        {
+            saveManager = null;
+            saveData = null;
+
+            if (!IsReady || ActiveProgress == null || ActiveTerritory == null)
+                return false;
+
+            saveManager = SaveManager.Instance;
+            saveData = saveManager != null ? saveManager.CurrentSave : null;
+
+            if (saveData == null)
+                return false;
+
+            saveData.EnsureDefaults();
+            saveData.CombatProgress ??= new CombatProgressData();
+            return true;
+        }
+
+        private void MirrorActiveProgressToLegacySave(SaveData saveData)
+        {
+            saveData.CombatProgress.SetCurrentWave(ActiveProgress.CurrentWave);
+            saveData.CombatProgress.BestWaveReached = Math.Max(
+                saveData.CombatProgress.BestWaveReached,
+                ActiveProgress.HighestWaveReached
+            );
+            saveData.CurrentStage = ActiveProgress.CurrentWave;
         }
 
         public bool TryUnlockTerritory(string territoryId, bool saveToDisk = true)
@@ -165,7 +211,7 @@ namespace IdleHeroFortress.Progression.Territories
             EventBus.Publish(new TerritoryUnlockedEvent(territoryId));
 
             if (saveToDisk && saveOnUnlock)
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
 
             return true;
         }
@@ -198,7 +244,7 @@ namespace IdleHeroFortress.Progression.Territories
             }
 
             if (changed && saveToDisk && saveOnUnlock)
-                SaveManager.Instance.Save();
+                SaveManager.Instance?.TrySave();
         }
 
         public bool AreUnlockConditionsMet(TerritoryDefinition territory)
@@ -342,7 +388,7 @@ namespace IdleHeroFortress.Progression.Territories
             IsReady = true;
 
             EvaluateUnlocks(saveToDisk: false);
-            SaveManager.Instance.Save();
+            SaveManager.Instance?.TrySave();
 
             EventBus.Publish(new TerritoryChangedEvent(
                 string.Empty,
