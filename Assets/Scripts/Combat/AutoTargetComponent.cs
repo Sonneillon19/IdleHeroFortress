@@ -4,6 +4,8 @@ namespace IdleHeroFortress.Combat
 {
     /// <summary>
     /// Finds the nearest valid HealthComponent target within range.
+    /// Range is measured on the expedition combat plane (Y/Z), while X is
+    /// reserved for visual depth and does not penalize rear rows.
     /// </summary>
     public sealed class AutoTargetComponent : MonoBehaviour
     {
@@ -11,6 +13,12 @@ namespace IdleHeroFortress.Combat
         [SerializeField] private string targetTag = "Enemy";
 
         public HealthComponent CurrentTarget { get; private set; }
+
+        private void Awake()
+        {
+            if (selfHealth == null)
+                selfHealth = GetComponent<HealthComponent>();
+        }
 
         private void Update()
         {
@@ -20,57 +28,62 @@ namespace IdleHeroFortress.Combat
                 return;
             }
 
-            if (CurrentTarget != null)
+            CombatStats stats = selfHealth.GetStats();
+
+            if (stats == null)
             {
-                CombatStats stats = selfHealth.GetStats();
-
-                float distance = Vector3.Distance(
-                    transform.position,
-                    CurrentTarget.transform.position
-                );
-
-                if (!CurrentTarget.IsAlive || distance > stats.AttackRange)
-                {
-                    CurrentTarget = null;
-                }
-                else
-                {
-                    return;
-                }
+                CurrentTarget = null;
+                return;
             }
 
-            FindNearestTarget();
+            if (CurrentTarget != null)
+            {
+                bool targetIsValid = CurrentTarget.IsAlive &&
+                    CombatDistanceUtility.IsWithinRange(
+                        transform.position,
+                        CurrentTarget.transform.position,
+                        stats.AttackRange
+                    );
+
+                if (!targetIsValid)
+                    CurrentTarget = null;
+                else
+                    return;
+            }
+
+            FindNearestTarget(stats.AttackRange);
         }
 
-        private void FindNearestTarget()
+        private void FindNearestTarget(float attackRange)
         {
             CurrentTarget = null;
 
             GameObject[] possibleTargets = GameObject.FindGameObjectsWithTag(targetTag);
-
-            float closestDistance = float.MaxValue;
-            CombatStats stats = selfHealth.GetStats();
+            float closestSqrDistance = float.MaxValue;
+            float safeRange = Mathf.Max(0f, attackRange);
+            float rangeSqr = safeRange * safeRange;
 
             foreach (GameObject targetObject in possibleTargets)
             {
-                if (targetObject == gameObject)
+                if (targetObject == null || targetObject == gameObject)
                     continue;
 
-                HealthComponent targetHealth = targetObject.GetComponent<HealthComponent>();
-
-                if (targetHealth == null || !targetHealth.IsAlive)
-                    continue;
-
-                float distance = Vector3.Distance(transform.position, targetObject.transform.position);
-
-                if (distance > stats.AttackRange)
-                    continue;
-
-                if (distance < closestDistance)
+                if (!targetObject.TryGetComponent(out HealthComponent targetHealth) ||
+                    !targetHealth.IsAlive)
                 {
-                    closestDistance = distance;
-                    CurrentTarget = targetHealth;
+                    continue;
                 }
+
+                float sqrDistance = CombatDistanceUtility.SqrDistance(
+                    transform.position,
+                    targetObject.transform.position
+                );
+
+                if (sqrDistance > rangeSqr || sqrDistance >= closestSqrDistance)
+                    continue;
+
+                closestSqrDistance = sqrDistance;
+                CurrentTarget = targetHealth;
             }
         }
     }

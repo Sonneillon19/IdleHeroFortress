@@ -6,10 +6,7 @@ using UnityEngine;
 
 namespace IdleHeroFortress.Army
 {
-    /// <summary>
-    /// Converts the active army state into hero GameObjects on the board.
-    /// This system reacts to ArmyChangedEvent and is the only bridge between Army state and scene deployment.
-    /// </summary>
+    /// <summary>Deploys the ordered expedition roster into procedural board positions.</summary>
     public sealed class ArmyDeploymentSystem : MonoBehaviour
     {
         [Header("References")]
@@ -22,91 +19,52 @@ namespace IdleHeroFortress.Army
         [SerializeField] private bool clearBoardBeforeDeploy = true;
         [SerializeField] private bool redeployWhenArmyChanges = true;
 
-        private void OnEnable()
-        {
-            EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
-        }
-
-        private void OnDisable()
-        {
-            EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
-        }
+        private void OnEnable() => EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
+        private void OnDisable() => EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
 
         private IEnumerator Start()
         {
-            if (!deployOnStart)
-                yield break;
-
+            if (!deployOnStart) yield break;
             yield return null;
             DeployActiveArmy();
         }
 
         public void DeployActiveArmy()
         {
-            if (armyManager == null)
-                armyManager = ArmyManager.Instance;
-
-            if (armyManager == null)
+            armyManager ??= ArmyManager.Instance;
+            if (armyManager == null || boardManager == null || heroSpawner == null)
             {
-                Debug.LogError("[ArmyDeploymentSystem] ArmyManager is missing.");
+                Debug.LogError("[ArmyDeploymentSystem] Missing deployment dependency.", this);
                 return;
             }
-
             DeployArmy(armyManager.GetActiveArmy());
         }
 
         private void HandleArmyChanged(ArmyChangedEvent eventData)
         {
-            if (!redeployWhenArmyChanges)
-                return;
-
-            DeployArmy(eventData.ActiveArmy);
+            if (redeployWhenArmyChanges) DeployArmy(eventData.ActiveArmy);
         }
 
         private void DeployArmy(ArmyData army)
         {
-            if (army == null)
-            {
-                Debug.LogWarning("[ArmyDeploymentSystem] Cannot deploy a null army.");
-                return;
-            }
+            if (army == null || boardManager == null || heroSpawner == null) return;
+            if (!boardManager.IsReady) boardManager.BuildBoard();
+            if (clearBoardBeforeDeploy) boardManager.ClearHeroes();
 
-            if (boardManager == null)
-            {
-                Debug.LogError("[ArmyDeploymentSystem] BoardManager is missing.");
-                return;
-            }
-
-            if (heroSpawner == null)
-            {
-                Debug.LogError("[ArmyDeploymentSystem] HeroSpawner is missing.");
-                return;
-            }
-
-            if (!boardManager.IsReady)
-            {
-                boardManager.BuildBoard();
-            }
-
-            if (clearBoardBeforeDeploy)
-            {
-                boardManager.ClearHeroes();
-            }
-
+            int deploymentIndex = 0;
             foreach (ArmySlot armySlot in army.Slots)
             {
-                if (armySlot == null || armySlot.Locked || !armySlot.HasHero)
-                    continue;
-
-                BoardSlot boardSlot = boardManager.GetSlot(armySlot.Column, armySlot.Row);
-
+                if (armySlot == null || !armySlot.HasHero) continue;
+                BoardSlot boardSlot = boardManager.GetSlotByDeploymentIndex(deploymentIndex++);
                 if (boardSlot == null)
-                    continue;
-
+                {
+                    Debug.LogWarning("[ArmyDeploymentSystem] Roster exceeds board capacity.", this);
+                    break;
+                }
                 heroSpawner.SpawnHeroByIdAtSlot(armySlot.HeroId, boardSlot);
             }
 
-            Debug.Log($"[ArmyDeploymentSystem] Active army deployed. Formation: {army.FormationId}");
+            Debug.Log($"[ArmyDeploymentSystem] Expedition roster deployed: {deploymentIndex}/{boardManager.Capacity}.", this);
         }
     }
 }

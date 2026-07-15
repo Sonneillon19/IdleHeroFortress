@@ -19,7 +19,7 @@ MonoBehaviour:
   BaseHealth: 80
   BaseDamage: 15
   AttackCooldown: 0.8
-  AttackRange: 8
+  AttackRange: 10
   HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
   Portrait: {fileID: 0}
   Rarity: 0

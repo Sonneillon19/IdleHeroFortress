@@ -4,6 +4,7 @@ using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Gameplay.Encounters;
+using IdleHeroFortress.Gameplay.Deployment;
 using UnityEngine;
 
 namespace IdleHeroFortress.Enemies
@@ -14,6 +15,7 @@ namespace IdleHeroFortress.Enemies
         [SerializeField] private EnemyDefinition[] enemyDefinitions;
 
         [Header("Spawn")]
+        [SerializeField] private EnemyDeploymentLayout deploymentLayout;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField] private Transform baseTarget;
         [SerializeField] private float spawnDelay = 0.5f;
@@ -101,18 +103,30 @@ namespace IdleHeroFortress.Enemies
                 return;
             }
 
-            if (spawnPoints == null || spawnPoints.Length == 0)
+            Vector3 spawnPosition;
+            bool isBoss = context.EncounterType == EncounterType.BossCombat || definition.IsBoss;
+
+            if (deploymentLayout != null)
             {
-                Debug.LogWarning("[EnemySpawner] No spawn points assigned.", this);
+                spawnPosition = deploymentLayout.GetWorldPosition(
+                    nextEnemyIndex,
+                    activeEncounter.PlannedEnemies.Count,
+                    isBoss);
+            }
+            else if (spawnPoints != null && spawnPoints.Length > 0)
+            {
+                int spawnIndex = Mathf.Abs(context.DeterministicSeed + nextEnemyIndex) % spawnPoints.Length;
+                spawnPosition = spawnPoints[spawnIndex].position;
+            }
+            else
+            {
+                Debug.LogWarning("[EnemySpawner] No EnemyDeploymentLayout or legacy spawn points assigned.", this);
                 return;
             }
 
-            int spawnIndex = Mathf.Abs(context.DeterministicSeed + nextEnemyIndex) % spawnPoints.Length;
-            Transform spawnPoint = spawnPoints[spawnIndex];
-
             GameObject enemy = Instantiate(
                 definition.Prefab,
-                spawnPoint.position,
+                spawnPosition,
                 Quaternion.identity
             );
 

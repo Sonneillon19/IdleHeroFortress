@@ -478,39 +478,26 @@ namespace IdleHeroFortress.Save
     [Serializable]
     public sealed class ArmySaveData
     {
-        public const int DefaultTeamSize = 5;
+        public const int LegacyTeamSize = 5;
+        public const int DefaultMaxRosterSize = 20;
 
-        public string ActiveFormationId = "default_5";
+        public string ActiveFormationId = "expedition_roster";
+        public int MaxRosterSize = DefaultMaxRosterSize;
+        public List<string> SelectedHeroIds = new();
+
+        // Kept temporarily for backwards-compatible save migration and old UI code.
         public List<ArmySlotSaveData> ActiveSlots = new();
 
         public void EnsureDefaults()
         {
-            if (string.IsNullOrWhiteSpace(ActiveFormationId))
-                ActiveFormationId = "default_5";
-
+            MaxRosterSize = Math.Max(1, MaxRosterSize <= 0 ? DefaultMaxRosterSize : MaxRosterSize);
+            ActiveFormationId = "expedition_roster";
+            SelectedHeroIds ??= new List<string>();
             ActiveSlots ??= new List<ArmySlotSaveData>();
 
-            for (int i = ActiveSlots.Count - 1; i >= 0; i--)
-            {
-                if (ActiveSlots[i] == null)
-                    ActiveSlots.RemoveAt(i);
-            }
-
-            for (int index = 0; index < DefaultTeamSize; index++)
-            {
-                if (GetSlot(index) == null)
-                {
-                    ActiveSlots.Add(new ArmySlotSaveData
-                    {
-                        SlotIndex = index,
-                        HeroId = string.Empty,
-                        Column = index,
-                        Row = 0
-                    });
-                }
-            }
-
-            ActiveSlots.Sort((a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
+            MigrateLegacySlotsIfNeeded();
+            SanitizeRoster();
+            RebuildCompatibilitySlots();
         }
 
         public ArmySlotSaveData GetSlot(int slotIndex)
@@ -519,12 +506,58 @@ namespace IdleHeroFortress.Save
                 return null;
 
             foreach (ArmySlotSaveData slot in ActiveSlots)
-            {
                 if (slot != null && slot.SlotIndex == slotIndex)
                     return slot;
-            }
 
             return null;
+        }
+
+        public bool ContainsHero(string heroId)
+        {
+            return !string.IsNullOrWhiteSpace(heroId) && SelectedHeroIds.Contains(heroId);
+        }
+
+        private void MigrateLegacySlotsIfNeeded()
+        {
+            if (SelectedHeroIds.Count > 0 || ActiveSlots == null)
+                return;
+
+            ActiveSlots.Sort((a, b) => (a?.SlotIndex ?? int.MaxValue).CompareTo(b?.SlotIndex ?? int.MaxValue));
+            foreach (ArmySlotSaveData slot in ActiveSlots)
+            {
+                if (slot != null && slot.HasHero && !SelectedHeroIds.Contains(slot.HeroId))
+                    SelectedHeroIds.Add(slot.HeroId);
+            }
+        }
+
+        private void SanitizeRoster()
+        {
+            HashSet<string> seen = new();
+            for (int i = SelectedHeroIds.Count - 1; i >= 0; i--)
+            {
+                string heroId = SelectedHeroIds[i];
+                if (string.IsNullOrWhiteSpace(heroId) || !seen.Add(heroId))
+                    SelectedHeroIds.RemoveAt(i);
+            }
+
+            if (SelectedHeroIds.Count > MaxRosterSize)
+                SelectedHeroIds.RemoveRange(MaxRosterSize, SelectedHeroIds.Count - MaxRosterSize);
+        }
+
+        public void RebuildCompatibilitySlots()
+        {
+            ActiveSlots.Clear();
+            for (int index = 0; index < MaxRosterSize; index++)
+            {
+                ActiveSlots.Add(new ArmySlotSaveData
+                {
+                    SlotIndex = index,
+                    HeroId = index < SelectedHeroIds.Count ? SelectedHeroIds[index] : string.Empty,
+                    Column = index % 5,
+                    Row = index / 5,
+                    Locked = false
+                });
+            }
         }
     }
 
