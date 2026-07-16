@@ -14,10 +14,28 @@ namespace IdleHeroFortress.Combat
 
         public int CurrentHealth { get; private set; }
         public bool IsAlive => CurrentHealth > 0;
+        public bool IsEnemy => isEnemy;
+        public CombatTeam Team => isEnemy ? CombatTeam.Enemies : CombatTeam.Heroes;
 
         private void Awake()
         {
             ResetHealth();
+        }
+
+        private void OnEnable()
+        {
+            CombatRegistry.Instance?.Register(this);
+        }
+
+        private void Start()
+        {
+            // Handles scene execution orders where the registry awakens after this entity.
+            CombatRegistry.Instance?.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            CombatRegistry.Instance?.Unregister(this);
         }
 
         public void ResetHealth()

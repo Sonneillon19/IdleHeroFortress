@@ -3,21 +3,30 @@ using UnityEngine;
 namespace IdleHeroFortress.Combat
 {
     /// <summary>
-    /// Finds the nearest valid HealthComponent target within range.
-    /// Range is measured on the expedition combat plane (Y/Z), while X is
-    /// reserved for visual depth and does not penalize rear rows.
+    /// Keeps the nearest valid opponent within range using CombatRegistry.
+    /// Range is measured on the expedition Y/Z plane; X remains visual depth.
     /// </summary>
     public sealed class AutoTargetComponent : MonoBehaviour
     {
         [SerializeField] private HealthComponent selfHealth;
-        [SerializeField] private string targetTag = "Enemy";
+
+        // Retained only so existing prefab serialization is not disrupted.
+        // Target selection now derives from HealthComponent.Team.
+        [SerializeField, HideInInspector] private string targetTag = "Enemy";
 
         public HealthComponent CurrentTarget { get; private set; }
+
+        private bool missingRegistryWarningLogged;
 
         private void Awake()
         {
             if (selfHealth == null)
                 selfHealth = GetComponent<HealthComponent>();
+        }
+
+        private void OnDisable()
+        {
+            CurrentTarget = null;
         }
 
         private void Update()
@@ -29,62 +38,57 @@ namespace IdleHeroFortress.Combat
             }
 
             CombatStats stats = selfHealth.GetStats();
-
             if (stats == null)
             {
                 CurrentTarget = null;
                 return;
             }
 
-            if (CurrentTarget != null)
-            {
-                bool targetIsValid = CurrentTarget.IsAlive &&
-                    CombatDistanceUtility.IsWithinRange(
-                        transform.position,
-                        CurrentTarget.transform.position,
-                        stats.AttackRange
-                    );
+            if (IsCurrentTargetValid(stats.AttackRange))
+                return;
 
-                if (!targetIsValid)
-                    CurrentTarget = null;
-                else
-                    return;
-            }
-
+            CurrentTarget = null;
             FindNearestTarget(stats.AttackRange);
+        }
+
+        public void ClearTarget()
+        {
+            CurrentTarget = null;
+        }
+
+        private bool IsCurrentTargetValid(float attackRange)
+        {
+            if (CurrentTarget == null || !CurrentTarget.IsAlive || !CurrentTarget.isActiveAndEnabled)
+                return false;
+
+            if (CurrentTarget.Team == selfHealth.Team)
+                return false;
+
+            return CombatDistanceUtility.IsWithinRange(
+                transform.position,
+                CurrentTarget.transform.position,
+                attackRange);
         }
 
         private void FindNearestTarget(float attackRange)
         {
-            CurrentTarget = null;
-
-            GameObject[] possibleTargets = GameObject.FindGameObjectsWithTag(targetTag);
-            float closestSqrDistance = float.MaxValue;
-            float safeRange = Mathf.Max(0f, attackRange);
-            float rangeSqr = safeRange * safeRange;
-
-            foreach (GameObject targetObject in possibleTargets)
+            CombatRegistry registry = CombatRegistry.Instance;
+            if (registry == null)
             {
-                if (targetObject == null || targetObject == gameObject)
-                    continue;
-
-                if (!targetObject.TryGetComponent(out HealthComponent targetHealth) ||
-                    !targetHealth.IsAlive)
+                if (!missingRegistryWarningLogged)
                 {
-                    continue;
+                    missingRegistryWarningLogged = true;
+                    Debug.LogWarning(
+                        "[AutoTargetComponent] CombatRegistry is missing. Add one active CombatRegistry to the Combat scene.",
+                        this);
                 }
 
-                float sqrDistance = CombatDistanceUtility.SqrDistance(
-                    transform.position,
-                    targetObject.transform.position
-                );
-
-                if (sqrDistance > rangeSqr || sqrDistance >= closestSqrDistance)
-                    continue;
-
-                closestSqrDistance = sqrDistance;
-                CurrentTarget = targetHealth;
+                return;
             }
+
+            missingRegistryWarningLogged = false;
+            registry.TryGetNearestOpponent(selfHealth, attackRange, out HealthComponent nearest);
+            CurrentTarget = nearest;
         }
     }
 }
