@@ -27,26 +27,52 @@ namespace IdleHeroFortress.Enemies
 
         private readonly List<GameObject> activeEnemies = new();
         private Coroutine spawnCoroutine;
+        private Coroutine synchronizationCoroutine;
         private EncounterRuntime activeEncounter;
         private int nextEnemyIndex;
 
         private void OnEnable()
         {
             EventBus.Subscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Subscribe<EncounterPresentationReadyEvent>(OnEncounterPresentationReady);
             EventBus.Subscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Subscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
+
+            synchronizationCoroutine = StartCoroutine(SynchronizeWithCurrentEncounter());
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<EncounterPreparedEvent>(OnEncounterPrepared);
+            EventBus.Unsubscribe<EncounterPresentationReadyEvent>(OnEncounterPresentationReady);
             EventBus.Unsubscribe<EncounterResolvedEvent>(OnEncounterResolved);
             EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
             EventBus.Unsubscribe<EnemyReachedBaseEvent>(OnEnemyReachedBase);
 
+            if (synchronizationCoroutine != null)
+            {
+                StopCoroutine(synchronizationCoroutine);
+                synchronizationCoroutine = null;
+            }
+
             if (spawnCoroutine != null)
                 StopCoroutine(spawnCoroutine);
+        }
+
+
+        private IEnumerator SynchronizeWithCurrentEncounter()
+        {
+            // The first EncounterPreparedEvent may be published before this object
+            // subscribes during additive scene startup. Reconcile with the director
+            // after one frame so the first encounter can never remain spawnless.
+            yield return null;
+
+            EncounterRuntime currentEncounter = EncounterDirector.Instance?.CurrentEncounter;
+            if (currentEncounter != null && currentEncounter != activeEncounter)
+                OnEncounterPrepared(new EncounterPreparedEvent(currentEncounter));
+
+            synchronizationCoroutine = null;
         }
 
         private void OnEncounterPrepared(EncounterPreparedEvent eventData)
@@ -59,6 +85,41 @@ namespace IdleHeroFortress.Enemies
 
             if (clearPreviousEncounterEnemies)
                 ClearActiveEnemies();
+
+            // Presentation is optional. Without a controller, preserve the previous
+            // immediate-spawn behavior so test scenes and future modes do not break.
+            if (!IdleHeroFortress.Gameplay.Presentation.ExpeditionPresentationController.IsAvailable)
+            {
+                BeginSpawning(activeEncounter);
+                return;
+            }
+
+            // Use an explicit handshake instead of relying only on event ordering.
+            // During additive scene loading the presentation controller may publish
+            // its ready event before this spawner has reconciled the current runtime.
+            var presentation = IdleHeroFortress.Gameplay.Presentation.ExpeditionPresentationController.Instance;
+
+            if (presentation.IsReadyFor(activeEncounter))
+                BeginSpawning(activeEncounter);
+            else
+                presentation.EnsurePresentation(activeEncounter);
+        }
+
+        private void OnEncounterPresentationReady(EncounterPresentationReadyEvent eventData)
+        {
+            if (eventData.Encounter == null || eventData.Encounter != activeEncounter)
+                return;
+
+            BeginSpawning(eventData.Encounter);
+        }
+
+        private void BeginSpawning(EncounterRuntime encounter)
+        {
+            if (encounter == null || encounter != activeEncounter)
+                return;
+
+            if (spawnCoroutine != null)
+                StopCoroutine(spawnCoroutine);
 
             spawnCoroutine = StartCoroutine(SpawnEncounterRoutine());
         }
