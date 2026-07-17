@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace IdleHeroFortress.Characters
@@ -8,6 +9,8 @@ namespace IdleHeroFortress.Characters
 
         public HeroUnit SelectedHero { get; private set; }
         public HeroDefinition SelectedHeroDefinition { get; private set; }
+
+        public event Action SelectionChanged;
 
         private void Awake()
         {
@@ -35,6 +38,8 @@ namespace IdleHeroFortress.Characters
                     $"[HeroSelectionManager] Selected hero unit: {hero.HeroId} Lv. {hero.Level}"
                 );
             }
+
+            SelectionChanged?.Invoke();
         }
 
         public void SelectHeroDefinition(HeroDefinition definition)
@@ -50,6 +55,8 @@ namespace IdleHeroFortress.Characters
                     $"[HeroSelectionManager] Selected hero definition: {definition.HeroId}"
                 );
             }
+
+            SelectionChanged?.Invoke();
         }
 
         public void ClearSelection()
@@ -58,6 +65,8 @@ namespace IdleHeroFortress.Characters
 
             SelectedHero = null;
             SelectedHeroDefinition = null;
+
+            SelectionChanged?.Invoke();
         }
 
         private void ClearVisualSelection()

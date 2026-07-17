@@ -2,11 +2,12 @@ using System;
 using IdleHeroFortress.Characters;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI
 {
-    public sealed class HeroCollectionEntryUI : MonoBehaviour
+    public sealed class HeroCollectionEntryUI : MonoBehaviour, IPointerDownHandler
     {
         [Header("UI")]
         [SerializeField] private TMP_Text heroNameText;
@@ -24,6 +25,7 @@ namespace IdleHeroFortress.UI
         private Action<HeroDefinition> onSelected;
         private Action<HeroDefinition> onUpgradeRequested;
         private Action<HeroDefinition> onRosterToggleRequested;
+        private bool selectionTriggeredOnPointerDown;
 
         private void Awake()
         {
@@ -77,8 +79,40 @@ namespace IdleHeroFortress.UI
             }
         }
 
-        private void HandleSelectClick() { if (heroDefinition != null) onSelected?.Invoke(heroDefinition); }
-        private void HandleUpgradeClick() { if (heroDefinition != null) onUpgradeRequested?.Invoke(heroDefinition); }
-        private void HandleRosterClick() { if (heroDefinition != null) onRosterToggleRequested?.Invoke(heroDefinition); }
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
+                return;
+
+            if (selectButton == null || !selectButton.interactable || heroDefinition == null)
+                return;
+
+            selectionTriggeredOnPointerDown = true;
+            onSelected?.Invoke(heroDefinition);
+        }
+
+        private void HandleSelectClick()
+        {
+            if (selectionTriggeredOnPointerDown)
+            {
+                selectionTriggeredOnPointerDown = false;
+                return;
+            }
+
+            if (heroDefinition != null)
+                onSelected?.Invoke(heroDefinition);
+        }
+
+        private void HandleUpgradeClick()
+        {
+            if (heroDefinition != null)
+                onUpgradeRequested?.Invoke(heroDefinition);
+        }
+
+        private void HandleRosterClick()
+        {
+            if (heroDefinition != null)
+                onRosterToggleRequested?.Invoke(heroDefinition);
+        }
     }
 }
