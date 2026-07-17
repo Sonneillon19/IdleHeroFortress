@@ -37,11 +37,13 @@ namespace IdleHeroFortress.Characters
         private void OnEnable()
         {
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Subscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Unsubscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
         }
 
         public void Initialize(HeroDefinition definition)
@@ -72,7 +74,11 @@ namespace IdleHeroFortress.Characters
             if (heroDefinition == null || healthComponent == null)
                 return;
 
-            RuntimeStats = HeroRuntimeStatsCalculator.Calculate(heroDefinition, level);
+            RuntimeStats = HeroRuntimeStatsCalculator.Calculate(
+                heroDefinition,
+                level,
+                HeroId
+            );
 
             CombatStats combatStats = healthComponent.GetStats();
 
@@ -100,6 +106,23 @@ namespace IdleHeroFortress.Characters
 
             Debug.Log(
                 $"[HeroUnit] Runtime synchronized: {HeroName} Lv.{level} ({eventData.Reason})",
+                this
+            );
+        }
+
+        private void HandleHeroEquipmentChanged(HeroEquipmentChangedEvent eventData)
+        {
+            if (heroDefinition == null ||
+                !string.Equals(eventData.HeroId, HeroId, System.StringComparison.Ordinal))
+                return;
+
+            RefreshRuntimeState(true);
+
+            Debug.Log(
+                $"[HeroUnit] Equipment synchronized: {HeroName} | " +
+                $"HP={RuntimeStats.MaxHealth}, DMG={RuntimeStats.AttackDamage}, " +
+                $"Cooldown={RuntimeStats.AttackCooldown:0.###}, Range={RuntimeStats.AttackRange:0.###} " +
+                $"({eventData.Reason})",
                 this
             );
         }
