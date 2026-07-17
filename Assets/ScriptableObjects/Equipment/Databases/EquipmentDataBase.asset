@@ -12,4 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5fdd530f49f9519458268e78dd91ec84, type: 3}
   m_Name: EquipmentDataBase
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.EquipmentDatabase
-  equipmentDefinitions: []
+  equipmentDefinitions:
+  - {fileID: 11400000, guid: 940819d91fd63ad42bf58fff0ede3c05, type: 2}
+  - {fileID: 11400000, guid: a7b7480062d3fa24180cbebce8c3bd45, type: 2}

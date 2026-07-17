@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.Managers;
+using IdleHeroFortress.Save;
+using UnityEngine;
+
+namespace IdleHeroFortress.Equipment.Services
+{
+    /// <summary>Single source of truth for equipment instances owned by the player.</summary>
+    public sealed class InventoryService : MonoBehaviour
+    {
+        public static InventoryService Instance { get; private set; }
+
+        private EquipmentSaveData EquipmentSave
+        {
+            get
+            {
+                SaveData save = SaveManager.Instance != null ? SaveManager.Instance.CurrentSave : null;
+                if (save == null) return null;
+                save.EnsureDefaults();
+                return save.Equipment;
+            }
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+        }
+
+        public IReadOnlyList<EquipmentInstanceData> GetAllItems()
+        {
+            EquipmentSaveData data = EquipmentSave;
+            return data != null ? data.Inventory : Array.Empty<EquipmentInstanceData>();
+        }
+
+        public int Count => EquipmentSave != null ? EquipmentSave.Inventory.Count : 0;
+
+        public EquipmentInstanceData GetItem(string instanceId) => EquipmentSave?.GetInstance(instanceId);
+
+        public EquipmentInstance Grant(EquipmentDefinition definition, string reason = "Grant")
+        {
+            if (definition == null || string.IsNullOrWhiteSpace(definition.EquipmentId))
+            {
+                Debug.LogWarning("[InventoryService] Cannot grant an invalid EquipmentDefinition.", this);
+                return null;
+            }
+
+            EquipmentSaveData data = EquipmentSave;
+            if (data == null)
+            {
+                Debug.LogWarning("[InventoryService] SaveManager is not ready.", this);
+                return null;
+            }
+
+            EquipmentInstance instance = EquipmentInstance.CreateNew(definition);
+            data.Inventory.Add(instance.ToSaveData());
+            PersistAndNotify(instance.InstanceId, reason);
+            return instance;
+        }
+
+        public bool Remove(string instanceId, string reason = "Remove")
+        {
+            EquipmentSaveData data = EquipmentSave;
+            EquipmentInstanceData item = data?.GetInstance(instanceId);
+            if (item == null) return false;
+
+            if (data.IsEquipped(instanceId))
+            {
+                Debug.LogWarning($"[InventoryService] Equipped item cannot be removed: {instanceId}", this);
+                return false;
+            }
+
+            bool removed = data.Inventory.Remove(item);
+            if (removed) PersistAndNotify(instanceId, reason);
+            return removed;
+        }
+
+        public bool SetLocked(string instanceId, bool isLocked)
+        {
+            EquipmentInstanceData item = EquipmentSave?.GetInstance(instanceId);
+            if (item == null || item.IsLocked == isLocked) return false;
+
+            item.IsLocked = isLocked;
+            PersistAndNotify(instanceId, isLocked ? "Lock" : "Unlock");
+            return true;
+        }
+
+        public bool Contains(string instanceId) => EquipmentSave?.GetInstance(instanceId) != null;
+        public bool IsEquipped(string instanceId) => EquipmentSave != null && EquipmentSave.IsEquipped(instanceId);
+
+        private void PersistAndNotify(string instanceId, string reason)
+        {
+            SaveManager.Instance?.TrySave();
+            EventBus.Publish(new InventoryChangedEvent(instanceId, reason, Count));
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+    }
+}

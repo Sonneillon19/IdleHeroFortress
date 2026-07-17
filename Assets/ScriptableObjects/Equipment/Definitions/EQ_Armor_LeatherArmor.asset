@@ -12,11 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47651936c02c2114d845ab1877a54d3d, type: 3}
   m_Name: EQ_Armor_LeatherArmor
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.EquipmentDefinition
-  equipmentId: 
-  displayName: 
-  description: 
-  slot: 10
+  equipmentId: armor_leather_armor
+  displayName: Leather Armor
+  description: Lightweight armor offering basic protection.
+  slot: 30
   baseRarity: 10
   maxLevel: 100
-  baseStats: []
+  baseStats:
+  - statType: 10
+    value: 50
   icon: {fileID: 0}

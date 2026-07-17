@@ -12,11 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47651936c02c2114d845ab1877a54d3d, type: 3}
   m_Name: EQ_Weapon_IronSword
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.EquipmentDefinition
-  equipmentId: 
-  displayName: 
-  description: 
+  equipmentId: weapon_iron_sword
+  displayName: Iron Sword
+  description: A reliable iron sword used by new fortress warriors.
   slot: 10
   baseRarity: 10
   maxLevel: 100
-  baseStats: []
+  baseStats:
+  - statType: 20
+    value: 10
   icon: {fileID: 0}
