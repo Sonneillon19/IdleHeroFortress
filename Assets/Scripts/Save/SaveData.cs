@@ -21,6 +21,7 @@ namespace IdleHeroFortress.Save
         public List<string> UnlockedHeroes = new();
         public List<HeroProgressData> HeroProgress = new();
 
+        public EquipmentSaveData Equipment = new();
         public ArmySaveData Army = new();
 
         public List<ProductionBuildingProgressData> ProductionBuildings = new();
@@ -57,6 +58,7 @@ namespace IdleHeroFortress.Save
 
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();
+            Equipment ??= new EquipmentSaveData();
             Army ??= new ArmySaveData();
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
             Producers ??= new List<ProducerProgressData>();
@@ -67,6 +69,7 @@ namespace IdleHeroFortress.Save
             EnsureLegacyResourcesMigrated();
             EnsureInitialHeroesUnlocked();
 
+            Equipment.EnsureDefaults();
             Army.EnsureDefaults();
         }
 
