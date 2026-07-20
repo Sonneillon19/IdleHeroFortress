@@ -85,6 +85,22 @@ namespace IdleHeroFortress.Equipment.Services
             return save.Equipment.GetInstance(instanceId);
         }
 
+        public string GetEquippedHeroId(string instanceId)
+        {
+            SaveData save = CurrentSave;
+            if (save == null || string.IsNullOrWhiteSpace(instanceId))
+                return null;
+
+            save.EnsureDefaults();
+            foreach (HeroEquipmentData loadout in save.Equipment.HeroLoadouts)
+            {
+                if (loadout != null && loadout.ContainsInstance(instanceId))
+                    return loadout.HeroId;
+            }
+
+            return null;
+        }
+
         public IReadOnlyList<EquippedEquipmentSlotData> GetLoadout(string heroId)
         {
             SaveData save = CurrentSave;

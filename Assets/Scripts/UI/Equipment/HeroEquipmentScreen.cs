@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
@@ -25,6 +26,10 @@ namespace IdleHeroFortress.UI.Equipment
         [Header("Inventory")]
         [SerializeField] private Transform inventoryContent;
         [SerializeField] private EquipmentInventoryEntryUI inventoryEntryPrefab;
+        [SerializeField] private TMP_Dropdown slotFilterDropdown;
+        [SerializeField] private TMP_Dropdown rarityFilterDropdown;
+        [SerializeField] private TMP_Dropdown sortDropdown;
+        [SerializeField] private TMP_Text visibleCountText;
 
         private readonly List<EquipmentInventoryEntryUI> spawnedEntries = new();
         private string heroId;
@@ -34,6 +39,7 @@ namespace IdleHeroFortress.UI.Equipment
 
         protected override void OnInitialize()
         {
+            ConfigureDropdowns();
             EventBus.Subscribe<InventoryChangedEvent>(HandleInventoryChanged);
             EventBus.Subscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
         }
@@ -79,6 +85,31 @@ namespace IdleHeroFortress.UI.Equipment
             return true;
         }
 
+        private void ConfigureDropdowns()
+        {
+            ConfigureDropdown(slotFilterDropdown, new[] { "All Slots", "Weapon", "Helmet", "Armor", "Gloves", "Boots", "Accessory" });
+            ConfigureDropdown(rarityFilterDropdown, new[] { "All Rarities", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" });
+            ConfigureDropdown(sortDropdown, new[] { "Rarity", "Slot", "Level", "Name" });
+
+            if (slotFilterDropdown != null)
+                slotFilterDropdown.onValueChanged.AddListener(HandleFilterChanged);
+            if (rarityFilterDropdown != null)
+                rarityFilterDropdown.onValueChanged.AddListener(HandleFilterChanged);
+            if (sortDropdown != null)
+                sortDropdown.onValueChanged.AddListener(HandleFilterChanged);
+        }
+
+        private static void ConfigureDropdown(TMP_Dropdown dropdown, IReadOnlyList<string> options)
+        {
+            if (dropdown == null)
+                return;
+
+            dropdown.ClearOptions();
+            dropdown.AddOptions(new List<string>(options));
+            dropdown.SetValueWithoutNotify(0);
+            dropdown.RefreshShownValue();
+        }
+
         private void ResolveHeroContextIfNeeded()
         {
             if (!string.IsNullOrWhiteSpace(heroId))
@@ -114,7 +145,7 @@ namespace IdleHeroFortress.UI.Equipment
             if (heroSummaryText != null)
                 heroSummaryText.text = string.IsNullOrWhiteSpace(heroId)
                     ? "Select a hero in Barracks before opening Equipment."
-                    : "Equip items from the inventory. Replacing an occupied slot returns the previous item to inventory.";
+                    : "Equip, transfer, filter and protect equipment from this inventory.";
 
             int inventoryCount = InventoryService.Instance != null ? InventoryService.Instance.Count : 0;
             if (inventoryCountText != null)
@@ -150,45 +181,138 @@ namespace IdleHeroFortress.UI.Equipment
             InventoryService inventory = InventoryService.Instance;
             EquipmentService equipment = EquipmentService.Instance;
             EquipmentDatabase database = equipment != null ? equipment.Database : null;
-            IReadOnlyList<EquipmentInstanceData> items = inventory != null
+            IReadOnlyList<EquipmentInstanceData> sourceItems = inventory != null
                 ? inventory.GetAllItems()
-                : System.Array.Empty<EquipmentInstanceData>();
+                : Array.Empty<EquipmentInstanceData>();
+
+            List<InventoryViewItem> visibleItems = BuildVisibleItems(sourceItems, database, equipment);
 
             if (emptyInventoryText != null)
-                emptyInventoryText.gameObject.SetActive(items.Count == 0);
+            {
+                emptyInventoryText.text = sourceItems.Count == 0 ? "Inventory is empty." : "No equipment matches the selected filters.";
+                emptyInventoryText.gameObject.SetActive(visibleItems.Count == 0);
+            }
+
+            if (visibleCountText != null)
+                visibleCountText.text = $"Showing {visibleItems.Count} / {sourceItems.Count}";
 
             if (inventoryContent == null || inventoryEntryPrefab == null)
                 return;
 
-            foreach (EquipmentInstanceData item in items)
+            foreach (InventoryViewItem viewItem in visibleItems)
+            {
+                EquipmentInventoryEntryUI entry = Instantiate(inventoryEntryPrefab, inventoryContent);
+                entry.gameObject.SetActive(true);
+                entry.Bind(
+                    viewItem.Item,
+                    viewItem.Definition,
+                    viewItem.OwnerHeroId == heroId,
+                    viewItem.OwnerHeroId,
+                    HandleEquipRequested,
+                    HandleLockRequested);
+                spawnedEntries.Add(entry);
+            }
+        }
+
+        private List<InventoryViewItem> BuildVisibleItems(
+            IReadOnlyList<EquipmentInstanceData> sourceItems,
+            EquipmentDatabase database,
+            EquipmentService equipment)
+        {
+            List<InventoryViewItem> result = new();
+            EquipmentSlot selectedSlot = GetSelectedSlotFilter();
+            EquipmentRarity? selectedRarity = GetSelectedRarityFilter();
+
+            foreach (EquipmentInstanceData item in sourceItems)
             {
                 if (item == null)
                     continue;
 
                 EquipmentDefinition definition = database != null ? database.GetById(item.DefinitionId) : null;
-                bool equippedBySelected = IsEquippedByHero(item.InstanceId, heroId);
-                bool equippedAnywhere = inventory != null && inventory.IsEquipped(item.InstanceId);
+                if (selectedSlot != EquipmentSlot.None && (definition == null || definition.Slot != selectedSlot))
+                    continue;
+                if (selectedRarity.HasValue && item.Rarity != selectedRarity.Value)
+                    continue;
 
-                EquipmentInventoryEntryUI entry = Instantiate(inventoryEntryPrefab, inventoryContent);
-                entry.gameObject.SetActive(true);
-                entry.Bind(item, definition, equippedBySelected, equippedAnywhere && !equippedBySelected, HandleEquipRequested);
-                spawnedEntries.Add(entry);
+                result.Add(new InventoryViewItem(item, definition, equipment != null ? equipment.GetEquippedHeroId(item.InstanceId) : null));
             }
+
+            result.Sort(CompareViewItems);
+            return result;
         }
 
-        private static bool IsEquippedByHero(string instanceId, string selectedHeroId)
+        private int CompareViewItems(InventoryViewItem left, InventoryViewItem right)
         {
-            if (string.IsNullOrWhiteSpace(instanceId) || string.IsNullOrWhiteSpace(selectedHeroId) || EquipmentService.Instance == null)
-                return false;
+            EquipmentInventorySortMode mode = sortDropdown != null
+                ? (EquipmentInventorySortMode)Mathf.Clamp(sortDropdown.value, 0, 3)
+                : EquipmentInventorySortMode.RarityDescending;
 
-            IReadOnlyList<EquippedEquipmentSlotData> loadout = EquipmentService.Instance.GetLoadout(selectedHeroId);
-            foreach (EquippedEquipmentSlotData slot in loadout)
+            int comparison;
+            switch (mode)
             {
-                if (slot != null && slot.InstanceId == instanceId)
-                    return true;
+                case EquipmentInventorySortMode.SlotThenRarity:
+                    comparison = ((int)(left.Definition != null ? left.Definition.Slot : EquipmentSlot.None))
+                        .CompareTo((int)(right.Definition != null ? right.Definition.Slot : EquipmentSlot.None));
+                    if (comparison != 0) return comparison;
+                    comparison = right.Item.Rarity.CompareTo(left.Item.Rarity);
+                    break;
+
+                case EquipmentInventorySortMode.LevelDescending:
+                    comparison = right.Item.Level.CompareTo(left.Item.Level);
+                    break;
+
+                case EquipmentInventorySortMode.NameAscending:
+                    comparison = string.Compare(
+                        left.Definition != null ? left.Definition.DisplayName : left.Item.DefinitionId,
+                        right.Definition != null ? right.Definition.DisplayName : right.Item.DefinitionId,
+                        StringComparison.OrdinalIgnoreCase);
+                    break;
+
+                default:
+                    comparison = right.Item.Rarity.CompareTo(left.Item.Rarity);
+                    if (comparison != 0) return comparison;
+                    comparison = right.Item.Level.CompareTo(left.Item.Level);
+                    break;
             }
 
-            return false;
+            if (comparison != 0) return comparison;
+            return string.Compare(left.Item.InstanceId, right.Item.InstanceId, StringComparison.Ordinal);
+        }
+
+        private EquipmentSlot GetSelectedSlotFilter()
+        {
+            int value = slotFilterDropdown != null ? slotFilterDropdown.value : 0;
+            return value switch
+            {
+                1 => EquipmentSlot.Weapon,
+                2 => EquipmentSlot.Helmet,
+                3 => EquipmentSlot.Armor,
+                4 => EquipmentSlot.Gloves,
+                5 => EquipmentSlot.Boots,
+                6 => EquipmentSlot.Accessory,
+                _ => EquipmentSlot.None
+            };
+        }
+
+        private EquipmentRarity? GetSelectedRarityFilter()
+        {
+            int value = rarityFilterDropdown != null ? rarityFilterDropdown.value : 0;
+            return value switch
+            {
+                1 => EquipmentRarity.Common,
+                2 => EquipmentRarity.Uncommon,
+                3 => EquipmentRarity.Rare,
+                4 => EquipmentRarity.Epic,
+                5 => EquipmentRarity.Legendary,
+                6 => EquipmentRarity.Mythic,
+                _ => null
+            };
+        }
+
+        private void HandleFilterChanged(int value)
+        {
+            if (IsOpen)
+                RefreshInventory();
         }
 
         private void HandleEquipRequested(string instanceId)
@@ -198,6 +322,14 @@ namespace IdleHeroFortress.UI.Equipment
 
             if (!EquipmentService.Instance.Equip(heroId, instanceId))
                 Debug.LogWarning($"[HeroEquipmentScreen] Could not equip '{instanceId}' to '{heroId}'.", this);
+        }
+
+        private void HandleLockRequested(string instanceId, bool shouldLock)
+        {
+            if (InventoryService.Instance == null)
+                return;
+
+            InventoryService.Instance.SetLocked(instanceId, shouldLock);
         }
 
         private void HandleUnequipRequested(EquipmentSlot slot)
@@ -216,7 +348,7 @@ namespace IdleHeroFortress.UI.Equipment
 
         private void HandleHeroEquipmentChanged(HeroEquipmentChangedEvent eventData)
         {
-            if (IsOpen && eventData.HeroId == heroId)
+            if (IsOpen)
                 Refresh();
         }
 
@@ -235,7 +367,29 @@ namespace IdleHeroFortress.UI.Equipment
         {
             EventBus.Unsubscribe<InventoryChangedEvent>(HandleInventoryChanged);
             EventBus.Unsubscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
+
+            if (slotFilterDropdown != null)
+                slotFilterDropdown.onValueChanged.RemoveListener(HandleFilterChanged);
+            if (rarityFilterDropdown != null)
+                rarityFilterDropdown.onValueChanged.RemoveListener(HandleFilterChanged);
+            if (sortDropdown != null)
+                sortDropdown.onValueChanged.RemoveListener(HandleFilterChanged);
+
             ClearInventoryEntries();
+        }
+
+        private sealed class InventoryViewItem
+        {
+            public EquipmentInstanceData Item { get; }
+            public EquipmentDefinition Definition { get; }
+            public string OwnerHeroId { get; }
+
+            public InventoryViewItem(EquipmentInstanceData item, EquipmentDefinition definition, string ownerHeroId)
+            {
+                Item = item;
+                Definition = definition;
+                OwnerHeroId = ownerHeroId;
+            }
         }
     }
 }
