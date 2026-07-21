@@ -31,9 +31,13 @@ namespace IdleHeroFortress.UI.Equipment
         [SerializeField] private TMP_Dropdown sortDropdown;
         [SerializeField] private TMP_Text visibleCountText;
 
+        [Header("Details")]
+        [SerializeField] private EquipmentDetailsPanelUI detailsPanel;
+
         private readonly List<EquipmentInventoryEntryUI> spawnedEntries = new();
         private string heroId;
         private HeroDefinition heroDefinition;
+        private string selectedInstanceId;
 
         public string HeroId => heroId;
 
@@ -55,6 +59,7 @@ namespace IdleHeroFortress.UI.Equipment
             RefreshHeader();
             RefreshLoadout();
             RefreshInventory();
+            RefreshDetails();
         }
 
         public bool SetHero(HeroDefinition definition)
@@ -64,6 +69,7 @@ namespace IdleHeroFortress.UI.Equipment
 
             heroDefinition = definition;
             heroId = definition.HeroId;
+            selectedInstanceId = null;
 
             if (IsOpen)
                 Refresh();
@@ -78,6 +84,7 @@ namespace IdleHeroFortress.UI.Equipment
 
             heroId = selectedHeroId;
             heroDefinition = definition;
+            selectedInstanceId = null;
 
             if (IsOpen)
                 Refresh();
@@ -208,8 +215,10 @@ namespace IdleHeroFortress.UI.Equipment
                     viewItem.Definition,
                     viewItem.OwnerHeroId == heroId,
                     viewItem.OwnerHeroId,
+                    viewItem.Item.InstanceId == selectedInstanceId,
                     HandleEquipRequested,
-                    HandleLockRequested);
+                    HandleLockRequested,
+                    HandleSelectionRequested);
                 spawnedEntries.Add(entry);
             }
         }
@@ -313,6 +322,63 @@ namespace IdleHeroFortress.UI.Equipment
         {
             if (IsOpen)
                 RefreshInventory();
+        }
+
+
+        private void HandleSelectionRequested(string instanceId)
+        {
+            selectedInstanceId = instanceId;
+            RefreshInventory();
+            RefreshDetails();
+        }
+
+        private void RefreshDetails()
+        {
+            if (detailsPanel == null)
+                return;
+
+            if (string.IsNullOrWhiteSpace(selectedInstanceId) || InventoryService.Instance == null || EquipmentService.Instance == null)
+            {
+                detailsPanel.ShowEmpty(HandleDetailsClosed);
+                return;
+            }
+
+            EquipmentInstanceData selectedItem = InventoryService.Instance.GetItem(selectedInstanceId);
+            if (selectedItem == null)
+            {
+                selectedInstanceId = null;
+                detailsPanel.ShowEmpty(HandleDetailsClosed);
+                return;
+            }
+
+            EquipmentDatabase database = EquipmentService.Instance.Database;
+            EquipmentDefinition selectedDefinition = database != null ? database.GetById(selectedItem.DefinitionId) : null;
+            EquipmentInstanceData equippedItem = selectedDefinition != null && !string.IsNullOrWhiteSpace(heroId)
+                ? EquipmentService.Instance.GetEquippedItem(heroId, selectedDefinition.Slot)
+                : null;
+            EquipmentDefinition equippedDefinition = equippedItem != null && database != null
+                ? database.GetById(equippedItem.DefinitionId)
+                : null;
+            string ownerHeroId = EquipmentService.Instance.GetEquippedHeroId(selectedItem.InstanceId);
+
+            detailsPanel.Bind(
+                selectedItem,
+                selectedDefinition,
+                equippedItem,
+                equippedDefinition,
+                ownerHeroId,
+                ownerHeroId == heroId,
+                HandleEquipRequested,
+                HandleLockRequested,
+                HandleDetailsClosed);
+        }
+
+        private void HandleDetailsClosed()
+        {
+            selectedInstanceId = null;
+            RefreshInventory();
+            if (detailsPanel != null)
+                detailsPanel.ShowEmpty(HandleDetailsClosed);
         }
 
         private void HandleEquipRequested(string instanceId)

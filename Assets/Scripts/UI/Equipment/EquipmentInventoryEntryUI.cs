@@ -12,20 +12,26 @@ namespace IdleHeroFortress.UI.Equipment
         [Header("Presentation")]
         [SerializeField] private Image iconImage;
         [SerializeField] private Image rarityFrameImage;
+        [SerializeField] private Image selectionHighlightImage;
         [SerializeField] private TMP_Text nameText;
         [SerializeField] private TMP_Text slotAndRarityText;
         [SerializeField] private TMP_Text statsText;
         [SerializeField] private TMP_Text ownershipText;
         [SerializeField] private TMP_Text actionText;
         [SerializeField] private TMP_Text lockActionText;
+        [SerializeField] private TMP_Text detailsActionText;
         [SerializeField] private GameObject equippedIndicator;
         [SerializeField] private GameObject lockedIndicator;
         [SerializeField] private Button actionButton;
         [SerializeField] private Button lockButton;
+        [SerializeField] private Button detailsButton;
 
         private EquipmentInstanceData item;
         private Action<string> onEquipRequested;
         private Action<string, bool> onLockRequested;
+        private Action<string> onSelectionRequested;
+
+        public string InstanceId => item?.InstanceId;
 
         private void Awake()
         {
@@ -33,6 +39,8 @@ namespace IdleHeroFortress.UI.Equipment
                 actionButton.onClick.AddListener(HandleActionClicked);
             if (lockButton != null)
                 lockButton.onClick.AddListener(HandleLockClicked);
+            if (detailsButton != null)
+                detailsButton.onClick.AddListener(HandleDetailsClicked);
         }
 
         private void OnDestroy()
@@ -41,6 +49,8 @@ namespace IdleHeroFortress.UI.Equipment
                 actionButton.onClick.RemoveListener(HandleActionClicked);
             if (lockButton != null)
                 lockButton.onClick.RemoveListener(HandleLockClicked);
+            if (detailsButton != null)
+                detailsButton.onClick.RemoveListener(HandleDetailsClicked);
         }
 
         public void Bind(
@@ -48,12 +58,15 @@ namespace IdleHeroFortress.UI.Equipment
             EquipmentDefinition definition,
             bool isEquippedBySelectedHero,
             string ownerHeroId,
+            bool isSelected,
             Action<string> equipCallback,
-            Action<string, bool> lockCallback)
+            Action<string, bool> lockCallback,
+            Action<string> selectionCallback)
         {
             item = instance;
             onEquipRequested = equipCallback;
             onLockRequested = lockCallback;
+            onSelectionRequested = selectionCallback;
 
             if (iconImage != null)
             {
@@ -65,6 +78,12 @@ namespace IdleHeroFortress.UI.Equipment
             if (rarityFrameImage != null)
                 rarityFrameImage.color = rarityColor;
 
+            if (selectionHighlightImage != null)
+            {
+                selectionHighlightImage.color = rarityColor;
+                selectionHighlightImage.gameObject.SetActive(isSelected);
+            }
+
             if (nameText != null)
             {
                 nameText.text = EquipmentUIFormatter.FormatItemName(definition, instance);
@@ -72,11 +91,7 @@ namespace IdleHeroFortress.UI.Equipment
             }
 
             if (slotAndRarityText != null)
-            {
-                string slot = definition != null ? definition.Slot.ToString() : "Unknown Slot";
-                string rarity = instance != null ? instance.Rarity.ToString() : "Unknown";
-                slotAndRarityText.text = $"{slot}  •  {rarity}";
-            }
+                slotAndRarityText.text = EquipmentUIFormatter.FormatClassification(definition, instance);
 
             if (statsText != null)
                 statsText.text = EquipmentUIFormatter.FormatStats(definition != null ? definition.BaseStats : null);
@@ -108,6 +123,12 @@ namespace IdleHeroFortress.UI.Equipment
 
             if (lockButton != null)
                 lockButton.interactable = instance != null;
+
+            if (detailsActionText != null)
+                detailsActionText.text = isSelected ? "Selected" : "Details";
+
+            if (detailsButton != null)
+                detailsButton.interactable = instance != null && !isSelected;
         }
 
         private void HandleActionClicked()
@@ -124,6 +145,14 @@ namespace IdleHeroFortress.UI.Equipment
                 return;
 
             onLockRequested?.Invoke(item.InstanceId, !item.IsLocked);
+        }
+
+        private void HandleDetailsClicked()
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId))
+                return;
+
+            onSelectionRequested?.Invoke(item.InstanceId);
         }
     }
 }
