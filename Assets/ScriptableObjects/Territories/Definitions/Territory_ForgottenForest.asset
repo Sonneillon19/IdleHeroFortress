@@ -35,6 +35,8 @@ MonoBehaviour:
   EliteEnemies: []
   Bosses:
   - {fileID: 11400000, guid: e176527fc544c8a46b796f9429fc80b4, type: 2}
+  EncounterLootTable: {fileID: 11400000, guid: 24179388a797b3f42b5d10fede789cf4, type: 2}
+  BossBonusLootTable: {fileID: 0}
   NormalRewardRolls: 1
   BossRewardRolls: 3
   ResourceDrops:

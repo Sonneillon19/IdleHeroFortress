@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using IdleHeroFortress.Enemies;
+using IdleHeroFortress.Loot;
 using UnityEngine;
 
 namespace IdleHeroFortress.Progression.Territories
@@ -36,9 +37,19 @@ namespace IdleHeroFortress.Progression.Territories
         public List<EnemyDefinition> EliteEnemies = new();
         public List<EnemyDefinition> Bosses = new();
 
-        [Header("Resource Drops")]
+        [Header("Encounter Loot")]
+        [Tooltip("Granted once after any victorious combat encounter in this territory. Boss victories can also receive the Boss Bonus Loot Table below.")]
+        public LootTable EncounterLootTable;
+
+        [Tooltip("Additional table granted only after a victorious boss encounter. It is composed with Encounter Loot Table rather than replacing it.")]
+        public LootTable BossBonusLootTable;
+
+        [Header("Legacy Resource Drops")]
+        [Tooltip("Compatibility fallback. Used only when the applicable Loot Table fields above are empty.")]
         [Min(1)] public int NormalRewardRolls = 1;
+        [Tooltip("Compatibility fallback. Used only when the applicable Loot Table fields above are empty.")]
         [Min(1)] public int BossRewardRolls = 3;
+        [Tooltip("Compatibility fallback. New territories should use Loot Tables instead.")]
         public List<TerritoryResourceDropData> ResourceDrops = new();
 
         [Header("Difficulty Modifiers")]

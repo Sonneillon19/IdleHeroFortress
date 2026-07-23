@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5956212744fbd054f87e40b652038065, type: 3}
+  m_Name: LT_Territory01_BossBonus
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootTable
+  tableId: lt_territory01
+  displayName: Territory01Loot
+  selectionMode: 0
+  minimumRolls: 1
+  maximumRolls: 1
+  allowDuplicateResults: 1
+  entries:
+  - lootDefinition: {fileID: 11400000, guid: c329a433cfee26544b2e492d355fd96f, type: 2}
+    weight: 100
+    dropChance: 1
+    minimumAmount: 10
+    maximumAmount: 10
+    minimumWave: 0
+    bossOnly: 0

@@ -4,6 +4,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Economy.Rewards;
+using IdleHeroFortress.Loot;
 using IdleHeroFortress.Progression.Territories;
 using UnityEngine;
 
@@ -14,6 +15,11 @@ namespace IdleHeroFortress.Gameplay.Encounters
         [Header("Behavior")]
         [SerializeField] private bool grantNormalEncounterDrops = true;
         [SerializeField] private bool grantBossEncounterDrops = true;
+        [SerializeField] private bool ignoreOfflineSimulation = true;
+
+        [Header("Compatibility")]
+        [Tooltip("Uses the previous ResourceDrops configuration only when no applicable Loot Table is assigned.")]
+        [SerializeField] private bool allowLegacyResourceDropFallback = true;
 
         [Header("Debug")]
         [SerializeField] private bool logResolvedRewards;
@@ -45,6 +51,9 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (context == null || !context.IsCombat)
                 return;
 
+            if (ignoreOfflineSimulation && context.OfflineSimulation)
+                return;
+
             if (context.IsBoss && !grantBossEncounterDrops)
                 return;
 
@@ -69,7 +78,78 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return;
             }
 
-            RewardBundle bundle = BuildRewardBundle(territory, encounter);
+            int grantedTableCount = GrantLootTables(territory, encounter);
+
+            // Migration rule: Loot Tables own the encounter reward whenever at least one
+            // applicable table is configured. The old resource list is only a fallback,
+            // never an additional grant, which prevents duplicate territory rewards.
+            if (grantedTableCount == 0 && allowLegacyResourceDropFallback)
+                GrantLegacyResourceDrops(territory, encounter);
+        }
+
+        private int GrantLootTables(TerritoryDefinition territory, EncounterRuntime encounter)
+        {
+            LootService lootService = LootService.Instance;
+            int configuredTableCount = 0;
+
+            if (territory.EncounterLootTable != null)
+            {
+                configuredTableCount++;
+                GrantTable(
+                    lootService,
+                    territory.EncounterLootTable,
+                    encounter,
+                    "TerritoryCompletion");
+            }
+
+            if (encounter.Context.IsBoss && territory.BossBonusLootTable != null)
+            {
+                configuredTableCount++;
+                GrantTable(
+                    lootService,
+                    territory.BossBonusLootTable,
+                    encounter,
+                    "BossBonus");
+            }
+
+            return configuredTableCount;
+        }
+
+        private void GrantTable(
+            LootService lootService,
+            LootTable table,
+            EncounterRuntime encounter,
+            string tableRole)
+        {
+            if (lootService == null)
+            {
+                Debug.LogError(
+                    "[TerritoryEncounterRewardResolver] LootService.Instance is null. " +
+                    "Configured encounter loot could not be granted.",
+                    this);
+                return;
+            }
+
+            LootContext lootContext = LootContextBuilder.FromEncounterCompletion(
+                encounter,
+                tableRole);
+            LootGrantBatchReport report = lootService.ResolveAndGrant(table, lootContext);
+
+            if (logResolvedRewards)
+            {
+                Debug.Log(
+                    $"[TerritoryEncounterRewardResolver] {tableRole} resolved for " +
+                    $"{encounter.RuntimeId}. Success={report.SuccessfulResultCount}, " +
+                    $"Partial={report.PartialResultCount}, Failed={report.FailedResultCount}.",
+                    this);
+            }
+        }
+
+        private void GrantLegacyResourceDrops(
+            TerritoryDefinition territory,
+            EncounterRuntime encounter)
+        {
+            RewardBundle bundle = BuildLegacyRewardBundle(territory, encounter);
 
             if (bundle == null || !bundle.HasRewards)
                 return;
@@ -91,13 +171,13 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (logResolvedRewards)
             {
                 Debug.Log(
-                    $"[TerritoryEncounterRewardResolver] Granted {bundle.Rewards.Count} reward entries " +
-                    $"for {encounter.RuntimeId}.",
+                    $"[TerritoryEncounterRewardResolver] Granted {bundle.Rewards.Count} legacy " +
+                    $"reward entries for {encounter.RuntimeId}.",
                     this);
             }
         }
 
-        private static RewardBundle BuildRewardBundle(
+        private static RewardBundle BuildLegacyRewardBundle(
             TerritoryDefinition territory,
             EncounterRuntime encounter)
         {

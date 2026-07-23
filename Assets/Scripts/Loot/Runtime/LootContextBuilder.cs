@@ -39,7 +39,39 @@ namespace IdleHeroFortress.Loot
                 seed);
         }
 
-        private static int BuildSeed(int encounterSeed, string enemyId, int sequence)
+        public static LootContext FromEncounterCompletion(
+            EncounterRuntime encounter,
+            string tableRole,
+            float luckMultiplier = 1f)
+        {
+            EncounterContext encounterContext = encounter?.Context;
+            string runtimeId = !string.IsNullOrWhiteSpace(encounter?.RuntimeId)
+                ? encounter.RuntimeId
+                : "unknown_encounter";
+            string safeRole = string.IsNullOrWhiteSpace(tableRole)
+                ? "Encounter"
+                : tableRole.Trim();
+            string sourceId = $"Encounter:{runtimeId}:{safeRole}";
+            string territoryId = encounterContext?.TerritoryId;
+            int wave = encounterContext?.WaveNumber ?? 0;
+            bool isBoss = encounterContext?.IsBoss ?? false;
+            int? seed = encounterContext == null
+                ? null
+                : BuildSeed(encounterContext.DeterministicSeed, safeRole, 0x43A7);
+
+            float territoryDropMultiplier = encounterContext?.ResourceDropMultiplier ?? 1f;
+            float finalLuck = System.Math.Max(0f, luckMultiplier * territoryDropMultiplier);
+
+            return new LootContext(
+                sourceId,
+                territoryId,
+                wave,
+                isBoss,
+                finalLuck,
+                seed);
+        }
+
+        private static int BuildSeed(int encounterSeed, string discriminator, int sequence)
         {
             unchecked
             {
@@ -47,10 +79,10 @@ namespace IdleHeroFortress.Loot
                 hash = (hash ^ (uint)encounterSeed) * 16777619;
                 hash = (hash ^ (uint)sequence) * 16777619;
 
-                if (!string.IsNullOrEmpty(enemyId))
+                if (!string.IsNullOrEmpty(discriminator))
                 {
-                    for (int i = 0; i < enemyId.Length; i++)
-                        hash = (hash ^ enemyId[i]) * 16777619;
+                    for (int i = 0; i < discriminator.Length; i++)
+                        hash = (hash ^ discriminator[i]) * 16777619;
                 }
 
                 return (int)hash;

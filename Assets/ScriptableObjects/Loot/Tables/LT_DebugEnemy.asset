@@ -20,14 +20,14 @@ MonoBehaviour:
   allowDuplicateResults: 1
   entries:
   - lootDefinition: {fileID: 11400000, guid: c329a433cfee26544b2e492d355fd96f, type: 2}
-    weight: 80
+    weight: 100
     dropChance: 1
     minimumAmount: 10
-    maximumAmount: 25
+    maximumAmount: 10
     minimumWave: 0
     bossOnly: 0
   - lootDefinition: {fileID: 11400000, guid: 65ba075073f6a6b4296e8a01b7356711, type: 2}
-    weight: 20
+    weight: 0
     dropChance: 1
     minimumAmount: 1
     maximumAmount: 1
