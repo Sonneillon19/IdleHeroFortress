@@ -46,6 +46,22 @@ namespace IdleHeroFortress.Loot
             return results;
         }
 
+        public LootGrantBatchReport ResolveAndGrant(LootTable table, LootContext context)
+        {
+            context ??= new LootContext("Unknown");
+            IReadOnlyList<LootResult> results = Resolve(table, context);
+
+            if (LootGrantService.Instance == null)
+            {
+                Debug.LogWarning(
+                    "[LootService] Loot was resolved but cannot be granted because LootGrantService.Instance is null.",
+                    this);
+                return LootGrantBatchReport.Empty();
+            }
+
+            return LootGrantService.Instance.GrantAll(results, context);
+        }
+
         private void OnDestroy()
         {
             if (Instance == this)
