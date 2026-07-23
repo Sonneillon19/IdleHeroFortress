@@ -1,6 +1,7 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Managers;
 using UnityEngine;
 
@@ -30,18 +31,22 @@ namespace IdleHeroFortress.Economy
             DontDestroyOnLoad(gameObject);
         }
 
-        private void OnEnable()
-        {
-            EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
-        }
-
-        private void OnDisable()
-        {
-            EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
-        }
+        private void OnEnable() => EventBus.Subscribe<EnemyDiedEvent>(OnEnemyDied);
+        private void OnDisable() => EventBus.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
         {
+            EnemyDefinitionApplier applier = eventData.EnemyObject != null
+                ? eventData.EnemyObject.GetComponent<EnemyDefinitionApplier>()
+                : null;
+
+            // Loot tables replace the old fixed GoldReward path, preventing double rewards.
+            if (applier?.CurrentDefinition != null &&
+                applier.CurrentDefinition.UsesLootFramework)
+            {
+                return;
+            }
+
             AddGold(eventData.GoldReward);
         }
 
@@ -92,67 +97,35 @@ namespace IdleHeroFortress.Economy
 
         private void AddGoldFallback(int amount)
         {
-            if (SaveManager.Instance == null)
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
             {
-                Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
+                Debug.LogError("[GoldSystem] SaveManager or CurrentSave is null.");
                 return;
             }
 
-            if (SaveManager.Instance.CurrentSave == null)
-            {
-                Debug.LogWarning("[GoldSystem] CurrentSave is null. Creating new save.");
-                SaveManager.Instance.CreateNewSave();
-            }
-
             SaveManager.Instance.CurrentSave.EnsureDefaults();
-
-            int previousGold = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
-            int newGold = previousGold + amount;
-
-            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, newGold);
-
-            EventBus.Publish(new ResourceChangedEvent(ResourceType.Gold, previousGold, newGold));
-            EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
-
-            Debug.Log($"[GoldSystem] Gold added: {amount} | Total: {newGold}");
+            int current = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
+            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, current + amount);
+            SaveManager.Instance.TrySave();
         }
 
         private bool TrySpendGoldFallback(int amount)
         {
-            if (SaveManager.Instance == null)
-            {
-                Debug.LogError("[GoldSystem] SaveManager.Instance is null.");
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
                 return false;
-            }
-
-            if (SaveManager.Instance.CurrentSave == null)
-            {
-                Debug.LogWarning("[GoldSystem] CurrentSave is null. Creating new save.");
-                SaveManager.Instance.CreateNewSave();
-            }
 
             SaveManager.Instance.CurrentSave.EnsureDefaults();
+            int current = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
 
-            int previousGold = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
-
-            if (previousGold < amount)
-            {
-                Debug.LogWarning($"[GoldSystem] Not enough gold. Required: {amount}, Available: {previousGold}");
+            if (current < amount)
                 return false;
-            }
 
-            int newGold = previousGold - amount;
-            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, newGold);
-
-            EventBus.Publish(new ResourceChangedEvent(ResourceType.Gold, previousGold, newGold));
-            EventBus.Publish(new GoldChangedEvent(previousGold, newGold));
-
-            Debug.Log($"[GoldSystem] Gold spent: {amount} | Total: {newGold}");
-
+            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, current - amount);
+            SaveManager.Instance.TrySave();
             return true;
         }
 
-        private void OnApplicationQuit()
+        private void OnDestroy()
         {
             if (Instance == this)
                 Instance = null;

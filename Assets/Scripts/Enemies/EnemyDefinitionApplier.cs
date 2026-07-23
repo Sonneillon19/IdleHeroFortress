@@ -9,6 +9,8 @@ namespace IdleHeroFortress.Enemies
         [SerializeField] private HealthComponent healthComponent;
         [SerializeField] private EnemyMovementComponent movementComponent;
 
+        public EnemyDefinition CurrentDefinition { get; private set; }
+
         private void Awake()
         {
             if (healthComponent == null)
@@ -23,6 +25,7 @@ namespace IdleHeroFortress.Enemies
             if (definition == null || healthComponent == null)
                 return;
 
+            CurrentDefinition = definition;
             CombatStats stats = healthComponent.GetStats();
 
             stats.MaxHealth = definition.MaxHealth;
@@ -34,9 +37,7 @@ namespace IdleHeroFortress.Enemies
             healthComponent.ResetHealth();
 
             if (movementComponent != null)
-            {
                 movementComponent.SetMoveSpeed(definition.MoveSpeed);
-            }
         }
     }
 }

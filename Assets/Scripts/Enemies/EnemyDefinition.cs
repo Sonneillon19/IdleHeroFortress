@@ -1,3 +1,4 @@
+using IdleHeroFortress.Loot;
 using UnityEngine;
 
 namespace IdleHeroFortress.Enemies
@@ -22,11 +23,18 @@ namespace IdleHeroFortress.Enemies
         public float AttackCooldown = 1.5f;
         public float MoveSpeed = 1.5f;
 
-        [Header("Rewards")]
+        [Header("Legacy Rewards")]
+        [Tooltip("Used only when Loot Table is not assigned.")]
         public int GoldReward = 1;
+
+        [Header("Loot")]
+        [Tooltip("When assigned, this table replaces the legacy Gold Reward for this enemy.")]
+        public LootTable LootTable;
 
         [Header("Wave Rules")]
         public int MinWave = 1;
         public bool IsBoss;
+
+        public bool UsesLootFramework => LootTable != null;
     }
 }
