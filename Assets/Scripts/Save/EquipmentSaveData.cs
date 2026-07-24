@@ -150,6 +150,7 @@ namespace IdleHeroFortress.Save
         public int Level = 1;
         public EquipmentRarity Rarity = EquipmentRarity.Common;
         public bool IsLocked;
+        public List<EquipmentAffixData> Affixes = new();
 
         public bool IsValid =>
             !string.IsNullOrWhiteSpace(InstanceId) &&
@@ -160,6 +161,33 @@ namespace IdleHeroFortress.Save
             InstanceId = InstanceId?.Trim();
             DefinitionId = DefinitionId?.Trim();
             Level = Math.Max(1, Level);
+            Affixes ??= new List<EquipmentAffixData>();
+
+            for (int index = Affixes.Count - 1; index >= 0; index--)
+            {
+                EquipmentAffixData affix = Affixes[index];
+                if (affix == null || !affix.IsValid)
+                    Affixes.RemoveAt(index);
+                else
+                    affix.EnsureDefaults();
+            }
+        }
+    }
+
+    [Serializable]
+    public sealed class EquipmentAffixData
+    {
+        public string AffixId;
+        public EquipmentStatType StatType = EquipmentStatType.None;
+        public float Value;
+
+        public bool IsValid =>
+            !string.IsNullOrWhiteSpace(AffixId) &&
+            StatType != EquipmentStatType.None;
+
+        public void EnsureDefaults()
+        {
+            AffixId = AffixId?.Trim();
         }
     }
 

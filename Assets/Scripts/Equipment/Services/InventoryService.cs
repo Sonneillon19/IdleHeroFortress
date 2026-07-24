@@ -46,7 +46,7 @@ namespace IdleHeroFortress.Equipment.Services
 
         public EquipmentInstanceData GetItem(string instanceId) => EquipmentSave?.GetInstance(instanceId);
 
-        public EquipmentInstance Grant(EquipmentDefinition definition, string reason = "Grant")
+        public EquipmentInstance Grant(EquipmentDefinition definition, string reason = "Grant", int? affixSeed = null)
         {
             if (definition == null || string.IsNullOrWhiteSpace(definition.EquipmentId))
             {
@@ -61,7 +61,7 @@ namespace IdleHeroFortress.Equipment.Services
                 return null;
             }
 
-            EquipmentInstance instance = EquipmentInstance.CreateNew(definition);
+            EquipmentInstance instance = EquipmentInstance.CreateNew(definition, affixSeed);
             data.Inventory.Add(instance.ToSaveData());
             PersistAndNotify(instance.InstanceId, reason);
             return instance;

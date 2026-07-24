@@ -21,4 +21,7 @@ MonoBehaviour:
   baseStats:
   - statType: 10
     value: 50
+  minimumAffixes: 0
+  maximumAffixes: 0
+  affixPool: []
   icon: {fileID: 0}

@@ -21,4 +21,13 @@ MonoBehaviour:
   baseStats:
   - statType: 20
     value: 10
+  minimumAffixes: 2
+  maximumAffixes: 2
+  affixPool:
+  - definition: {fileID: 11400000, guid: 0ac9551dd6ed73f4ba7c9b2557048df4, type: 2}
+    weight: 10
+  - definition: {fileID: 11400000, guid: a3a0a85ec3af40c4d8920cbf130547a0, type: 2}
+    weight: 5
+  - definition: {fileID: 11400000, guid: b26f7c970e5214b44a1b685659f58126, type: 2}
+    weight: 2
   icon: {fileID: 0}

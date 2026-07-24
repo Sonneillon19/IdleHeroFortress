@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using IdleHeroFortress.Equipment.Affixes;
 using UnityEngine;
 
 namespace IdleHeroFortress.Equipment
@@ -25,6 +26,13 @@ namespace IdleHeroFortress.Equipment
         [Header("Stats")]
         [SerializeField] private List<EquipmentStatValue> baseStats = new();
 
+        [Header("Random Affixes")]
+        [Min(0)]
+        [SerializeField] private int minimumAffixes;
+        [Min(0)]
+        [SerializeField] private int maximumAffixes;
+        [SerializeField] private List<EquipmentAffixPoolEntry> affixPool = new();
+
         [Header("Presentation")]
         [SerializeField] private Sprite icon;
 
@@ -35,6 +43,9 @@ namespace IdleHeroFortress.Equipment
         public EquipmentRarity BaseRarity => baseRarity;
         public int MaxLevel => Mathf.Max(1, maxLevel);
         public IReadOnlyList<EquipmentStatValue> BaseStats => baseStats;
+        public int MinimumAffixes => Mathf.Clamp(minimumAffixes, 0, MaximumAffixes);
+        public int MaximumAffixes => Mathf.Max(0, maximumAffixes);
+        public IReadOnlyList<EquipmentAffixPoolEntry> AffixPool => affixPool;
         public Sprite Icon => icon;
 
         private void OnValidate()
@@ -43,6 +54,9 @@ namespace IdleHeroFortress.Equipment
             displayName = displayName?.Trim();
             maxLevel = Mathf.Max(1, maxLevel);
             baseStats ??= new List<EquipmentStatValue>();
+            affixPool ??= new List<EquipmentAffixPoolEntry>();
+            minimumAffixes = Mathf.Max(0, minimumAffixes);
+            maximumAffixes = Mathf.Max(minimumAffixes, maximumAffixes);
         }
     }
 }

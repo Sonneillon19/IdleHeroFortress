@@ -1,3 +1,4 @@
+using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Equipment.Services;
 
 namespace IdleHeroFortress.Loot
@@ -30,11 +31,25 @@ namespace IdleHeroFortress.Loot
             int granted = 0;
             string sourceId = context != null ? context.SourceId : "Unknown";
             string reason = $"Loot:{sourceId}:{result.SourceTableId}";
+            int baseSeed = context?.Seed ?? EquipmentAffixGenerator.CombineSeed(
+                17,
+                sourceId,
+                result.RollIndex);
 
             for (int index = 0; index < result.Amount; index++)
             {
-                if (InventoryService.Instance.Grant(result.Definition.EquipmentDefinition, reason) != null)
+                int itemSeed = EquipmentAffixGenerator.CombineSeed(
+                    baseSeed,
+                    result.Definition.LootId,
+                    (result.RollIndex * 1000) + index);
+
+                if (InventoryService.Instance.Grant(
+                        result.Definition.EquipmentDefinition,
+                        reason,
+                        itemSeed) != null)
+                {
                     granted++;
+                }
             }
 
             if (granted == result.Amount)

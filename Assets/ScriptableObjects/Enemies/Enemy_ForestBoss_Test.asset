@@ -21,5 +21,6 @@ MonoBehaviour:
   AttackCooldown: 1.5
   MoveSpeed: 1
   GoldReward: 50
+  LootTable: {fileID: 11400000, guid: 94c48665eb9b1e942806d6239329339c, type: 2}
   MinWave: 1
   IsBoss: 1

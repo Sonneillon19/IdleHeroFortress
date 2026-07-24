@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace IdleHeroFortress.Equipment.Runtime
 {
-    /// <summary>
-    /// Resolves all currently equipped definitions into one immutable modifier snapshot.
-    /// The resolver never mutates definitions, inventory data or hero progression.
-    /// </summary>
     public static class EquipmentStatResolver
     {
         public static EquipmentStatTotals Resolve(string heroId)
@@ -25,7 +21,6 @@ namespace IdleHeroFortress.Equipment.Runtime
 
             SaveData save = SaveManager.Instance.CurrentSave;
             save.EnsureDefaults();
-
             HeroEquipmentData loadout = save.Equipment.GetHeroLoadout(heroId);
             if (loadout == null)
                 return EquipmentStatTotals.Empty;
@@ -50,40 +45,48 @@ namespace IdleHeroFortress.Equipment.Runtime
                 if (definition == null || definition.Slot != slotData.Slot)
                     continue;
 
-                IReadOnlyList<EquipmentStatValue> stats = definition.BaseStats;
-                for (int statIndex = 0; statIndex < stats.Count; statIndex++)
+                foreach (EquipmentStatValue stat in definition.BaseStats)
                 {
-                    EquipmentStatValue stat = stats[statIndex];
-                    if (stat == null)
-                        continue;
+                    if (stat != null)
+                        Add(stat.StatType, stat.Value, ref healthFlat, ref damageFlat, ref attackCooldownPercent, ref attackRangeFlat);
+                }
 
-                    switch (stat.StatType)
+                if (instanceData.Affixes != null)
+                {
+                    foreach (EquipmentAffixData affix in instanceData.Affixes)
                     {
-                        case EquipmentStatType.HealthFlat:
-                            healthFlat += Mathf.RoundToInt(stat.Value);
-                            break;
-
-                        case EquipmentStatType.DamageFlat:
-                            damageFlat += Mathf.RoundToInt(stat.Value);
-                            break;
-
-                        case EquipmentStatType.AttackCooldownPercent:
-                            attackCooldownPercent += stat.Value;
-                            break;
-
-                        case EquipmentStatType.AttackRangeFlat:
-                            attackRangeFlat += stat.Value;
-                            break;
+                        if (affix != null && affix.IsValid)
+                            Add(affix.StatType, affix.Value, ref healthFlat, ref damageFlat, ref attackCooldownPercent, ref attackRangeFlat);
                     }
                 }
             }
 
-            return new EquipmentStatTotals(
-                healthFlat,
-                damageFlat,
-                attackCooldownPercent,
-                attackRangeFlat
-            );
+            return new EquipmentStatTotals(healthFlat, damageFlat, attackCooldownPercent, attackRangeFlat);
+        }
+
+        private static void Add(
+            EquipmentStatType type,
+            float value,
+            ref int healthFlat,
+            ref int damageFlat,
+            ref float attackCooldownPercent,
+            ref float attackRangeFlat)
+        {
+            switch (type)
+            {
+                case EquipmentStatType.HealthFlat:
+                    healthFlat += Mathf.RoundToInt(value);
+                    break;
+                case EquipmentStatType.DamageFlat:
+                    damageFlat += Mathf.RoundToInt(value);
+                    break;
+                case EquipmentStatType.AttackCooldownPercent:
+                    attackCooldownPercent += value;
+                    break;
+                case EquipmentStatType.AttackRangeFlat:
+                    attackRangeFlat += value;
+                    break;
+            }
         }
     }
 }

@@ -94,7 +94,7 @@ namespace IdleHeroFortress.UI.Equipment
                 slotAndRarityText.text = EquipmentUIFormatter.FormatClassification(definition, instance);
 
             if (statsText != null)
-                statsText.text = EquipmentUIFormatter.FormatStats(definition != null ? definition.BaseStats : null);
+                statsText.text = EquipmentUIFormatter.FormatStats(definition, instance);
 
             if (ownershipText != null)
             {

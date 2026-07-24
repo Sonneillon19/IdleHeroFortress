@@ -57,7 +57,7 @@ namespace IdleHeroFortress.UI.Equipment
                 itemNameText.text = hasItem ? EquipmentUIFormatter.FormatItemName(definition, item) : "Empty";
 
             if (statsText != null)
-                statsText.text = hasItem ? EquipmentUIFormatter.FormatStats(definition.BaseStats) : "No equipment";
+                statsText.text = hasItem ? EquipmentUIFormatter.FormatStats(definition, item) : "No equipment";
 
             if (unequipButton != null)
                 unequipButton.interactable = hasItem;

@@ -115,7 +115,7 @@ namespace IdleHeroFortress.UI.Equipment
             if (descriptionText != null)
                 descriptionText.text = EquipmentUIFormatter.FormatDescription(definition);
             if (selectedStatsText != null)
-                selectedStatsText.text = EquipmentUIFormatter.FormatStatsMultiline(definition != null ? definition.BaseStats : null);
+                selectedStatsText.text = EquipmentUIFormatter.FormatStatsMultiline(definition, item);
             if (ownershipText != null)
             {
                 ownershipText.text = EquipmentUIFormatter.FormatOwnership(ownerHeroId, isEquippedBySelectedHero);
@@ -131,11 +131,13 @@ namespace IdleHeroFortress.UI.Equipment
                 if (equippedItemNameText != null)
                     equippedItemNameText.text = EquipmentUIFormatter.FormatItemName(equippedDefinition, equippedItem);
                 if (equippedStatsText != null)
-                    equippedStatsText.text = EquipmentUIFormatter.FormatStatsMultiline(equippedDefinition != null ? equippedDefinition.BaseStats : null);
+                    equippedStatsText.text = EquipmentUIFormatter.FormatStatsMultiline(equippedDefinition, equippedItem);
                 if (differenceText != null)
                     differenceText.text = EquipmentUIFormatter.FormatComparison(
-                        definition != null ? definition.BaseStats : null,
-                        equippedDefinition != null ? equippedDefinition.BaseStats : null);
+                        definition,
+                        item,
+                        equippedDefinition,
+                        equippedItem);
             }
 
             if (equipActionText != null)
