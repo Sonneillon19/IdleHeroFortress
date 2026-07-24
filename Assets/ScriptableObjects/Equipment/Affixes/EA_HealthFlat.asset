@@ -17,4 +17,4 @@ MonoBehaviour:
   statType: 10
   minimumValue: 3
   maximumValue: 100
-  allowedSlots: 1e000000140000003c000000
+  allowedSlots: 1e00000014000000

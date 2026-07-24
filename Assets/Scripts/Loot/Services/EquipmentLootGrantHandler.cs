@@ -1,3 +1,5 @@
+using IdleHeroFortress.Equipment;
+using IdleHeroFortress.Equipment.Rarity;
 using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Equipment.Services;
 
@@ -20,7 +22,8 @@ namespace IdleHeroFortress.Loot
                     "The equipment loot result or EquipmentDefinition is invalid.");
             }
 
-            if (InventoryService.Instance == null)
+            InventoryService inventory = InventoryService.Instance;
+            if (inventory == null)
             {
                 return LootGrantResult.Failure(
                     result,
@@ -36,6 +39,9 @@ namespace IdleHeroFortress.Loot
                 sourceId,
                 result.RollIndex);
 
+            EquipmentDefinition equipmentDefinition = result.Definition.EquipmentDefinition;
+            EquipmentRarityProfile rarityProfile = result.Definition.EquipmentRarityProfile;
+
             for (int index = 0; index < result.Amount; index++)
             {
                 int itemSeed = EquipmentAffixGenerator.CombineSeed(
@@ -43,10 +49,18 @@ namespace IdleHeroFortress.Loot
                     result.Definition.LootId,
                     (result.RollIndex * 1000) + index);
 
-                if (InventoryService.Instance.Grant(
-                        result.Definition.EquipmentDefinition,
+                int raritySeed = EquipmentAffixGenerator.CombineSeed(itemSeed, "Rarity", index);
+                int affixSeed = EquipmentAffixGenerator.CombineSeed(itemSeed, "Affixes", index);
+
+                EquipmentRarity rarity = rarityProfile != null
+                    ? rarityProfile.Roll(inventory.RarityRuleSet, raritySeed, equipmentDefinition.BaseRarity)
+                    : equipmentDefinition.BaseRarity;
+
+                if (inventory.Grant(
+                        equipmentDefinition,
                         reason,
-                        itemSeed) != null)
+                        affixSeed,
+                        rarity) != null)
                 {
                     granted++;
                 }

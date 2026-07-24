@@ -1,5 +1,6 @@
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Equipment;
+using IdleHeroFortress.Equipment.Rarity;
 using UnityEngine;
 
 namespace IdleHeroFortress.Loot
@@ -19,6 +20,10 @@ namespace IdleHeroFortress.Loot
         [SerializeField] private ResourceType resourceType = ResourceType.Gold;
         [SerializeField] private string customPayloadId;
 
+        [Header("Equipment Rarity")]
+        [Tooltip("Optional. When assigned, each granted equipment instance rolls its rarity from this profile.")]
+        [SerializeField] private EquipmentRarityProfile equipmentRarityProfile;
+
         [Header("Presentation")]
         [SerializeField] private Sprite icon;
 
@@ -29,6 +34,7 @@ namespace IdleHeroFortress.Loot
         public EquipmentDefinition EquipmentDefinition => equipmentDefinition;
         public ResourceType ResourceType => resourceType;
         public string CustomPayloadId => customPayloadId;
+        public EquipmentRarityProfile EquipmentRarityProfile => equipmentRarityProfile;
         public Sprite Icon => icon;
 
         public bool IsValid
