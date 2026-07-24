@@ -1,3 +1,5 @@
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Rarity;
 using IdleHeroFortress.Equipment.Runtime;
@@ -56,14 +58,21 @@ namespace IdleHeroFortress.Loot
                     ? rarityProfile.Roll(inventory.RarityRuleSet, raritySeed, equipmentDefinition.BaseRarity)
                     : equipmentDefinition.BaseRarity;
 
-                if (inventory.Grant(
-                        equipmentDefinition,
-                        reason,
-                        affixSeed,
-                        rarity) != null)
-                {
-                    granted++;
-                }
+                EquipmentInstance instance = inventory.Grant(
+                    equipmentDefinition,
+                    reason,
+                    affixSeed,
+                    rarity);
+
+                if (instance == null)
+                    continue;
+
+                granted++;
+                EventBus.Publish(new EquipmentLootInstanceGrantedEvent(
+                    context,
+                    result,
+                    equipmentDefinition,
+                    instance));
             }
 
             if (granted == result.Amount)
