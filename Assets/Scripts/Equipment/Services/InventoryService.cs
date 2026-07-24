@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.Equipment.Score;
 using IdleHeroFortress.Equipment.Rarity;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
@@ -17,7 +18,9 @@ namespace IdleHeroFortress.Equipment.Services
 
         [Header("Rarity Rules")]
         [SerializeField] private EquipmentRarityRuleSet rarityRuleSet;
+        [SerializeField] private EquipmentScoreSettings scoreSettings;
         public EquipmentRarityRuleSet RarityRuleSet => rarityRuleSet;
+        public EquipmentScoreSettings ScoreSettings => scoreSettings;
 
         private EquipmentSaveData EquipmentSave
         {
@@ -50,6 +53,16 @@ namespace IdleHeroFortress.Equipment.Services
         public int Count => EquipmentSave != null ? EquipmentSave.Inventory.Count : 0;
 
         public EquipmentInstanceData GetItem(string instanceId) => EquipmentSave?.GetInstance(instanceId);
+
+        public int GetEquipmentScore(EquipmentInstanceData item, EquipmentDefinition definition)
+        {
+            return EquipmentScoreCalculator.Calculate(definition, item, scoreSettings, rarityRuleSet);
+        }
+
+        public EquipmentScoreBreakdown GetEquipmentScoreBreakdown(EquipmentInstanceData item, EquipmentDefinition definition)
+        {
+            return EquipmentScoreCalculator.CalculateBreakdown(definition, item, scoreSettings, rarityRuleSet);
+        }
 
         public EquipmentInstance Grant(EquipmentDefinition definition, string reason = "Grant", int? affixSeed = null, EquipmentRarity? rarityOverride = null)
         {

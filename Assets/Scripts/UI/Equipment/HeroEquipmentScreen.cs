@@ -96,7 +96,7 @@ namespace IdleHeroFortress.UI.Equipment
         {
             ConfigureDropdown(slotFilterDropdown, new[] { "All Slots", "Weapon", "Helmet", "Armor", "Gloves", "Boots", "Accessory" });
             ConfigureDropdown(rarityFilterDropdown, new[] { "All Rarities", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" });
-            ConfigureDropdown(sortDropdown, new[] { "Rarity", "Slot", "Level", "Name" });
+            ConfigureDropdown(sortDropdown, new[] { "Power", "Rarity", "Slot", "Level", "Name" });
 
             if (slotFilterDropdown != null)
                 slotFilterDropdown.onValueChanged.AddListener(HandleFilterChanged);
@@ -253,12 +253,18 @@ namespace IdleHeroFortress.UI.Equipment
         private int CompareViewItems(InventoryViewItem left, InventoryViewItem right)
         {
             EquipmentInventorySortMode mode = sortDropdown != null
-                ? (EquipmentInventorySortMode)Mathf.Clamp(sortDropdown.value, 0, 3)
-                : EquipmentInventorySortMode.RarityDescending;
+                ? (EquipmentInventorySortMode)Mathf.Clamp(sortDropdown.value, 0, 4)
+                : EquipmentInventorySortMode.ScoreDescending;
 
             int comparison;
             switch (mode)
             {
+                case EquipmentInventorySortMode.ScoreDescending:
+                    comparison = GetScore(right).CompareTo(GetScore(left));
+                    if (comparison != 0) return comparison;
+                    comparison = right.Item.Rarity.CompareTo(left.Item.Rarity);
+                    break;
+
                 case EquipmentInventorySortMode.SlotThenRarity:
                     comparison = ((int)(left.Definition != null ? left.Definition.Slot : EquipmentSlot.None))
                         .CompareTo((int)(right.Definition != null ? right.Definition.Slot : EquipmentSlot.None));
@@ -286,6 +292,15 @@ namespace IdleHeroFortress.UI.Equipment
 
             if (comparison != 0) return comparison;
             return string.Compare(left.Item.InstanceId, right.Item.InstanceId, StringComparison.Ordinal);
+        }
+
+
+        private static int GetScore(InventoryViewItem viewItem)
+        {
+            InventoryService inventory = InventoryService.Instance;
+            return inventory != null
+                ? inventory.GetEquipmentScore(viewItem.Item, viewItem.Definition)
+                : 0;
         }
 
         private EquipmentSlot GetSelectedSlotFilter()

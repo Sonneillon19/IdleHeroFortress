@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.Equipment.Services;
 using UnityEngine;
 
 namespace IdleHeroFortress.UI.Equipment
@@ -28,16 +29,19 @@ namespace IdleHeroFortress.UI.Equipment
             Dictionary<EquipmentStatType, float> equipped = BuildStatMap(equippedDefinition?.BaseStats, equippedItem?.Affixes);
             HashSet<EquipmentStatType> types = new(candidate.Keys);
             types.UnionWith(equipped.Keys);
-            if (types.Count == 0) return "No stat difference";
-
             List<EquipmentStatType> ordered = new(types);
             ordered.Sort((left, right) => ((int)left).CompareTo((int)right));
             StringBuilder builder = new();
+            int candidateScore = GetEquipmentScore(candidateDefinition, candidateItem);
+            int equippedScore = GetEquipmentScore(equippedDefinition, equippedItem);
+            int scoreDifference = candidateScore - equippedScore;
+            builder.Append(FormatScoreComparisonLine(scoreDifference));
+
             foreach (EquipmentStatType type in ordered)
             {
                 candidate.TryGetValue(type, out float candidateValue);
                 equipped.TryGetValue(type, out float equippedValue);
-                if (builder.Length > 0) builder.AppendLine();
+                builder.AppendLine();
                 builder.Append(FormatComparisonLine(type, candidateValue - equippedValue));
             }
             return builder.ToString();
@@ -65,7 +69,11 @@ namespace IdleHeroFortress.UI.Equipment
             string slot = definition != null ? definition.Slot.ToString() : "Unknown Slot";
             string rarity = item != null ? item.Rarity.ToString() : "Unknown";
             int affixCount = item?.Affixes?.Count ?? 0;
-            return affixCount > 0 ? $"{slot}  •  {rarity}  •  {affixCount} Affix" + (affixCount == 1 ? string.Empty : "es") : $"{slot}  •  {rarity}";
+            int score = GetEquipmentScore(definition, item);
+            string scoreText = score > 0 ? $"  •  Power {score}" : string.Empty;
+            return affixCount > 0
+                ? $"{slot}  •  {rarity}  •  {affixCount} Affix" + (affixCount == 1 ? string.Empty : "es") + scoreText
+                : $"{slot}  •  {rarity}" + scoreText;
         }
 
         public static Color GetRarityColor(EquipmentRarity rarity) => rarity switch
@@ -115,6 +123,23 @@ namespace IdleHeroFortress.UI.Equipment
                 builder.Append(FormatStat(type, map[type]));
             }
             return builder.ToString();
+        }
+
+
+        private static int GetEquipmentScore(EquipmentDefinition definition, EquipmentInstanceData item)
+        {
+            InventoryService inventory = InventoryService.Instance;
+            return inventory != null ? inventory.GetEquipmentScore(item, definition) : 0;
+        }
+
+        private static string FormatScoreComparisonLine(int difference)
+        {
+            if (difference == 0)
+                return "<color=#B8B8B8>Power ±0</color>";
+
+            string color = difference > 0 ? "#55D978" : "#F06A6A";
+            string sign = difference > 0 ? "+" : string.Empty;
+            return $"<color={color}>Power {sign}{difference}</color>";
         }
 
         private static string FormatComparisonLine(EquipmentStatType type, float difference)

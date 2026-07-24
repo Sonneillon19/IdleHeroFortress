@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b513d5c4c3a38cf41b79b63bacbbc946, type: 3}
+  m_Name: ESS_DefaultEquipmentScore
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Score.EquipmentScoreSettings
+  baseScore: 10
+  scorePerLevel: 1
+  scorePerAffix: 5
+  scorePerPerfectAffixRoll: 10
+  healthFlatWeight: 0.1
+  damageFlatWeight: 1
+  attackCooldownPercentWeight: 3
+  attackRangeFlatWeight: 10

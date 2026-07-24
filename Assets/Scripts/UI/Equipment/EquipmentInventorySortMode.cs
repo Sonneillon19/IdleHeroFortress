@@ -2,9 +2,10 @@ namespace IdleHeroFortress.UI.Equipment
 {
     public enum EquipmentInventorySortMode
     {
-        RarityDescending = 0,
-        SlotThenRarity = 1,
-        LevelDescending = 2,
-        NameAscending = 3
+        ScoreDescending = 0,
+        RarityDescending = 1,
+        SlotThenRarity = 2,
+        LevelDescending = 3,
+        NameAscending = 4
     }
 }
