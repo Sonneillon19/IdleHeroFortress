@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Equipment;
+using IdleHeroFortress.Equipment.Recommendations;
 using IdleHeroFortress.Save;
 using TMPro;
 using UnityEngine;
@@ -22,6 +23,13 @@ namespace IdleHeroFortress.UI.Equipment
         [SerializeField] private TMP_Text detailsActionText;
         [SerializeField] private GameObject equippedIndicator;
         [SerializeField] private GameObject lockedIndicator;
+
+        [Header("Upgrade Recommendation (Optional)")]
+        [SerializeField] private GameObject upgradeIndicator;
+        [SerializeField] private TMP_Text upgradeText;
+        [SerializeField] private GameObject bestRecommendationIndicator;
+
+        [Header("Actions")]
         [SerializeField] private Button actionButton;
         [SerializeField] private Button lockButton;
         [SerializeField] private Button detailsButton;
@@ -35,22 +43,16 @@ namespace IdleHeroFortress.UI.Equipment
 
         private void Awake()
         {
-            if (actionButton != null)
-                actionButton.onClick.AddListener(HandleActionClicked);
-            if (lockButton != null)
-                lockButton.onClick.AddListener(HandleLockClicked);
-            if (detailsButton != null)
-                detailsButton.onClick.AddListener(HandleDetailsClicked);
+            if (actionButton != null) actionButton.onClick.AddListener(HandleActionClicked);
+            if (lockButton != null) lockButton.onClick.AddListener(HandleLockClicked);
+            if (detailsButton != null) detailsButton.onClick.AddListener(HandleDetailsClicked);
         }
 
         private void OnDestroy()
         {
-            if (actionButton != null)
-                actionButton.onClick.RemoveListener(HandleActionClicked);
-            if (lockButton != null)
-                lockButton.onClick.RemoveListener(HandleLockClicked);
-            if (detailsButton != null)
-                detailsButton.onClick.RemoveListener(HandleDetailsClicked);
+            if (actionButton != null) actionButton.onClick.RemoveListener(HandleActionClicked);
+            if (lockButton != null) lockButton.onClick.RemoveListener(HandleLockClicked);
+            if (detailsButton != null) detailsButton.onClick.RemoveListener(HandleDetailsClicked);
         }
 
         public void Bind(
@@ -59,6 +61,7 @@ namespace IdleHeroFortress.UI.Equipment
             bool isEquippedBySelectedHero,
             string ownerHeroId,
             bool isSelected,
+            EquipmentUpgradeEvaluation evaluation,
             Action<string> equipCallback,
             Action<string, bool> lockCallback,
             Action<string> selectionCallback)
@@ -75,9 +78,7 @@ namespace IdleHeroFortress.UI.Equipment
             }
 
             Color rarityColor = EquipmentUIFormatter.GetRarityColor(instance != null ? instance.Rarity : EquipmentRarity.Common);
-            if (rarityFrameImage != null)
-                rarityFrameImage.color = rarityColor;
-
+            if (rarityFrameImage != null) rarityFrameImage.color = rarityColor;
             if (selectionHighlightImage != null)
             {
                 selectionHighlightImage.color = rarityColor;
@@ -90,11 +91,8 @@ namespace IdleHeroFortress.UI.Equipment
                 nameText.color = rarityColor;
             }
 
-            if (slotAndRarityText != null)
-                slotAndRarityText.text = EquipmentUIFormatter.FormatClassification(definition, instance);
-
-            if (statsText != null)
-                statsText.text = EquipmentUIFormatter.FormatStats(definition, instance);
+            if (slotAndRarityText != null) slotAndRarityText.text = EquipmentUIFormatter.FormatClassification(definition, instance);
+            if (statsText != null) statsText.text = EquipmentUIFormatter.FormatStats(definition, instance);
 
             if (ownershipText != null)
             {
@@ -102,56 +100,59 @@ namespace IdleHeroFortress.UI.Equipment
                 ownershipText.gameObject.SetActive(!string.IsNullOrWhiteSpace(ownershipText.text));
             }
 
-            if (equippedIndicator != null)
-                equippedIndicator.SetActive(isEquippedBySelectedHero);
+            if (equippedIndicator != null) equippedIndicator.SetActive(isEquippedBySelectedHero);
 
             bool isLocked = instance != null && instance.IsLocked;
-            if (lockedIndicator != null)
-                lockedIndicator.SetActive(isLocked);
+            if (lockedIndicator != null) lockedIndicator.SetActive(isLocked);
+
+            RefreshRecommendation(evaluation);
 
             if (actionText != null)
                 actionText.text = isEquippedBySelectedHero ? "Equipped" : !string.IsNullOrWhiteSpace(ownerHeroId) ? "Transfer" : "Equip";
-
             if (actionButton != null)
             {
                 actionButton.interactable = instance != null && !isEquippedBySelectedHero;
                 actionButton.gameObject.SetActive(true);
             }
 
-            if (lockActionText != null)
-                lockActionText.text = isLocked ? "Unlock" : "Lock";
+            if (lockActionText != null) lockActionText.text = isLocked ? "Unlock" : "Lock";
+            if (lockButton != null) lockButton.interactable = instance != null;
+            if (detailsActionText != null) detailsActionText.text = isSelected ? "Selected" : "Details";
+            if (detailsButton != null) detailsButton.interactable = instance != null && !isSelected;
+        }
 
-            if (lockButton != null)
-                lockButton.interactable = instance != null;
+        private void RefreshRecommendation(EquipmentUpgradeEvaluation evaluation)
+        {
+            bool showUpgrade = evaluation.IsUpgrade;
+            if (upgradeIndicator != null) upgradeIndicator.SetActive(showUpgrade);
+            if (bestRecommendationIndicator != null) bestRecommendationIndicator.SetActive(evaluation.IsBestRecommendation);
 
-            if (detailsActionText != null)
-                detailsActionText.text = isSelected ? "Selected" : "Details";
-
-            if (detailsButton != null)
-                detailsButton.interactable = instance != null && !isSelected;
+            if (upgradeText != null)
+            {
+                upgradeText.gameObject.SetActive(showUpgrade || evaluation.IsEquippedBySelectedHero);
+                upgradeText.text = evaluation.IsEquippedBySelectedHero
+                    ? "EQUIPPED"
+                    : evaluation.IsBestRecommendation
+                        ? $"BEST  +{evaluation.ScoreDifference}"
+                        : showUpgrade ? $"UPGRADE  +{evaluation.ScoreDifference}" : string.Empty;
+            }
         }
 
         private void HandleActionClicked()
         {
-            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId))
-                return;
-
+            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId)) return;
             onEquipRequested?.Invoke(item.InstanceId);
         }
 
         private void HandleLockClicked()
         {
-            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId))
-                return;
-
+            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId)) return;
             onLockRequested?.Invoke(item.InstanceId, !item.IsLocked);
         }
 
         private void HandleDetailsClicked()
         {
-            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId))
-                return;
-
+            if (item == null || string.IsNullOrWhiteSpace(item.InstanceId)) return;
             onSelectionRequested?.Invoke(item.InstanceId);
         }
     }

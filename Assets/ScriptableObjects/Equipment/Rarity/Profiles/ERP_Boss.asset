@@ -12,5 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0bba2370656cd5d4090b816990507a02, type: 3}
   m_Name: ERP_Boss
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Rarity.EquipmentRarityProfile
-  entries: []
+  entries:
+  - rarity: 10
+    weight: 20
+  - rarity: 20
+    weight: 35
+  - rarity: 30
+    weight: 30
+  - rarity: 40
+    weight: 12
+  - rarity: 50
+    weight: 3
+  - rarity: 60
+    weight: 0
   useRuleSetWeightsWhenEmpty: 1

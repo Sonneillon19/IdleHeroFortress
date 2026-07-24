@@ -5,6 +5,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Services;
+using IdleHeroFortress.Equipment.Recommendations;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Framework;
 using TMPro;
@@ -30,6 +31,7 @@ namespace IdleHeroFortress.UI.Equipment
         [SerializeField] private TMP_Dropdown rarityFilterDropdown;
         [SerializeField] private TMP_Dropdown sortDropdown;
         [SerializeField] private TMP_Text visibleCountText;
+        [SerializeField] private TMP_Text upgradeSummaryText;
 
         [Header("Details")]
         [SerializeField] private EquipmentDetailsPanelUI detailsPanel;
@@ -96,7 +98,7 @@ namespace IdleHeroFortress.UI.Equipment
         {
             ConfigureDropdown(slotFilterDropdown, new[] { "All Slots", "Weapon", "Helmet", "Armor", "Gloves", "Boots", "Accessory" });
             ConfigureDropdown(rarityFilterDropdown, new[] { "All Rarities", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" });
-            ConfigureDropdown(sortDropdown, new[] { "Power", "Rarity", "Slot", "Level", "Name" });
+            ConfigureDropdown(sortDropdown, new[] { "Upgrade", "Power", "Rarity", "Slot", "Level", "Name" });
 
             if (slotFilterDropdown != null)
                 slotFilterDropdown.onValueChanged.AddListener(HandleFilterChanged);
@@ -192,7 +194,28 @@ namespace IdleHeroFortress.UI.Equipment
                 ? inventory.GetAllItems()
                 : Array.Empty<EquipmentInstanceData>();
 
-            List<InventoryViewItem> visibleItems = BuildVisibleItems(sourceItems, database, equipment);
+            Dictionary<EquipmentSlot, string> bestUpgradeIds =
+                EquipmentRecommendationService.FindBestUpgradeInstanceIds(
+                    sourceItems,
+                    heroId,
+                    database,
+                    inventory,
+                    equipment);
+
+            List<InventoryViewItem> visibleItems = BuildVisibleItems(
+                sourceItems,
+                database,
+                inventory,
+                equipment,
+                bestUpgradeIds);
+
+            if (upgradeSummaryText != null)
+            {
+                int upgradeCount = bestUpgradeIds.Count;
+                upgradeSummaryText.text = upgradeCount == 0
+                    ? "No upgrades available"
+                    : upgradeCount == 1 ? "1 upgrade available" : $"{upgradeCount} upgrades available";
+            }
 
             if (emptyInventoryText != null)
             {
@@ -216,6 +239,7 @@ namespace IdleHeroFortress.UI.Equipment
                     viewItem.OwnerHeroId == heroId,
                     viewItem.OwnerHeroId,
                     viewItem.Item.InstanceId == selectedInstanceId,
+                    viewItem.Evaluation,
                     HandleEquipRequested,
                     HandleLockRequested,
                     HandleSelectionRequested);
@@ -226,7 +250,9 @@ namespace IdleHeroFortress.UI.Equipment
         private List<InventoryViewItem> BuildVisibleItems(
             IReadOnlyList<EquipmentInstanceData> sourceItems,
             EquipmentDatabase database,
-            EquipmentService equipment)
+            InventoryService inventory,
+            EquipmentService equipment,
+            IReadOnlyDictionary<EquipmentSlot, string> bestUpgradeIds)
         {
             List<InventoryViewItem> result = new();
             EquipmentSlot selectedSlot = GetSelectedSlotFilter();
@@ -243,7 +269,29 @@ namespace IdleHeroFortress.UI.Equipment
                 if (selectedRarity.HasValue && item.Rarity != selectedRarity.Value)
                     continue;
 
-                result.Add(new InventoryViewItem(item, definition, equipment != null ? equipment.GetEquippedHeroId(item.InstanceId) : null));
+                string ownerHeroId = equipment != null ? equipment.GetEquippedHeroId(item.InstanceId) : null;
+                EquipmentInstanceData equippedItem = definition != null && equipment != null && !string.IsNullOrWhiteSpace(heroId)
+                    ? equipment.GetEquippedItem(heroId, definition.Slot)
+                    : null;
+                EquipmentDefinition equippedDefinition = equippedItem != null && database != null
+                    ? database.GetById(equippedItem.DefinitionId)
+                    : null;
+
+                int candidateScore = EquipmentRecommendationService.GetScore(item, definition, inventory);
+                int equippedScore = EquipmentRecommendationService.GetScore(equippedItem, equippedDefinition, inventory);
+                bool isEquippedBySelectedHero = ownerHeroId == heroId;
+                bool isBestRecommendation = definition != null &&
+                    bestUpgradeIds != null &&
+                    bestUpgradeIds.TryGetValue(definition.Slot, out string bestInstanceId) &&
+                    bestInstanceId == item.InstanceId;
+
+                EquipmentUpgradeEvaluation evaluation = new(
+                    candidateScore,
+                    equippedScore,
+                    isEquippedBySelectedHero,
+                    isBestRecommendation);
+
+                result.Add(new InventoryViewItem(item, definition, ownerHeroId, evaluation));
             }
 
             result.Sort(CompareViewItems);
@@ -253,12 +301,22 @@ namespace IdleHeroFortress.UI.Equipment
         private int CompareViewItems(InventoryViewItem left, InventoryViewItem right)
         {
             EquipmentInventorySortMode mode = sortDropdown != null
-                ? (EquipmentInventorySortMode)Mathf.Clamp(sortDropdown.value, 0, 4)
-                : EquipmentInventorySortMode.ScoreDescending;
+                ? (EquipmentInventorySortMode)Mathf.Clamp(sortDropdown.value, 0, 5)
+                : EquipmentInventorySortMode.UpgradeDescending;
 
             int comparison;
             switch (mode)
             {
+                case EquipmentInventorySortMode.UpgradeDescending:
+                    comparison = right.Evaluation.IsBestRecommendation.CompareTo(left.Evaluation.IsBestRecommendation);
+                    if (comparison != 0) return comparison;
+                    comparison = right.Evaluation.IsUpgrade.CompareTo(left.Evaluation.IsUpgrade);
+                    if (comparison != 0) return comparison;
+                    comparison = right.Evaluation.ScoreDifference.CompareTo(left.Evaluation.ScoreDifference);
+                    if (comparison != 0) return comparison;
+                    comparison = right.Evaluation.CandidateScore.CompareTo(left.Evaluation.CandidateScore);
+                    break;
+
                 case EquipmentInventorySortMode.ScoreDescending:
                     comparison = GetScore(right).CompareTo(GetScore(left));
                     if (comparison != 0) return comparison;
@@ -464,12 +522,18 @@ namespace IdleHeroFortress.UI.Equipment
             public EquipmentInstanceData Item { get; }
             public EquipmentDefinition Definition { get; }
             public string OwnerHeroId { get; }
+            public EquipmentUpgradeEvaluation Evaluation { get; }
 
-            public InventoryViewItem(EquipmentInstanceData item, EquipmentDefinition definition, string ownerHeroId)
+            public InventoryViewItem(
+                EquipmentInstanceData item,
+                EquipmentDefinition definition,
+                string ownerHeroId,
+                EquipmentUpgradeEvaluation evaluation)
             {
                 Item = item;
                 Definition = definition;
                 OwnerHeroId = ownerHeroId;
+                Evaluation = evaluation;
             }
         }
     }

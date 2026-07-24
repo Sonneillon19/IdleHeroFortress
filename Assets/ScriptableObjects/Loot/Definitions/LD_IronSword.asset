@@ -19,4 +19,5 @@ MonoBehaviour:
   equipmentDefinition: {fileID: 11400000, guid: 940819d91fd63ad42bf58fff0ede3c05, type: 2}
   resourceType: 0
   customPayloadId: 
+  equipmentRarityProfile: {fileID: 11400000, guid: ec6753693a75d594784a2e43b712ec69, type: 2}
   icon: {fileID: 0}

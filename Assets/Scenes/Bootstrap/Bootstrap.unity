@@ -1255,6 +1255,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Services.InventoryService
   rarityRuleSet: {fileID: 11400000, guid: 9f0745ec95b24ff43b78a5b22d7a14f7, type: 2}
+  scoreSettings: {fileID: 11400000, guid: f9cfab080ca9d7347bad4fcb0b6eda5d, type: 2}
 --- !u!1 &1351105299
 GameObject:
   m_ObjectHideFlags: 0
