@@ -796,6 +796,7 @@ Transform:
   - {fileID: 1317008746}
   - {fileID: 471699864}
   - {fileID: 2145811573}
+  - {fileID: 604719738}
   m_Father: {fileID: 1867730419}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &595911343
@@ -810,6 +811,53 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56ca100e979304e4f9ef98863cead7be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Bootstrap.EquipmentSystemsRoot
+--- !u!1 &604719737
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 604719738}
+  - component: {fileID: 604719739}
+  m_Layer: 0
+  m_Name: EquipmentRarityDebug
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &604719738
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 604719737}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 595911342}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &604719739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 604719737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9927ef279e6230942a5fd7ea8f4cee38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Rarity.EquipmentRarityDebugHarness
+  equipmentDefinition: {fileID: 11400000, guid: 940819d91fd63ad42bf58fff0ede3c05, type: 2}
+  rarity: 30
+  seed: 12345
 --- !u!1 &727138083
 GameObject:
   m_ObjectHideFlags: 0
@@ -1206,6 +1254,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e56ffbc72fbb2a142a0555952f7522d9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Services.InventoryService
+  rarityRuleSet: {fileID: 11400000, guid: 9f0745ec95b24ff43b78a5b22d7a14f7, type: 2}
 --- !u!1 &1351105299
 GameObject:
   m_ObjectHideFlags: 0

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.Equipment.Rarity;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -13,6 +14,10 @@ namespace IdleHeroFortress.Equipment.Services
     public sealed class InventoryService : MonoBehaviour
     {
         public static InventoryService Instance { get; private set; }
+
+        [Header("Rarity Rules")]
+        [SerializeField] private EquipmentRarityRuleSet rarityRuleSet;
+        public EquipmentRarityRuleSet RarityRuleSet => rarityRuleSet;
 
         private EquipmentSaveData EquipmentSave
         {
@@ -46,7 +51,7 @@ namespace IdleHeroFortress.Equipment.Services
 
         public EquipmentInstanceData GetItem(string instanceId) => EquipmentSave?.GetInstance(instanceId);
 
-        public EquipmentInstance Grant(EquipmentDefinition definition, string reason = "Grant", int? affixSeed = null)
+        public EquipmentInstance Grant(EquipmentDefinition definition, string reason = "Grant", int? affixSeed = null, EquipmentRarity? rarityOverride = null)
         {
             if (definition == null || string.IsNullOrWhiteSpace(definition.EquipmentId))
             {
@@ -61,7 +66,7 @@ namespace IdleHeroFortress.Equipment.Services
                 return null;
             }
 
-            EquipmentInstance instance = EquipmentInstance.CreateNew(definition, affixSeed);
+            EquipmentInstance instance = EquipmentInstance.CreateNew(definition, rarityRuleSet, affixSeed, rarityOverride);
             data.Inventory.Add(instance.ToSaveData());
             PersistAndNotify(instance.InstanceId, reason);
             return instance;

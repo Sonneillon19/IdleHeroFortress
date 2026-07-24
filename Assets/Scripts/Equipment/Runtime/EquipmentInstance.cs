@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.Equipment.Rarity;
 using UnityEngine;
 
 namespace IdleHeroFortress.Equipment.Runtime
@@ -32,7 +33,7 @@ namespace IdleHeroFortress.Equipment.Runtime
                 : Array.Empty<EquipmentAffixRoll>();
         }
 
-        public static EquipmentInstance CreateNew(EquipmentDefinition definition, int? affixSeed = null)
+        public static EquipmentInstance CreateNew(EquipmentDefinition definition, EquipmentRarityRuleSet rarityRules, int? affixSeed = null, EquipmentRarity? rarityOverride = null)
         {
             if (definition == null)
                 throw new ArgumentNullException(nameof(definition));
@@ -45,12 +46,13 @@ namespace IdleHeroFortress.Equipment.Runtime
                 instanceId,
                 0);
 
-            IReadOnlyList<EquipmentAffixRoll> affixes = EquipmentAffixGenerator.Generate(definition, seed);
+            EquipmentRarity rarity = rarityOverride ?? definition.BaseRarity;
+            IReadOnlyList<EquipmentAffixRoll> affixes = EquipmentAffixGenerator.Generate(definition, rarity, rarityRules, seed);
             return new EquipmentInstance(
                 instanceId,
                 definition.EquipmentId,
                 1,
-                definition.BaseRarity,
+                rarity,
                 false,
                 affixes);
         }

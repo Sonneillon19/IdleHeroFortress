@@ -1,15 +1,28 @@
 using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Equipment.Affixes;
+using IdleHeroFortress.Equipment.Rarity;
 
 namespace IdleHeroFortress.Equipment.Runtime
 {
     public static class EquipmentAffixGenerator
     {
-        public static IReadOnlyList<EquipmentAffixRoll> Generate(EquipmentDefinition definition, int seed)
+        public static IReadOnlyList<EquipmentAffixRoll> Generate(
+            EquipmentDefinition definition,
+            EquipmentRarity rarity,
+            EquipmentRarityRuleSet rarityRules,
+            int seed)
         {
             List<EquipmentAffixRoll> results = new();
-            if (definition == null || definition.MaximumAffixes <= 0)
+            if (definition == null)
+                return results;
+
+            EquipmentRarityRule rule = rarityRules != null ? rarityRules.GetRule(rarity) : null;
+            int requestedMinimum = rule != null ? rule.MinimumAffixes : definition.MinimumAffixes;
+            int requestedMaximum = rule != null ? rule.MaximumAffixes : definition.MaximumAffixes;
+            float minimumQuality = rule != null ? rule.MinimumRollQuality : 0f;
+            float maximumQuality = rule != null ? rule.MaximumRollQuality : 1f;
+            if (requestedMaximum <= 0)
                 return results;
 
             List<EquipmentAffixPoolEntry> candidates = new();
@@ -25,8 +38,8 @@ namespace IdleHeroFortress.Equipment.Runtime
                 return results;
 
             Random random = new(seed);
-            int minimum = Math.Min(definition.MinimumAffixes, candidates.Count);
-            int maximum = Math.Min(definition.MaximumAffixes, candidates.Count);
+            int minimum = Math.Min(requestedMinimum, candidates.Count);
+            int maximum = Math.Min(Math.Max(requestedMinimum, requestedMaximum), candidates.Count);
             int count = minimum == maximum ? minimum : random.Next(minimum, maximum + 1);
 
             for (int rollIndex = 0; rollIndex < count && candidates.Count > 0; rollIndex++)
@@ -36,8 +49,8 @@ namespace IdleHeroFortress.Equipment.Runtime
                     break;
 
                 EquipmentAffixDefinition affix = selected.Definition;
-                double t = random.NextDouble();
-                float value = affix.MinimumValue + ((affix.MaximumValue - affix.MinimumValue) * (float)t);
+                float quality = minimumQuality + ((maximumQuality - minimumQuality) * (float)random.NextDouble());
+                float value = affix.MinimumValue + ((affix.MaximumValue - affix.MinimumValue) * quality);
                 results.Add(new EquipmentAffixRoll(affix.AffixId, affix.StatType, value));
                 candidates.Remove(selected);
             }
