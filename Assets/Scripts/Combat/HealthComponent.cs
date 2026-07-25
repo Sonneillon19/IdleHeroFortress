@@ -73,8 +73,9 @@ namespace IdleHeroFortress.Combat
             if (!IsAlive)
                 return;
 
-            ShowDamagePopup(damageInfo.Amount, damageInfo.IsSkillDamage);
-            CurrentHealth -= damageInfo.Amount;
+            int appliedDamage = Mathf.Max(0, damageInfo.Amount);
+            ShowDamagePopup(appliedDamage, damageInfo.IsSkillDamage);
+            CurrentHealth -= appliedDamage;
 
             if (CurrentHealth <= 0)
             {
@@ -110,24 +111,39 @@ namespace IdleHeroFortress.Combat
 
         private void ShowDamagePopup(int amount, bool isSkillDamage)
         {
-            if (damagePopupPrefab == null)
-                return;
+            DamagePopupUI popup = CreatePopup();
+            popup?.Initialize(amount, isSkillDamage);
+        }
 
-            DamagePopupUI popup = Instantiate(
+        private void ShowHealPopup(int amount)
+        {
+            DamagePopupUI popup = CreatePopup();
+            popup?.InitializeHeal(amount);
+        }
+
+        private DamagePopupUI CreatePopup()
+        {
+            if (damagePopupPrefab == null)
+                return null;
+
+            return Instantiate(
                 damagePopupPrefab,
                 transform.position + Vector3.up * 1.5f,
                 Quaternion.identity
             );
-
-            popup.Initialize(amount, isSkillDamage);
         }
 
         public void Heal(int amount)
         {
-            if (!IsAlive || combatStats == null)
+            if (!IsAlive || combatStats == null || amount <= 0)
                 return;
 
+            int previousHealth = CurrentHealth;
             CurrentHealth = Mathf.Min(CurrentHealth + amount, combatStats.MaxHealth);
+            int appliedHealing = CurrentHealth - previousHealth;
+
+            if (appliedHealing > 0)
+                ShowHealPopup(appliedHealing);
         }
     }
 }
