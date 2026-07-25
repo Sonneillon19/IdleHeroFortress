@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd1d6bbbb43b41c2b3f81c7bfc4c649a, type: 3}
+  m_Name: DefaultPresentationRuleSet
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.Presentation.LootPresentationRuleSet
+  fallbackMode: 10
+  fallbackPriority: 10
+  lootTypeRules:
+  - lootType: 20
+    mode: 0
+    priority: 0
+    autoClose: 0
+    autoCloseDelay: 2
+  - lootType: 30
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 40
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 50
+    mode: 20
+    priority: 20
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 60
+    mode: 20
+    priority: 20
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 70
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 80
+    mode: 20
+    priority: 20
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 90
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 100
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - lootType: 1000
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  equipmentRarityRules:
+  - rarity: 10
+    mode: 10
+    priority: 0
+    autoClose: 0
+    autoCloseDelay: 0
+  - rarity: 20
+    mode: 10
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - rarity: 30
+    mode: 20
+    priority: 10
+    autoClose: 0
+    autoCloseDelay: 0
+  - rarity: 40
+    mode: 20
+    priority: 20
+    autoClose: 0
+    autoCloseDelay: 0
+  - rarity: 50
+    mode: 20
+    priority: 20
+    autoClose: 0
+    autoCloseDelay: 0
+  - rarity: 60
+    mode: 20
+    priority: 30
+    autoClose: 0
+    autoCloseDelay: 0

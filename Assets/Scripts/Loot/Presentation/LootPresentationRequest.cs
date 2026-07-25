@@ -21,6 +21,8 @@ namespace IdleHeroFortress.Loot.Presentation
         public Sprite Icon { get; }
         public bool HasEquipmentRarity { get; }
         public EquipmentRarity EquipmentRarity { get; }
+        public bool AutoClose { get; }
+        public float AutoCloseDelay { get; }
 
         public LootPresentationRequest(
             LootPresentationChannel channel,
@@ -35,7 +37,9 @@ namespace IdleHeroFortress.Loot.Presentation
             Sprite icon,
             bool hasEquipmentRarity = false,
             EquipmentRarity equipmentRarity = EquipmentRarity.Common,
-            string requestId = null)
+            string requestId = null,
+            bool autoClose = false,
+            float autoCloseDelay = 0f)
         {
             RequestId = string.IsNullOrWhiteSpace(requestId)
                 ? Guid.NewGuid().ToString("N")
@@ -52,6 +56,8 @@ namespace IdleHeroFortress.Loot.Presentation
             Icon = icon;
             HasEquipmentRarity = hasEquipmentRarity;
             EquipmentRarity = equipmentRarity;
+            AutoClose = autoClose;
+            AutoCloseDelay = Mathf.Max(0f, autoCloseDelay);
         }
     }
 }

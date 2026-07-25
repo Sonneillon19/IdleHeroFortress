@@ -11,9 +11,11 @@ namespace IdleHeroFortress.Loot.Presentation
     {
         public static LootPresentationService Instance { get; private set; }
 
+        [Header("Rules")]
+        [SerializeField] private LootPresentationRuleSet ruleSet;
+
         [Header("Queue")]
-        [Min(1)]
-        [SerializeField] private int maximumQueuedRequests = 100;
+        [Min(1)] [SerializeField] private int maximumQueuedRequests = 100;
         [SerializeField] private bool logQueueActivity;
 
         private readonly List<LootPresentationRequest> pending = new();
@@ -32,7 +34,6 @@ namespace IdleHeroFortress.Loot.Presentation
             }
 
             Instance = this;
-            DontDestroyOnLoad(gameObject);
         }
 
         private void OnEnable()
@@ -77,12 +78,19 @@ namespace IdleHeroFortress.Loot.Presentation
             LootPresentationRequest completed = current;
             current = null;
             EventBus.Publish(new LootPresentationCompletedEvent(completed, pending.Count));
-
-            if (logQueueActivity)
-                Debug.Log($"[LootPresentationService] Completed {completed.DisplayName}. Pending={pending.Count}", this);
-
             TryStartNext();
             return true;
+        }
+
+        public void SkipAll()
+        {
+            pending.Clear();
+            if (current == null)
+                return;
+
+            LootPresentationRequest completed = current;
+            current = null;
+            EventBus.Publish(new LootPresentationCompletedEvent(completed, 0));
         }
 
         public void ReplayCurrent()
@@ -94,12 +102,8 @@ namespace IdleHeroFortress.Loot.Presentation
         public void ClearPending(bool completeCurrent = false)
         {
             pending.Clear();
-            if (completeCurrent && current != null)
-            {
-                LootPresentationRequest completed = current;
-                current = null;
-                EventBus.Publish(new LootPresentationCompletedEvent(completed, 0));
-            }
+            if (completeCurrent)
+                SkipAll();
         }
 
         private void OnLootGranted(LootGrantedEvent eventData)
@@ -107,37 +111,48 @@ namespace IdleHeroFortress.Loot.Presentation
             LootGrantResult grant = eventData.GrantResult;
             LootResult result = grant?.LootResult;
             LootDefinition definition = result?.Definition;
-
-            if (grant == null || !grant.HasGrantedAnything || definition == null)
+            if (grant == null || !grant.HasGrantedAnything || definition == null || definition.LootType == LootType.Equipment)
                 return;
 
-            // Equipment is presented from EquipmentLootInstanceGrantedEvent so each generated instance
-            // preserves its actual rarity, power and affixes. Ignoring the generic event avoids duplicates.
-            if (definition.LootType == LootType.Equipment)
+            LootPresentationDecision decision = Resolve(definition.LootType);
+            string displayName = string.IsNullOrWhiteSpace(definition.DisplayName)
+                ? definition.LootId
+                : definition.DisplayName;
+
+            if (decision.Mode == LootPresentationMode.None)
+            {
+                PublishEvaluation(displayName, definition.LootType, "Loot rule", decision, false);
                 return;
+            }
 
-            // Frequent resources such as enemy gold must not interrupt gameplay
-            // with a modal popup after every kill.
-            if (definition.LootType == LootType.Resource)
+            if (decision.Mode == LootPresentationMode.Feed)
+            {
+                EventBus.Publish(new LootFeedEntryEvent(
+                    definition.LootId,
+                    displayName,
+                    grant.GrantedAmount,
+                    definition.Icon,
+                    decision.Priority));
+                PublishEvaluation(displayName, definition.LootType, "Loot rule", decision, true);
                 return;
+            }
 
-            string amountText = grant.GrantedAmount > 1
-                ? $" x{grant.GrantedAmount}"
-                : string.Empty;
-
-            Enqueue(new LootPresentationRequest(
+            string amountText = grant.GrantedAmount > 1 ? $" x{grant.GrantedAmount}" : string.Empty;
+            bool dispatched = Enqueue(new LootPresentationRequest(
                 LootPresentationChannel.RewardPopup,
-                LootPresentationPriority.Normal,
+                decision.Priority,
                 definition.LootType,
                 eventData.Context?.SourceId,
                 "REWARD",
                 definition.DisplayName + amountText,
                 definition.LootType.ToString(),
-                string.IsNullOrWhiteSpace(definition.Description)
-                    ? $"Added {grant.GrantedAmount}."
-                    : definition.Description,
+                string.IsNullOrWhiteSpace(definition.Description) ? $"Added {grant.GrantedAmount}." : definition.Description,
                 grant.GrantedAmount,
-                definition.Icon));
+                definition.Icon,
+                requestId: null,
+                autoClose: decision.AutoClose,
+                autoCloseDelay: decision.AutoCloseDelay));
+            PublishEvaluation(displayName, definition.LootType, "Loot rule", decision, dispatched);
         }
 
         private void OnEquipmentInstanceGranted(EquipmentLootInstanceGrantedEvent eventData)
@@ -147,19 +162,165 @@ namespace IdleHeroFortress.Loot.Presentation
             if (definition == null || instance == null)
                 return;
 
-            Enqueue(new LootPresentationRequest(
+            LootPresentationDecision decision = ResolveEquipment(instance.Rarity);
+            string displayName = string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.EquipmentId : definition.DisplayName;
+
+            if (decision.Mode == LootPresentationMode.None)
+            {
+                PublishEvaluation(displayName, LootType.Equipment, instance.Rarity.ToString(), decision, false);
+                return;
+            }
+
+            if (decision.Mode == LootPresentationMode.Feed)
+            {
+                EventBus.Publish(new LootFeedEntryEvent(
+                    $"equipment:{instance.InstanceId}",
+                    displayName,
+                    1,
+                    definition.Icon,
+                    decision.Priority,
+                    true,
+                    instance.Rarity));
+                PublishEvaluation(displayName, LootType.Equipment, instance.Rarity.ToString(), decision, true);
+                return;
+            }
+
+            bool dispatched = Enqueue(new LootPresentationRequest(
                 LootPresentationChannel.RewardPopup,
-                GetPriority(instance.Rarity),
+                decision.Priority,
                 LootType.Equipment,
                 eventData.Context?.SourceId,
                 "EQUIPMENT FOUND",
-                string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.EquipmentId : definition.DisplayName,
+                displayName,
                 LootPresentationFormatter.FormatEquipmentClassification(definition, instance),
                 LootPresentationFormatter.FormatEquipmentDetails(instance),
                 1,
                 definition.Icon,
                 true,
-                instance.Rarity));
+                instance.Rarity,
+                autoClose: decision.AutoClose,
+                autoCloseDelay: decision.AutoCloseDelay));
+            PublishEvaluation(displayName, LootType.Equipment, instance.Rarity.ToString(), decision, dispatched);
+        }
+
+        public void DebugPresentLoot(
+            LootType lootType,
+            string displayName,
+            int amount,
+            Sprite icon = null)
+        {
+            string safeName = string.IsNullOrWhiteSpace(displayName) ? lootType.ToString() : displayName;
+            int safeAmount = Mathf.Max(1, amount);
+            LootPresentationDecision decision = Resolve(lootType);
+
+            if (decision.Mode == LootPresentationMode.None)
+            {
+                PublishEvaluation(safeName, lootType, "Debug", decision, false);
+                return;
+            }
+
+            if (decision.Mode == LootPresentationMode.Feed)
+            {
+                EventBus.Publish(new LootFeedEntryEvent(
+                    $"debug:{lootType}:{safeName}", safeName, safeAmount, icon, decision.Priority));
+                PublishEvaluation(safeName, lootType, "Debug", decision, true);
+                return;
+            }
+
+            string amountText = safeAmount > 1 ? $" x{safeAmount}" : string.Empty;
+            bool dispatched = Enqueue(new LootPresentationRequest(
+                LootPresentationChannel.RewardPopup,
+                decision.Priority,
+                lootType,
+                "Debug",
+                "REWARD",
+                safeName + amountText,
+                lootType.ToString(),
+                "Debug presentation routed through the active rule set.",
+                safeAmount,
+                icon,
+                autoClose: decision.AutoClose,
+                autoCloseDelay: decision.AutoCloseDelay));
+            PublishEvaluation(safeName, lootType, "Debug", decision, dispatched);
+        }
+
+        public void DebugPresentEquipment(EquipmentRarity rarity, Sprite icon = null)
+        {
+            LootPresentationDecision decision = ResolveEquipment(rarity);
+            string displayName = $"Debug {rarity} Sword";
+
+            if (decision.Mode == LootPresentationMode.None)
+            {
+                PublishEvaluation(displayName, LootType.Equipment, $"Debug {rarity}", decision, false);
+                return;
+            }
+
+            if (decision.Mode == LootPresentationMode.Feed)
+            {
+                EventBus.Publish(new LootFeedEntryEvent(
+                    $"debug:equipment:{rarity}",
+                    displayName,
+                    1,
+                    icon,
+                    decision.Priority,
+                    true,
+                    rarity));
+                PublishEvaluation(displayName, LootType.Equipment, $"Debug {rarity}", decision, true);
+                return;
+            }
+
+            bool dispatched = Enqueue(new LootPresentationRequest(
+                LootPresentationChannel.RewardPopup,
+                decision.Priority,
+                LootType.Equipment,
+                "Debug",
+                "EQUIPMENT FOUND",
+                displayName,
+                $"Weapon • {rarity} • 2 Affixes • Power 100",
+                "DMG +8\nAttack Speed +5%",
+                1,
+                icon,
+                true,
+                rarity,
+                autoClose: decision.AutoClose,
+                autoCloseDelay: decision.AutoCloseDelay));
+            PublishEvaluation(displayName, LootType.Equipment, $"Debug {rarity}", decision, dispatched);
+        }
+
+        private static void PublishEvaluation(
+            string displayName,
+            LootType lootType,
+            string detail,
+            LootPresentationDecision decision,
+            bool wasDispatched)
+        {
+            EventBus.Publish(new LootPresentationEvaluatedEvent(
+                displayName,
+                lootType,
+                detail,
+                decision.Mode,
+                decision.Priority,
+                wasDispatched));
+        }
+
+        private LootPresentationDecision Resolve(LootType lootType)
+        {
+            if (ruleSet != null)
+                return ruleSet.Resolve(lootType);
+
+            return lootType == LootType.Resource
+                ? new LootPresentationDecision(LootPresentationMode.None, LootPresentationPriority.Low)
+                : new LootPresentationDecision(LootPresentationMode.RewardPopup, LootPresentationPriority.Normal);
+        }
+
+        private LootPresentationDecision ResolveEquipment(EquipmentRarity rarity)
+        {
+            if (ruleSet != null)
+                return ruleSet.ResolveEquipment(rarity);
+
+            return rarity >= EquipmentRarity.Rare
+                ? new LootPresentationDecision(LootPresentationMode.RewardPopup, GetPriority(rarity))
+                : new LootPresentationDecision(LootPresentationMode.Feed, LootPresentationPriority.Normal);
         }
 
         private void InsertByPriority(LootPresentationRequest request)

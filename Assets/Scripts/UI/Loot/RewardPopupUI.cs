@@ -24,6 +24,7 @@ namespace IdleHeroFortress.UI.Loot
         [SerializeField] private Image iconImage;
         [SerializeField] private Image rarityAccentImage;
         [SerializeField] private Button continueButton;
+        [SerializeField] private Button skipAllButton;
 
         [Header("MVP Animation")]
         [Min(0f)]
@@ -32,6 +33,7 @@ namespace IdleHeroFortress.UI.Loot
 
         private LootPresentationRequest activeRequest;
         private Coroutine transitionRoutine;
+        private Coroutine autoCloseRoutine;
 
         private void Awake()
         {
@@ -41,6 +43,8 @@ namespace IdleHeroFortress.UI.Loot
                 canvasGroup = GetComponent<CanvasGroup>();
             if (continueButton != null)
                 continueButton.onClick.AddListener(Continue);
+            if (skipAllButton != null)
+                skipAllButton.onClick.AddListener(SkipAll);
 
             SetVisibleImmediate(false);
         }
@@ -67,6 +71,7 @@ namespace IdleHeroFortress.UI.Loot
             activeRequest = request;
             Bind(request, eventData.RemainingQueueCount);
             StartTransition(show: true);
+            StartAutoCloseIfNeeded(request);
         }
 
         private void OnPresentationCompleted(LootPresentationCompletedEvent eventData)
@@ -76,6 +81,7 @@ namespace IdleHeroFortress.UI.Loot
                 return;
 
             activeRequest = null;
+            StopAutoClose();
             StartTransition(show: false);
         }
 
@@ -102,6 +108,34 @@ namespace IdleHeroFortress.UI.Loot
                 rarityAccentImage.color = rarityColor;
             if (classificationText != null)
                 classificationText.color = rarityColor;
+        }
+
+        private void SkipAll()
+        {
+            StopAutoClose();
+            LootPresentationService.Instance?.SkipAll();
+        }
+
+        private void StartAutoCloseIfNeeded(LootPresentationRequest request)
+        {
+            StopAutoClose();
+            if (request != null && request.AutoClose && request.AutoCloseDelay > 0f)
+                autoCloseRoutine = StartCoroutine(AutoCloseRoutine(request.RequestId, request.AutoCloseDelay));
+        }
+
+        private IEnumerator AutoCloseRoutine(string requestId, float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            autoCloseRoutine = null;
+            LootPresentationService.Instance?.CompleteCurrent(requestId);
+        }
+
+        private void StopAutoClose()
+        {
+            if (autoCloseRoutine == null)
+                return;
+            StopCoroutine(autoCloseRoutine);
+            autoCloseRoutine = null;
         }
 
         private void Continue()
@@ -187,6 +221,8 @@ namespace IdleHeroFortress.UI.Loot
         {
             if (continueButton != null)
                 continueButton.onClick.RemoveListener(Continue);
+            if (skipAllButton != null)
+                skipAllButton.onClick.RemoveListener(SkipAll);
         }
     }
 }
