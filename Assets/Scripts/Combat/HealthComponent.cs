@@ -12,24 +12,32 @@ namespace IdleHeroFortress.Combat
         [SerializeField] private DamagePopupUI damagePopupPrefab;
         [SerializeField] private bool isEnemy;
 
+        [Header("Visual Feedback")]
+        [SerializeField] private CombatVisualFeedback visualFeedback;
+
         public int CurrentHealth { get; private set; }
         public bool IsAlive => CurrentHealth > 0;
         public bool IsEnemy => isEnemy;
         public CombatTeam Team => isEnemy ? CombatTeam.Enemies : CombatTeam.Heroes;
 
+        private bool deathStarted;
+
         private void Awake()
         {
+            if (visualFeedback == null)
+                visualFeedback = GetComponent<CombatVisualFeedback>();
+
             ResetHealth();
         }
 
         private void OnEnable()
         {
+            deathStarted = false;
             CombatRegistry.Instance?.Register(this);
         }
 
         private void Start()
         {
-            // Handles scene execution orders where the registry awakens after this entity.
             CombatRegistry.Instance?.Register(this);
         }
 
@@ -40,6 +48,7 @@ namespace IdleHeroFortress.Combat
 
         public void ResetHealth()
         {
+            deathStarted = false;
             CurrentHealth = combatStats != null ? combatStats.MaxHealth : 1;
             SetVisualsActive(true);
         }
@@ -60,17 +69,13 @@ namespace IdleHeroFortress.Combat
                 return;
 
             CurrentHealth = preserveCurrentHealthRatio
-                ? Mathf.Clamp(
-                    Mathf.RoundToInt(combatStats.MaxHealth * healthRatio),
-                    1,
-                    combatStats.MaxHealth
-                )
+                ? Mathf.Clamp(Mathf.RoundToInt(combatStats.MaxHealth * healthRatio), 1, combatStats.MaxHealth)
                 : combatStats.MaxHealth;
         }
 
         public void TakeDamage(DamageInfo damageInfo)
         {
-            if (!IsAlive)
+            if (!IsAlive || deathStarted)
                 return;
 
             int appliedDamage = Mathf.Max(0, damageInfo.Amount);
@@ -81,14 +86,29 @@ namespace IdleHeroFortress.Combat
             {
                 CurrentHealth = 0;
                 Die();
+                return;
             }
+
+            visualFeedback?.PlayHit();
         }
 
         private void Die()
         {
+            if (deathStarted)
+                return;
+
+            deathStarted = true;
+
             if (isEnemy)
-            {
                 EventBus.Publish(new EnemyDiedEvent(gameObject, combatStats.GoldReward));
+
+            CombatRegistry.Instance?.Unregister(this);
+
+            if (visualFeedback != null && visualFeedback.isActiveAndEnabled)
+            {
+                visualFeedback.PlayDeath();
+                Destroy(gameObject, visualFeedback.DeathDuration + 0.03f);
+                return;
             }
 
             SetVisualsActive(false);
@@ -129,8 +149,7 @@ namespace IdleHeroFortress.Combat
             return Instantiate(
                 damagePopupPrefab,
                 transform.position + Vector3.up * 1.5f,
-                Quaternion.identity
-            );
+                Quaternion.identity);
         }
 
         public void Heal(int amount)

@@ -1,3 +1,4 @@
+using System.Collections;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
@@ -17,6 +18,13 @@ namespace IdleHeroFortress.UI
         [SerializeField] private TMP_Text enemiesText;
         [SerializeField] private TMP_Text goldText;
 
+        [Header("Wave Text Feedback")]
+        [SerializeField] private bool animateWaveText = true;
+        [Min(0.05f)] [SerializeField] private float wavePulseDuration = 0.28f;
+        [Range(1f, 1.5f)] [SerializeField] private float wavePulseScale = 1.18f;
+        [SerializeField] private Color regularWaveColor = Color.white;
+        [SerializeField] private Color bossWaveColor = new Color(1f, 0.45f, 0.2f, 1f);
+
         [Header("Enemy Counter")]
         [Tooltip("Refreshes the visible alive-enemy count because registry changes are scene-local and frequent.")]
         [Min(0.05f)]
@@ -24,17 +32,37 @@ namespace IdleHeroFortress.UI
         [SerializeField] private bool appendEncounterRemaining;
 
         private float enemyRefreshTimer;
+        private Coroutine wavePulseRoutine;
+        private Vector3 waveBaseScale = Vector3.one;
+        private Color waveBaseColor = Color.white;
+
+        private void Awake()
+        {
+            if (waveText != null)
+            {
+                waveBaseScale = waveText.rectTransform.localScale;
+                waveBaseColor = waveText.color;
+                regularWaveColor = waveBaseColor;
+            }
+        }
 
         private void OnEnable()
         {
             EventBus.Subscribe<GoldChangedEvent>(OnGoldChanged);
             EventBus.Subscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
+            EventBus.Subscribe<WaveStartedEvent>(OnWaveStarted);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<GoldChangedEvent>(OnGoldChanged);
             EventBus.Unsubscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
+            EventBus.Unsubscribe<WaveStartedEvent>(OnWaveStarted);
+
+            if (wavePulseRoutine != null)
+                StopCoroutine(wavePulseRoutine);
+
+            ResetWaveTextVisual();
         }
 
         private void Start()
@@ -66,6 +94,43 @@ namespace IdleHeroFortress.UI
             UpdateGoldFromSave();
         }
 
+        private void OnWaveStarted(WaveStartedEvent eventData)
+        {
+            if (waveText == null)
+                return;
+
+            waveText.text = $"Wave: {eventData.WaveNumber}";
+            bool isBossWave = waveManager != null && waveManager.IsBossWave;
+            waveText.color = isBossWave ? bossWaveColor : regularWaveColor;
+
+            if (!animateWaveText)
+                return;
+
+            if (wavePulseRoutine != null)
+                StopCoroutine(wavePulseRoutine);
+
+            wavePulseRoutine = StartCoroutine(WavePulseRoutine());
+        }
+
+        private IEnumerator WavePulseRoutine()
+        {
+            RectTransform rect = waveText.rectTransform;
+            float elapsed = 0f;
+            Vector3 peakScale = waveBaseScale * wavePulseScale;
+
+            while (elapsed < wavePulseDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float normalized = Mathf.Clamp01(elapsed / wavePulseDuration);
+                float pulse = Mathf.Sin(normalized * Mathf.PI);
+                rect.localScale = Vector3.LerpUnclamped(waveBaseScale, peakScale, pulse);
+                yield return null;
+            }
+
+            rect.localScale = waveBaseScale;
+            wavePulseRoutine = null;
+        }
+
         private void RefreshAll()
         {
             UpdateWaveInfo();
@@ -79,7 +144,10 @@ namespace IdleHeroFortress.UI
                 return;
 
             if (waveText != null)
+            {
                 waveText.text = $"Wave: {waveManager.CurrentWave}";
+                waveText.color = waveManager.IsBossWave ? bossWaveColor : regularWaveColor;
+            }
         }
 
         private void UpdateEnemyCount()
@@ -128,6 +196,15 @@ namespace IdleHeroFortress.UI
         {
             if (goldText != null)
                 goldText.text = $"Gold: {goldAmount}";
+        }
+
+        private void ResetWaveTextVisual()
+        {
+            if (waveText == null)
+                return;
+
+            waveText.rectTransform.localScale = waveBaseScale;
+            waveText.color = waveBaseColor;
         }
     }
 }
