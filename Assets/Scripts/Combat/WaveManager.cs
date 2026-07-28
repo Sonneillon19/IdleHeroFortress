@@ -71,6 +71,60 @@ namespace IdleHeroFortress.Combat
             initializationCoroutine = null;
         }
 
+        /// <summary>
+        /// Development-only helper used by debug harnesses to move the active
+        /// expedition to an exact wave while keeping the historical record intact.
+        /// The caller must cancel the current encounter before invoking this method.
+        /// </summary>
+        public void SetActiveWaveForDebug(int waveNumber)
+        {
+            TerritoryProgressData progress = ActiveProgress;
+            if (progress == null)
+            {
+                Debug.LogWarning("[WaveManager] Cannot set a debug wave without active territory progress.", this);
+                return;
+            }
+
+            int safeWave = Mathf.Max(1, waveNumber);
+            progress.EnsureDefaults();
+
+            // This is intentionally an exact assignment. SetWaveProgress/RegisterWaveReached
+            // use Max semantics and therefore cannot lower the current Prestige-cycle best
+            // during a debug eligibility test.
+            progress.CurrentWave = safeWave;
+            progress.HighestWaveThisPrestigeCycle = safeWave;
+            progress.IsFarming = false;
+            progress.FarmWave = safeWave;
+            progress.BlockedBossWave = 0;
+            progress.BossRetryCount = 0;
+            progress.FarmVictoriesSinceBossFailure = 0;
+
+            CurrentWave = safeWave;
+            BestWaveReached = Mathf.Max(1, progress.HighestWaveReached);
+            EnemiesRequiredThisWave = 0;
+            DefeatedEnemiesInWave = 0;
+
+            TerritoryManager.Instance?.PersistActiveProgress(false);
+            StartWave(safeWave);
+        }
+
+        public void ResetActiveTerritoryAfterPrestige()
+        {
+            TerritoryProgressData progress = ActiveProgress;
+            if (progress == null)
+            {
+                Debug.LogWarning("[WaveManager] Cannot rebuild the expedition after Prestige without active territory progress.", this);
+                return;
+            }
+
+            progress.EnsureDefaults();
+            CurrentWave = 1;
+            BestWaveReached = Mathf.Max(1, progress.HighestWaveReached);
+            EnemiesRequiredThisWave = 0;
+            DefeatedEnemiesInWave = 0;
+            StartWave(1);
+        }
+
         public void ConfigureEncounterEnemyCount(int plannedEnemyCount)
         {
             EnemiesRequiredThisWave = Mathf.Max(0, plannedEnemyCount);
@@ -305,7 +359,7 @@ namespace IdleHeroFortress.Combat
 
                 if (progress != null)
                 {
-                    progress.CurrentWave = CurrentWave;
+                    progress.RegisterWaveReached(CurrentWave);
                     progress.HighestWaveReached = Mathf.Max(progress.HighestWaveReached, BestWaveReached);
                     territoryManager.PersistActiveProgress(writeToDisk);
                 }

@@ -9,6 +9,7 @@ namespace IdleHeroFortress.Save
         public bool IsUnlocked;
         public int CurrentWave = 1;
         public int HighestWaveReached = 1;
+        public int HighestWaveThisPrestigeCycle = 1;
 
         // Expedition loop state.
         public bool IsFarming;
@@ -17,17 +18,30 @@ namespace IdleHeroFortress.Save
         public int BossRetryCount;
         public int FarmVictoriesSinceBossFailure;
 
+        // Permanent progression that belongs only to this territory.
+        public TerritoryPrestigeProgressData Prestige = new();
+
         public void EnsureDefaults()
         {
             CurrentWave = Math.Max(1, CurrentWave);
             HighestWaveReached = Math.Max(1, HighestWaveReached);
+            HighestWaveThisPrestigeCycle = Math.Max(1, HighestWaveThisPrestigeCycle);
             FarmWave = Math.Max(1, FarmWave);
             BlockedBossWave = Math.Max(0, BlockedBossWave);
             BossRetryCount = Math.Max(0, BossRetryCount);
             FarmVictoriesSinceBossFailure = Math.Max(0, FarmVictoriesSinceBossFailure);
+            Prestige ??= new TerritoryPrestigeProgressData();
+            Prestige.EnsureDefaults();
 
             if (CurrentWave > HighestWaveReached)
                 HighestWaveReached = CurrentWave;
+
+            // Backward-compatible migration. Existing saves had no cycle record, so
+            // the historical/current wave becomes the first cycle's best wave.
+            if (HighestWaveThisPrestigeCycle <= 1 && Prestige.PrestigeCount == 0)
+                HighestWaveThisPrestigeCycle = Math.Max(CurrentWave, HighestWaveReached);
+            else
+                HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, CurrentWave);
 
             if (!IsFarming)
             {
@@ -40,13 +54,30 @@ namespace IdleHeroFortress.Save
         public void SetWaveProgress(int currentWave, int highestWaveReached)
         {
             CurrentWave = Math.Max(1, currentWave);
-            HighestWaveReached = Math.Max(
-                Math.Max(1, highestWaveReached),
-                CurrentWave
-            );
+            HighestWaveReached = Math.Max(Math.Max(1, highestWaveReached), CurrentWave);
+            HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, CurrentWave);
 
             if (!IsFarming)
                 FarmWave = Math.Max(1, HighestWaveReached);
+        }
+
+        public void RegisterWaveReached(int waveNumber)
+        {
+            int safeWave = Math.Max(1, waveNumber);
+            CurrentWave = safeWave;
+            HighestWaveReached = Math.Max(HighestWaveReached, safeWave);
+            HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, safeWave);
+        }
+
+        public void ResetExpeditionForPrestige()
+        {
+            CurrentWave = 1;
+            HighestWaveThisPrestigeCycle = 1;
+            IsFarming = false;
+            FarmWave = 1;
+            BlockedBossWave = 0;
+            BossRetryCount = 0;
+            FarmVictoriesSinceBossFailure = 0;
         }
 
         public void EnterBossFarm(int bossWave, int farmWave)
@@ -85,6 +116,7 @@ namespace IdleHeroFortress.Save
                 return;
 
             CurrentWave = BlockedBossWave;
+            HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, CurrentWave);
             FarmVictoriesSinceBossFailure = 0;
         }
 
@@ -98,6 +130,7 @@ namespace IdleHeroFortress.Save
             FarmWave = safeBossWave;
             CurrentWave = safeBossWave + 1;
             HighestWaveReached = Math.Max(HighestWaveReached, safeBossWave);
+            HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, safeBossWave);
         }
     }
 }
