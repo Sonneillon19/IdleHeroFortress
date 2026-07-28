@@ -7,6 +7,7 @@ namespace IdleHeroFortress.Economy.Resources
         Stone = 2,
         Wood = 3,
         Food = 4,
-        Crystal = 5
+        Crystal = 5,
+        ForgeDust = 6
     }
 }

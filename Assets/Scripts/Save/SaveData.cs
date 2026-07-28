@@ -81,6 +81,7 @@ namespace IdleHeroFortress.Save
             EnsureResourceExists(ResourceType.Wood, 0);
             EnsureResourceExists(ResourceType.Food, 0);
             EnsureResourceExists(ResourceType.Crystal, 0);
+            EnsureResourceExists(ResourceType.ForgeDust, 0);
 
             Gold = GetResourceAmount(ResourceType.Gold);
             Gems = GetResourceAmount(ResourceType.Gems);

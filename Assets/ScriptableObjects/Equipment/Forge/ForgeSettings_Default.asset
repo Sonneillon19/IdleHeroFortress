@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4af5f10bf8d3c7b499cdbda0b030a241, type: 3}
+  m_Name: ForgeSettings_Default
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Forge.ForgeSettings
+  baseGoldCost: 100
+  goldCostPerLevel: 60
+  baseDustCost: 5
+  dustCostPerLevel: 3
+  baseStatBonusPerLevel: 0.08
+  salvageLevelBonus: 0.2
+  rarityRules:
+  - rarity: 10
+    upgradeCostMultiplier: 1
+    salvageDustBase: 5
+    salvageGoldBase: 0
+  - rarity: 20
+    upgradeCostMultiplier: 1.2
+    salvageDustBase: 8
+    salvageGoldBase: 0
+  - rarity: 30
+    upgradeCostMultiplier: 1.5
+    salvageDustBase: 14
+    salvageGoldBase: 0
+  - rarity: 40
+    upgradeCostMultiplier: 2
+    salvageDustBase: 25
+    salvageGoldBase: 0
+  - rarity: 50
+    upgradeCostMultiplier: 3
+    salvageDustBase: 45
+    salvageGoldBase: 0
+  - rarity: 60
+    upgradeCostMultiplier: 4.5
+    salvageDustBase: 80
+    salvageGoldBase: 0

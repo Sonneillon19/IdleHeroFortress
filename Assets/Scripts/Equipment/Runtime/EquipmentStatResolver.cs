@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using IdleHeroFortress.Equipment.Services;
+using IdleHeroFortress.Equipment.Forge;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -48,7 +49,7 @@ namespace IdleHeroFortress.Equipment.Runtime
                 foreach (EquipmentStatValue stat in definition.BaseStats)
                 {
                     if (stat != null)
-                        Add(stat.StatType, stat.Value, ref healthFlat, ref damageFlat, ref attackCooldownPercent, ref attackRangeFlat);
+                        Add(stat.StatType, GetScaledBaseStatValue(stat.Value, instanceData.Level), ref healthFlat, ref damageFlat, ref attackCooldownPercent, ref attackRangeFlat);
                 }
 
                 if (instanceData.Affixes != null)
@@ -62,6 +63,16 @@ namespace IdleHeroFortress.Equipment.Runtime
             }
 
             return new EquipmentStatTotals(healthFlat, damageFlat, attackCooldownPercent, attackRangeFlat);
+        }
+
+
+        private static float GetScaledBaseStatValue(float baseValue, int level)
+        {
+            float bonusPerLevel = ForgeSystem.Instance != null && ForgeSystem.Instance.Settings != null
+                ? ForgeSystem.Instance.Settings.BaseStatBonusPerLevel
+                : 0.08f;
+            int levelOffset = Mathf.Max(0, level - 1);
+            return baseValue * (1f + bonusPerLevel * levelOffset);
         }
 
         private static void Add(

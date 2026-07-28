@@ -18,6 +18,6 @@ MonoBehaviour:
   icon: {fileID: 0}
   sortOrder: 2
   targetScreenId: ForgeScreen
-  comingSoon: 1
-  category: 0
+  comingSoon: 0
+  category: 3
   unlockFortressLevel: 1
