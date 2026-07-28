@@ -12,6 +12,9 @@ namespace IdleHeroFortress.Equipment.Forge
         ItemEquipped = 7,
         ItemLocked = 8,
         PersistenceFailed = 9,
-        FeatureNotImplemented = 10
+        FeatureNotImplemented = 10,
+        InvalidRecipe = 11,
+        InvalidAffix = 12,
+        NoAffixes = 13
     }
 }

@@ -4,6 +4,7 @@ using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Forge;
+using IdleHeroFortress.Equipment.Forge.Recipes;
 using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Framework;
@@ -45,23 +46,38 @@ namespace IdleHeroFortress.UI.Forge
         [SerializeField] private TMP_Text salvageRewardText;
         [SerializeField] private Button salvageButton;
 
+        [Header("Craft")]
+        [SerializeField] private Transform recipeContent;
+        [SerializeField] private ForgeRecipeEntryUI recipeEntryPrefab;
+        [SerializeField] private TMP_Text craftPreviewText;
+        [SerializeField] private TMP_Text craftCostText;
+        [SerializeField] private Button craftButton;
+        [SerializeField] private TMP_Text emptyRecipesText;
+
+        [Header("Refinement")]
+        [SerializeField] private Transform affixContent;
+        [SerializeField] private ForgeAffixEntryUI affixEntryPrefab;
+        [SerializeField] private TMP_Text refinementCostText;
+        [SerializeField] private TMP_Text refinementInfoText;
+        [SerializeField] private Button refinementButton;
+
         [Header("Feedback")]
         [SerializeField] private TMP_Text resultMessageText;
 
         private readonly List<ForgeInventoryEntryUI> entries = new();
-        private ForgeOperationType activeTab = ForgeOperationType.Upgrade;
-        private string selectedInstanceId;
+        private readonly List<ForgeRecipeEntryUI> recipeEntries = new();
+        private readonly List<ForgeAffixEntryUI> affixEntries = new();
+        private readonly ForgeViewModel viewModel = new();
 
         protected override void OnInitialize()
         {
             EventBus.Subscribe<InventoryChangedEvent>(HandleInventoryChanged);
             EventBus.Subscribe<ResourceChangedEvent>(HandleResourceChanged);
             EventBus.Subscribe<ForgeOperationCompletedEvent>(HandleForgeOperationCompleted);
-
-            if (upgradeButton != null)
-                upgradeButton.onClick.AddListener(HandleUpgradeClicked);
-            if (salvageButton != null)
-                salvageButton.onClick.AddListener(HandleSalvageClicked);
+            if (upgradeButton != null) upgradeButton.onClick.AddListener(HandleUpgradeClicked);
+            if (salvageButton != null) salvageButton.onClick.AddListener(HandleSalvageClicked);
+            if (craftButton != null) craftButton.onClick.AddListener(HandleCraftClicked);
+            if (refinementButton != null) refinementButton.onClick.AddListener(HandleRefinementClicked);
         }
 
         protected override void OnOpen()
@@ -72,42 +88,20 @@ namespace IdleHeroFortress.UI.Forge
 
         protected override void OnRefresh()
         {
-            if (titleText != null)
-                titleText.text = "Forge";
-
+            if (titleText != null) titleText.text = "Forge";
             RefreshResources();
             ValidateSelection();
             RebuildInventory();
+            RebuildRecipes();
             RefreshSelectionPanel();
+            RefreshCraftPanel();
+            RefreshRefinementPanel();
         }
 
-        public void ShowUpgradeTab()
-        {
-            activeTab = ForgeOperationType.Upgrade;
-            SetTabRoots(true, false, false, false);
-            Refresh();
-        }
-
-        public void ShowSalvageTab()
-        {
-            activeTab = ForgeOperationType.Salvage;
-            SetTabRoots(false, true, false, false);
-            Refresh();
-        }
-
-        public void ShowCraftTab()
-        {
-            activeTab = ForgeOperationType.Craft;
-            SetTabRoots(false, false, true, false);
-            SetResult("Craft will be enabled in Feature Pack 12B.");
-        }
-
-        public void ShowRefinementTab()
-        {
-            activeTab = ForgeOperationType.Refinement;
-            SetTabRoots(false, false, false, true);
-            SetResult("Refinement will be enabled in Feature Pack 12B.");
-        }
+        public void ShowUpgradeTab() { viewModel.SelectOperation(ForgeOperationType.Upgrade); SetTabRoots(true, false, false, false); Refresh(); }
+        public void ShowSalvageTab() { viewModel.SelectOperation(ForgeOperationType.Salvage); SetTabRoots(false, true, false, false); Refresh(); }
+        public void ShowCraftTab() { viewModel.SelectOperation(ForgeOperationType.Craft); SetTabRoots(false, false, true, false); Refresh(); }
+        public void ShowRefinementTab() { viewModel.SelectOperation(ForgeOperationType.Refinement); SetTabRoots(false, false, false, true); Refresh(); }
 
         private void SetTabRoots(bool upgrade, bool salvage, bool craft, bool refinement)
         {
@@ -119,175 +113,163 @@ namespace IdleHeroFortress.UI.Forge
 
         private void RebuildInventory()
         {
-            foreach (ForgeInventoryEntryUI entry in entries)
-            {
-                if (entry != null)
-                    Destroy(entry.gameObject);
-            }
-            entries.Clear();
-
+            ClearEntries(entries);
             InventoryService inventory = InventoryService.Instance;
             EquipmentService equipment = EquipmentService.Instance;
-            if (inventory == null || equipment == null || equipment.Database == null)
-                return;
-
+            if (inventory == null || equipment?.Database == null) return;
             IReadOnlyList<EquipmentInstanceData> items = inventory.GetAllItems();
-            if (emptyInventoryText != null)
-                emptyInventoryText.gameObject.SetActive(items.Count == 0);
-
-            if (inventoryContent == null || inventoryEntryPrefab == null)
-                return;
-
+            if (emptyInventoryText != null) emptyInventoryText.gameObject.SetActive(items.Count == 0);
+            if (inventoryContent == null || inventoryEntryPrefab == null) return;
             foreach (EquipmentInstanceData item in items)
             {
-                if (item == null)
-                    continue;
-
+                if (item == null) continue;
                 EquipmentDefinition definition = equipment.Database.GetById(item.DefinitionId);
                 ForgeInventoryEntryUI entry = Instantiate(inventoryEntryPrefab, inventoryContent);
                 entry.gameObject.SetActive(true);
-                entry.Bind(item, definition, inventory.IsEquipped(item.InstanceId),
-                    item.InstanceId == selectedInstanceId, HandleItemSelected);
+                entry.Bind(item, definition, inventory.IsEquipped(item.InstanceId), item.InstanceId == viewModel.SelectedInstanceId, HandleItemSelected);
                 entries.Add(entry);
             }
         }
 
-        private void HandleItemSelected(string instanceId)
+        private void RebuildRecipes()
         {
-            selectedInstanceId = instanceId;
-            Refresh();
+            ClearEntries(recipeEntries);
+            ForgeRecipeDatabase database = ForgeSystem.Instance?.RecipeDatabase;
+            int validCount = 0;
+            if (database != null && recipeContent != null && recipeEntryPrefab != null)
+            {
+                foreach (ForgeRecipeDefinition recipe in database.Recipes)
+                {
+                    if (recipe == null || !recipe.IsValid) continue;
+                    validCount++;
+                    ForgeRecipeEntryUI entry = Instantiate(recipeEntryPrefab, recipeContent);
+                    entry.gameObject.SetActive(true);
+                    entry.Bind(recipe, recipe.RecipeId == viewModel.SelectedRecipeId, HandleRecipeSelected);
+                    recipeEntries.Add(entry);
+                }
+            }
+            if (emptyRecipesText != null) emptyRecipesText.gameObject.SetActive(validCount == 0);
         }
+
+        private void RebuildAffixes(EquipmentInstanceData item)
+        {
+            ClearEntries(affixEntries);
+            if (affixContent == null || affixEntryPrefab == null || item?.Affixes == null) return;
+            for (int index = 0; index < item.Affixes.Count; index++)
+            {
+                ForgeAffixEntryUI entry = Instantiate(affixEntryPrefab, affixContent);
+                entry.gameObject.SetActive(true);
+                entry.Bind(item.Affixes[index], index, index == viewModel.SelectedAffixIndex, HandleAffixSelected);
+                affixEntries.Add(entry);
+            }
+        }
+
+        private static void ClearEntries<T>(List<T> list) where T : Component
+        {
+            foreach (T entry in list) if (entry != null) Destroy(entry.gameObject);
+            list.Clear();
+        }
+
+        private void HandleItemSelected(string instanceId) { viewModel.SelectItem(instanceId); Refresh(); }
+        private void HandleRecipeSelected(string recipeId) { viewModel.SelectRecipe(recipeId); Refresh(); }
+        private void HandleAffixSelected(int index) { viewModel.SelectAffix(index); RefreshRefinementPanel(); RebuildAffixes(viewModel.GetSelectedItem()); }
 
         private void RefreshSelectionPanel()
         {
-            EquipmentInstanceData item = InventoryService.Instance?.GetItem(selectedInstanceId);
-            EquipmentDefinition definition = item != null
-                ? EquipmentService.Instance?.Database?.GetById(item.DefinitionId)
-                : null;
-
+            EquipmentInstanceData item = viewModel.GetSelectedItem();
+            EquipmentDefinition definition = item != null ? EquipmentService.Instance?.Database?.GetById(item.DefinitionId) : null;
             bool hasSelection = item != null && definition != null;
-            if (selectedIcon != null)
-            {
-                selectedIcon.sprite = hasSelection ? definition.Icon : null;
-                selectedIcon.enabled = selectedIcon.sprite != null;
-            }
-            if (selectedNameText != null)
-                selectedNameText.text = hasSelection ? definition.DisplayName : "Select an item";
-            if (selectedDetailsText != null)
-                selectedDetailsText.text = hasSelection
-                    ? $"{item.Rarity} · {definition.Slot} · Level {item.Level}/{definition.MaxLevel}"
-                    : string.Empty;
-            if (selectedStatsText != null)
-                selectedStatsText.text = hasSelection ? BuildStatsText(definition, item.Level) : string.Empty;
-
+            if (selectedIcon != null) { selectedIcon.sprite = hasSelection ? definition.Icon : null; selectedIcon.enabled = selectedIcon.sprite != null; }
+            if (selectedNameText != null) selectedNameText.text = hasSelection ? definition.DisplayName : "Select an item";
+            if (selectedDetailsText != null) selectedDetailsText.text = hasSelection ? $"{item.Rarity} · {definition.Slot} · Level {item.Level}/{definition.MaxLevel}" : string.Empty;
+            if (selectedStatsText != null) selectedStatsText.text = hasSelection ? BuildStatsText(definition, item) : string.Empty;
             RefreshUpgradePanel(item, definition);
             RefreshSalvagePanel(item);
+            RebuildAffixes(item);
         }
 
         private void RefreshUpgradePanel(EquipmentInstanceData item, EquipmentDefinition definition)
         {
+            int goldCost = 0, dustCost = 0;
             bool canQuery = item != null && definition != null && ForgeSystem.Instance != null;
-
-            int goldCost = 0;
-            int dustCost = 0;
-            bool hasCost = canQuery &&
-                           ForgeSystem.Instance.TryGetUpgradeCost(
-                               item.InstanceId,
-                               out goldCost,
-                               out dustCost);
-
+            bool hasCost = canQuery && ForgeSystem.Instance.TryGetUpgradeCost(item.InstanceId, out goldCost, out dustCost);
             if (upgradeCostText != null)
-            {
-                upgradeCostText.text = !canQuery ? "Select an item"
-                    : item.Level >= definition.MaxLevel ? "MAX LEVEL"
-                    : hasCost ? $"Cost: {goldCost:N0} Gold + {dustCost:N0} Forge Dust"
-                    : "Cost unavailable";
-            }
-
-            if (upgradeButton != null)
-                upgradeButton.interactable = hasCost;
+                upgradeCostText.text = !canQuery ? "Select an item" : item.Level >= definition.MaxLevel ? "MAX LEVEL" : hasCost ? $"Cost: {goldCost:N0} Gold + {dustCost:N0} Forge Dust" : "Cost unavailable";
+            if (upgradeButton != null) upgradeButton.interactable = hasCost;
         }
 
         private void RefreshSalvagePanel(EquipmentInstanceData item)
         {
-            bool valid = item != null && ForgeSystem.Instance != null && ForgeSystem.Instance.Settings != null;
+            bool valid = item != null && ForgeSystem.Instance?.Settings != null;
             int dust = valid ? ForgeSystem.Instance.Settings.GetSalvageDust(item.Level, item.Rarity) : 0;
             int gold = valid ? ForgeSystem.Instance.Settings.GetSalvageGold(item.Level, item.Rarity) : 0;
             bool blocked = valid && (item.IsLocked || InventoryService.Instance.IsEquipped(item.InstanceId));
-
             if (salvageRewardText != null)
-            {
-                salvageRewardText.text = !valid ? "Select an item"
-                    : blocked ? item.IsLocked ? "Unlock this item before salvaging." : "Unequip this item before salvaging."
-                    : $"Reward: {dust:N0} Forge Dust" + (gold > 0 ? $" + {gold:N0} Gold" : string.Empty);
-            }
-
-            if (salvageButton != null)
-                salvageButton.interactable = valid && !blocked;
+                salvageRewardText.text = !valid ? "Select an item" : blocked ? item.IsLocked ? "Unlock this item before salvaging." : "Unequip this item before salvaging." : $"Reward: {dust:N0} Forge Dust" + (gold > 0 ? $" + {gold:N0} Gold" : string.Empty);
+            if (salvageButton != null) salvageButton.interactable = valid && !blocked;
         }
 
-        private static string BuildStatsText(EquipmentDefinition definition, int level)
+        private void RefreshCraftPanel()
         {
-            if (definition == null)
-                return string.Empty;
+            ForgeRecipeDefinition recipe = viewModel.GetSelectedRecipe();
+            if (craftPreviewText != null)
+                craftPreviewText.text = recipe != null ? $"{recipe.DisplayName}\n{recipe.ResultDefinition.Slot} · {(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)} · Lv. {recipe.ResultLevel}" : "Select a recipe";
+            if (craftCostText != null)
+                craftCostText.text = recipe != null ? $"Cost: {recipe.GoldCost:N0} Gold + {recipe.ForgeDustCost:N0} Forge Dust" : string.Empty;
+            if (craftButton != null) craftButton.interactable = recipe != null && recipe.IsValid;
+        }
 
-            float bonus = ForgeSystem.Instance != null && ForgeSystem.Instance.Settings != null
-                ? ForgeSystem.Instance.Settings.BaseStatBonusPerLevel
-                : 0.08f;
-            float multiplier = 1f + Mathf.Max(0, level - 1) * bonus;
+        private void RefreshRefinementPanel()
+        {
+            EquipmentInstanceData item = viewModel.GetSelectedItem();
+            bool hasAffix = item?.Affixes != null && viewModel.SelectedAffixIndex >= 0 && viewModel.SelectedAffixIndex < item.Affixes.Count;
+            int gold = 0, dust = 0;
+            bool hasCost = item != null && ForgeSystem.Instance != null && ForgeSystem.Instance.TryGetRefinementCost(item.InstanceId, out gold, out dust);
+            if (refinementCostText != null) refinementCostText.text = hasCost ? $"Cost: {gold:N0} Gold + {dust:N0} Forge Dust" : "Select equipment with an affix";
+            if (refinementInfoText != null) refinementInfoText.text = item == null ? "Select an item" : item.Affixes == null || item.Affixes.Count == 0 ? "This item has no affixes." : hasAffix ? "The affix type is preserved. Its value cannot become worse." : "Select an affix to refine.";
+            if (refinementButton != null) refinementButton.interactable = hasAffix && hasCost;
+        }
+
+        private static string BuildStatsText(EquipmentDefinition definition, EquipmentInstanceData item)
+        {
+            float bonus = ForgeSystem.Instance?.Settings != null ? ForgeSystem.Instance.Settings.BaseStatBonusPerLevel : 0.08f;
+            float multiplier = 1f + Mathf.Max(0, item.Level - 1) * bonus;
             List<string> lines = new();
-            foreach (EquipmentStatValue stat in definition.BaseStats)
-            {
-                if (stat != null)
-                    lines.Add($"{stat.StatType}: {stat.Value * multiplier:0.##}");
-            }
+            foreach (EquipmentStatValue stat in definition.BaseStats) if (stat != null) lines.Add($"{stat.StatType}: {stat.Value * multiplier:0.##}");
+            if (item.Affixes != null) foreach (EquipmentAffixData affix in item.Affixes) if (affix != null) lines.Add($"{affix.StatType}: +{affix.Value:0.##}");
             return string.Join("\n", lines);
         }
 
-        private void HandleUpgradeClicked()
-        {
-            ForgeSystem.Instance?.Upgrade(selectedInstanceId);
-        }
-
-        private void HandleSalvageClicked()
-        {
-            ForgeSystem.Instance?.Salvage(selectedInstanceId);
-        }
+        private void HandleUpgradeClicked() => ForgeSystem.Instance?.Upgrade(viewModel.SelectedInstanceId);
+        private void HandleSalvageClicked() => ForgeSystem.Instance?.Salvage(viewModel.SelectedInstanceId);
+        private void HandleCraftClicked() => ForgeSystem.Instance?.Craft(viewModel.SelectedRecipeId);
+        private void HandleRefinementClicked() => ForgeSystem.Instance?.Refine(viewModel.SelectedInstanceId, viewModel.SelectedAffixIndex);
 
         private void RefreshResources()
         {
             int gold = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.Gold) : 0;
             int dust = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.ForgeDust) : 0;
-            if (goldText != null)
-                goldText.text = $"Gold: {gold:N0}";
-            if (forgeDustText != null)
-                forgeDustText.text = $"Forge Dust: {dust:N0}";
+            if (goldText != null) goldText.text = $"Gold: {gold:N0}";
+            if (forgeDustText != null) forgeDustText.text = $"Forge Dust: {dust:N0}";
         }
 
         private void ValidateSelection()
         {
-            if (!string.IsNullOrWhiteSpace(selectedInstanceId) &&
-                (InventoryService.Instance == null || !InventoryService.Instance.Contains(selectedInstanceId)))
-                selectedInstanceId = string.Empty;
+            if (!string.IsNullOrWhiteSpace(viewModel.SelectedInstanceId) && (InventoryService.Instance == null || !InventoryService.Instance.Contains(viewModel.SelectedInstanceId))) viewModel.ClearItem();
+            if (!string.IsNullOrWhiteSpace(viewModel.SelectedRecipeId) && ForgeSystem.Instance?.RecipeDatabase?.GetById(viewModel.SelectedRecipeId) == null) viewModel.SelectRecipe(string.Empty);
         }
 
         private void HandleInventoryChanged(InventoryChangedEvent _) { if (IsOpen) Refresh(); }
         private void HandleResourceChanged(ResourceChangedEvent _) { if (IsOpen) RefreshResources(); }
-
         private void HandleForgeOperationCompleted(ForgeOperationCompletedEvent eventData)
         {
             SetResult(eventData.Result.Message);
-            if (eventData.Result.Success && eventData.Result.Operation == ForgeOperationType.Salvage)
-                selectedInstanceId = string.Empty;
-            if (IsOpen)
-                Refresh();
+            if (eventData.Result.Success && eventData.Result.Operation == ForgeOperationType.Salvage) viewModel.ClearItem();
+            if (eventData.Result.Success && eventData.Result.Operation == ForgeOperationType.Craft) viewModel.SelectItem(eventData.Result.InstanceId);
+            if (IsOpen) Refresh();
         }
 
-        private void SetResult(string message)
-        {
-            if (resultMessageText != null)
-                resultMessageText.text = message ?? string.Empty;
-        }
+        private void SetResult(string message) { if (resultMessageText != null) resultMessageText.text = message ?? string.Empty; }
 
         private void OnDestroy()
         {
@@ -296,6 +278,8 @@ namespace IdleHeroFortress.UI.Forge
             EventBus.Unsubscribe<ForgeOperationCompletedEvent>(HandleForgeOperationCompleted);
             if (upgradeButton != null) upgradeButton.onClick.RemoveListener(HandleUpgradeClicked);
             if (salvageButton != null) salvageButton.onClick.RemoveListener(HandleSalvageClicked);
+            if (craftButton != null) craftButton.onClick.RemoveListener(HandleCraftClicked);
+            if (refinementButton != null) refinementButton.onClick.RemoveListener(HandleRefinementClicked);
         }
     }
 }

@@ -688,6 +688,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Forge.ForgeSystem
   settings: {fileID: 11400000, guid: 602e5d4d41b62a14fa44e567bd5a8a28, type: 2}
+  recipeDatabase: {fileID: 11400000, guid: cacd5d31419f90744aa8f54ce6f59f1f, type: 2}
+  refinementBaseGoldCost: 150
+  refinementBaseDustCost: 10
+  refinementGoldPerUse: 75
+  refinementDustPerUse: 5
 --- !u!1 &439484468
 GameObject:
   m_ObjectHideFlags: 0

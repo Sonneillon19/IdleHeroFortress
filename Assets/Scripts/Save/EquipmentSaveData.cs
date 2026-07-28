@@ -150,6 +150,7 @@ namespace IdleHeroFortress.Save
         public int Level = 1;
         public EquipmentRarity Rarity = EquipmentRarity.Common;
         public bool IsLocked;
+        public int RefinementCount;
         public List<EquipmentAffixData> Affixes = new();
 
         public bool IsValid =>
@@ -161,6 +162,7 @@ namespace IdleHeroFortress.Save
             InstanceId = InstanceId?.Trim();
             DefinitionId = DefinitionId?.Trim();
             Level = Math.Max(1, Level);
+            RefinementCount = Math.Max(0, RefinementCount);
             Affixes ??= new List<EquipmentAffixData>();
 
             for (int index = Affixes.Count - 1; index >= 0; index--)

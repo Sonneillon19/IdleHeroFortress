@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.Equipment.Factory;
 using IdleHeroFortress.Equipment.Score;
 using IdleHeroFortress.Equipment.Rarity;
 using IdleHeroFortress.Managers;
@@ -79,7 +80,18 @@ namespace IdleHeroFortress.Equipment.Services
                 return null;
             }
 
-            EquipmentInstance instance = EquipmentInstance.CreateNew(definition, rarityRuleSet, affixSeed, rarityOverride);
+            EquipmentFactory factory = new(rarityRuleSet);
+            EquipmentInstance instance = factory.Create(definition, rarityOverride, 1, affixSeed);
+            data.Inventory.Add(instance.ToSaveData());
+            PersistAndNotify(instance.InstanceId, reason);
+            return instance;
+        }
+
+        public EquipmentInstance GrantInstance(EquipmentInstance instance, string reason = "Grant")
+        {
+            if (instance == null) return null;
+            EquipmentSaveData data = EquipmentSave;
+            if (data == null || data.GetInstance(instance.InstanceId) != null) return null;
             data.Inventory.Add(instance.ToSaveData());
             PersistAndNotify(instance.InstanceId, reason);
             return instance;
