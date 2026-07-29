@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Loot;
+using IdleHeroFortress.Progression.Meta;
 using UnityEngine;
 
 namespace IdleHeroFortress.Progression.Territories
@@ -54,6 +55,9 @@ namespace IdleHeroFortress.Progression.Territories
 
         [Header("Difficulty Modifiers")]
         public List<TerritoryModifierData> Modifiers = new();
+
+        [Header("Meta Progression")]
+        public TerritoryMetaTreeDefinition LegacyTree;
 
         [Header("Presentation - Reserved")]
         public Sprite Background;

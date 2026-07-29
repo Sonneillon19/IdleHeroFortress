@@ -6,6 +6,7 @@ using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Progression.Meta;
 using IdleHeroFortress.Save;
 using UnityEngine;
 
@@ -49,9 +50,9 @@ namespace IdleHeroFortress.Progression.Prestige
                 return default;
 
             progress.EnsureDefaults();
-            long reward = TerritoryPrestigeRewardCalculator.Calculate(
+            long reward = ApplyRewardMultiplier(territory, TerritoryPrestigeRewardCalculator.Calculate(
                 progress.HighestWaveThisPrestigeCycle,
-                settings);
+                settings));
 
             return new TerritoryPrestigePreview(
                 territory.TerritoryId,
@@ -119,7 +120,7 @@ namespace IdleHeroFortress.Progression.Prestige
 
             progress.EnsureDefaults();
             int cycleBestWave = progress.HighestWaveThisPrestigeCycle;
-            long reward = TerritoryPrestigeRewardCalculator.Calculate(cycleBestWave, settings);
+            long reward = ApplyRewardMultiplier(territory, TerritoryPrestigeRewardCalculator.Calculate(cycleBestWave, settings));
 
             if (cycleBestWave < settings.SafeMinimumCycleWave || reward <= 0L)
                 return Fail(TerritoryPrestigeFailureReason.NotEligible,
@@ -170,6 +171,16 @@ namespace IdleHeroFortress.Progression.Prestige
             {
                 IsProcessing = false;
             }
+        }
+
+
+        private static long ApplyRewardMultiplier(TerritoryDefinition territory, long baseReward)
+        {
+            float multiplier = TerritoryRuntimeModifierResolver.Resolve(
+                territory,
+                MetaModifierType.PrestigeRewardMultiplier,
+                1f);
+            return Math.Max(0L, (long)Math.Floor(baseReward * multiplier));
         }
 
         private void ResetConfiguredResources()

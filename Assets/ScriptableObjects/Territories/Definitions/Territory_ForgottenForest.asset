@@ -57,5 +57,6 @@ MonoBehaviour:
     Multiplier: 1
   - ModifierType: 1
     Multiplier: 1
+  LegacyTree: {fileID: 11400000, guid: 518f1bc00f372fb4e83ce497a5595e20, type: 2}
   Background: {fileID: 0}
   Music: {fileID: 0}

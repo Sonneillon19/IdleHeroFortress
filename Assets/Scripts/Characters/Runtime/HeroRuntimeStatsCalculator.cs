@@ -1,4 +1,5 @@
 using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.Progression.Meta;
 using UnityEngine;
 
 namespace IdleHeroFortress.Characters.Runtime
@@ -45,13 +46,17 @@ namespace IdleHeroFortress.Characters.Runtime
             int baseHealth = definition.BaseHealth + ((safeLevel - 1) * HealthPerLevel);
             int baseDamage = definition.BaseDamage + ((safeLevel - 1) * DamagePerLevel);
 
+            float healthMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroHealthMultiplier);
+            float attackSpeedMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroAttackSpeedMultiplier);
+            float upgradeCostMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
+
             return new HeroRuntimeStats(
                 safeLevel,
-                Mathf.Max(1, baseHealth + equipmentStats.HealthFlat),
+                Mathf.Max(1, Mathf.RoundToInt((baseHealth + equipmentStats.HealthFlat) * healthMultiplier)),
                 Mathf.Max(0, baseDamage + equipmentStats.DamageFlat),
-                equipmentStats.ApplyAttackCooldown(definition.AttackCooldown),
+                equipmentStats.ApplyAttackCooldown(definition.AttackCooldown) / Mathf.Max(0.01f, attackSpeedMultiplier),
                 Mathf.Max(0f, definition.AttackRange + equipmentStats.AttackRangeFlat),
-                CalculateUpgradeCost(safeLevel)
+                Mathf.Max(1, Mathf.RoundToInt(CalculateUpgradeCost(safeLevel) * upgradeCostMultiplier))
             );
         }
 

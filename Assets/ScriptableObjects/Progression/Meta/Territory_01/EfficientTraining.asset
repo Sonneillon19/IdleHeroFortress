@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fec68a03d56a0b41a7733d6f48ccebc, type: 3}
+  m_Name: EfficientTraining
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
+  NodeId: t01_upgrade_cost
+  DisplayName: Efficient Training
+  Description: 
+  Icon: {fileID: 0}
+  Category: 3
+  MaxLevel: 5
+  BaseCost: 3
+  CostGrowth: 2
+  ModifierType: 3
+  MultiplierPerLevel: 0.97
+  Prerequisites:
+  - RequiredNode: {fileID: 11400000, guid: cd11869d31c3d484c96deb99e824d981, type: 2}
+    RequiredLevel: 3
+  GraphPosition: {x: 0, y: -50}

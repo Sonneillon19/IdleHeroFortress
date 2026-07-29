@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fec68a03d56a0b41a7733d6f48ccebc, type: 3}
+  m_Name: TerritoryWeakening
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
+  NodeId: t01_enemy_health
+  DisplayName: Territory Weakening
+  Description: 
+  Icon: {fileID: 0}
+  Category: 5
+  MaxLevel: 5
+  BaseCost: 5
+  CostGrowth: 2.1
+  ModifierType: 4
+  MultiplierPerLevel: 0.97
+  Prerequisites:
+  - RequiredNode: {fileID: 11400000, guid: 3443d8d956916c741a485d83e2ab460e, type: 2}
+    RequiredLevel: 2
+  GraphPosition: {x: 300, y: 150}

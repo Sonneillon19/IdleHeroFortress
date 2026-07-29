@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5106da54211cbd54aabd9ce151a32768, type: 3}
+  m_Name: TerritoryMetaTree_T01
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaTreeDefinition
+  TreeId: territory_01_legacy
+  DisplayName: Verdant Legacy
+  Description: 
+  Icon: {fileID: 0}
+  CurrencyDisplayName: Verdant Essence
+  CurrencyIcon: {fileID: 0}
+  Nodes:
+  - {fileID: 11400000, guid: dec580ca5e964f5499b7a7b4fff07b80, type: 2}
+  - {fileID: 11400000, guid: cd11869d31c3d484c96deb99e824d981, type: 2}
+  - {fileID: 11400000, guid: f753ccf4f4c634c4998b158b6f51d95d, type: 2}
+  - {fileID: 11400000, guid: e1e2843bfc3083b47bcac80392b37d44, type: 2}
+  - {fileID: 11400000, guid: 88803f48a535a5d40be826f07ddc7e86, type: 2}
+  - {fileID: 11400000, guid: 3ad218a6f960b284e9ec0055edba7165, type: 2}

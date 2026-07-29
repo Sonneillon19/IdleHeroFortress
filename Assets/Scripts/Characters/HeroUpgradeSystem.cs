@@ -3,6 +3,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression.Meta;
 using IdleHeroFortress.Save;
 using UnityEngine;
 
@@ -70,7 +71,9 @@ namespace IdleHeroFortress.Characters
                 return false;
 
             int previousLevel = Mathf.Max(1, progress.Level);
-            int upgradeCost = HeroRuntimeStatsCalculator.CalculateUpgradeCost(previousLevel);
+            float upgradeCostMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
+            int upgradeCost = Mathf.Max(1, Mathf.RoundToInt(
+                HeroRuntimeStatsCalculator.CalculateUpgradeCost(previousLevel) * upgradeCostMultiplier));
 
             if (GoldSystem.Instance == null)
             {

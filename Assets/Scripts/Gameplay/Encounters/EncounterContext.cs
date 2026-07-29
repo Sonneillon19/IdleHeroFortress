@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Progression.Meta;
 using UnityEngine;
 
 namespace IdleHeroFortress.Gameplay.Encounters
@@ -62,27 +63,32 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (territory == null)
                 return;
 
-            heroDamageMultiplier = territory.GetModifier(
-                TerritoryModifierType.HeroDamageMultiplier,
-                1f);
-            enemyHealthMultiplier = territory.GetModifier(
-                TerritoryModifierType.EnemyHealthMultiplier,
-                1f);
+            heroDamageMultiplier = TerritoryRuntimeModifierResolver.Resolve(
+                territory,
+                MetaModifierType.HeroDamageMultiplier,
+                territory.GetModifier(TerritoryModifierType.HeroDamageMultiplier, 1f));
+            enemyHealthMultiplier = TerritoryRuntimeModifierResolver.Resolve(
+                territory,
+                MetaModifierType.EnemyHealthMultiplier,
+                territory.GetModifier(TerritoryModifierType.EnemyHealthMultiplier, 1f));
             enemyDefenseMultiplier = territory.GetModifier(
                 TerritoryModifierType.EnemyDefenseMultiplier,
                 1f);
-            bossHealthMultiplier = territory.GetModifier(
-                TerritoryModifierType.BossHealthMultiplier,
-                1f);
+            bossHealthMultiplier = TerritoryRuntimeModifierResolver.Resolve(
+                territory,
+                MetaModifierType.BossHealthMultiplier,
+                territory.GetModifier(TerritoryModifierType.BossHealthMultiplier, 1f));
             bossTimerMultiplier = territory.GetModifier(
                 TerritoryModifierType.BossTimerMultiplier,
                 1f);
-            goldRewardMultiplier = territory.GetModifier(
-                TerritoryModifierType.GoldRewardMultiplier,
-                1f);
-            resourceDropMultiplier = territory.GetModifier(
-                TerritoryModifierType.ResourceDropMultiplier,
-                1f);
+            goldRewardMultiplier = TerritoryRuntimeModifierResolver.Resolve(
+                territory,
+                MetaModifierType.GoldRewardMultiplier,
+                territory.GetModifier(TerritoryModifierType.GoldRewardMultiplier, 1f));
+            resourceDropMultiplier = TerritoryRuntimeModifierResolver.Resolve(
+                territory,
+                MetaModifierType.ResourceDropMultiplier,
+                territory.GetModifier(TerritoryModifierType.ResourceDropMultiplier, 1f));
         }
 
         public EncounterContext CreateRetry()

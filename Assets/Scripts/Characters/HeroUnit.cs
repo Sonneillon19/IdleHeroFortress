@@ -38,12 +38,14 @@ namespace IdleHeroFortress.Characters
         {
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
             EventBus.Subscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
+            EventBus.Subscribe<HeroStateChangedEvent>(HandleHeroStateChanged);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
             EventBus.Unsubscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
+            EventBus.Unsubscribe<HeroStateChangedEvent>(HandleHeroStateChanged);
         }
 
         public void Initialize(HeroDefinition definition)
@@ -125,6 +127,19 @@ namespace IdleHeroFortress.Characters
                 $"({eventData.Reason})",
                 this
             );
+        }
+
+
+        private void HandleHeroStateChanged(HeroStateChangedEvent eventData)
+        {
+            if (heroDefinition == null)
+                return;
+
+            if (!eventData.AffectsAllHeroes &&
+                !string.Equals(eventData.HeroId, HeroId, System.StringComparison.Ordinal))
+                return;
+
+            RefreshRuntimeState(true);
         }
 
         private void LoadProgress()
