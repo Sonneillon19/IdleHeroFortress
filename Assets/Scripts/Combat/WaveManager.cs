@@ -72,6 +72,41 @@ namespace IdleHeroFortress.Combat
         }
 
         /// <summary>
+        /// Rebuilds the scene-local wave runtime from the active territory progress.
+        /// The current encounter must be cancelled before calling this method.
+        /// </summary>
+        public bool RestartFromActiveTerritory()
+        {
+            TerritoryManager territoryManager = TerritoryManager.Instance;
+            TerritoryProgressData progress = territoryManager != null
+                ? territoryManager.ActiveProgress
+                : null;
+
+            if (territoryManager == null || !territoryManager.IsReady || progress == null)
+            {
+                Debug.LogWarning(
+                    "[WaveManager] Cannot restart because the active territory runtime is unavailable.",
+                    this);
+                return false;
+            }
+
+            if (initializationCoroutine != null)
+            {
+                StopCoroutine(initializationCoroutine);
+                initializationCoroutine = null;
+            }
+
+            progress.EnsureDefaults();
+            ReconcileExpeditionState(progress, territoryManager.ActiveTerritory);
+            CurrentWave = Mathf.Max(1, progress.CurrentWave);
+            BestWaveReached = Mathf.Max(1, progress.HighestWaveReached);
+            EnemiesRequiredThisWave = 0;
+            DefeatedEnemiesInWave = 0;
+            StartWave(CurrentWave);
+            return true;
+        }
+
+        /// <summary>
         /// Development-only helper used by debug harnesses to move the active
         /// expedition to an exact wave while keeping the historical record intact.
         /// The caller must cancel the current encounter before invoking this method.

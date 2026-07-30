@@ -59,6 +59,22 @@ namespace IdleHeroFortress.Progression.Territories
             initializationCoroutine = null;
         }
 
+        /// <summary>
+        /// Rebinds the runtime territory context to SaveManager.CurrentSave.
+        /// Use this after loading, deleting or replacing the active save.
+        /// </summary>
+        public bool ReloadFromCurrentSave()
+        {
+            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
+                return false;
+
+            IsReady = false;
+            ActiveTerritory = null;
+            ActiveProgress = null;
+            InitializeFromSave();
+            return IsReady;
+        }
+
         public TerritoryDefinition GetTerritory(string territoryId)
         {
             return territoryDatabase != null ? territoryDatabase.GetById(territoryId) : null;

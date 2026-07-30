@@ -22,7 +22,7 @@ MonoBehaviour:
   StartsUnlocked: 1
   UnlockCombination: 0
   UnlockConditions: []
-  BossInterval: 2
+  BossInterval: 10
   BaseEnemiesPerWave: 3
   MaxEnemiesPerWave: 50
   EnemiesIncreaseEveryWaves: 2

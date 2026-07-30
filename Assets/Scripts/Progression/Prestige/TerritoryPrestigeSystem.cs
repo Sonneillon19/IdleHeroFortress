@@ -98,6 +98,60 @@ namespace IdleHeroFortress.Progression.Prestige
             return true;
         }
 
+        /// <summary>Development-only helper used by the central Developer Console.</summary>
+        public bool AddActiveCurrencyForDebug(long amount)
+        {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            return false;
+#else
+            if (amount <= 0L)
+                return false;
+
+            TerritoryProgressData progress = TerritoryManager.Instance?.ActiveProgress;
+            TerritoryDefinition territory = TerritoryManager.Instance?.ActiveTerritory;
+            if (progress?.Prestige == null || territory == null)
+                return false;
+
+            long previous = progress.Prestige.UnspentCurrency;
+            progress.Prestige.UnspentCurrency += amount;
+            progress.Prestige.LifetimeCurrencyEarned = Math.Max(
+                progress.Prestige.LifetimeCurrencyEarned,
+                progress.Prestige.UnspentCurrency);
+            SaveManager.Instance?.TrySave(logSuccess: false);
+            EventBus.Publish(new TerritoryPrestigeCurrencyChangedEvent(
+                territory.TerritoryId,
+                previous,
+                progress.Prestige.UnspentCurrency));
+            return true;
+#endif
+        }
+
+        /// <summary>Development-only helper used by the central Developer Console.</summary>
+        public bool SetActiveCurrencyForDebug(long amount)
+        {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            return false;
+#else
+            TerritoryProgressData progress = TerritoryManager.Instance?.ActiveProgress;
+            TerritoryDefinition territory = TerritoryManager.Instance?.ActiveTerritory;
+            if (progress?.Prestige == null || territory == null)
+                return false;
+
+            long safeAmount = Math.Max(0L, amount);
+            long previous = progress.Prestige.UnspentCurrency;
+            progress.Prestige.UnspentCurrency = safeAmount;
+            progress.Prestige.LifetimeCurrencyEarned = Math.Max(
+                progress.Prestige.LifetimeCurrencyEarned,
+                safeAmount);
+            SaveManager.Instance?.TrySave(logSuccess: false);
+            EventBus.Publish(new TerritoryPrestigeCurrencyChangedEvent(
+                territory.TerritoryId,
+                previous,
+                safeAmount));
+            return true;
+#endif
+        }
+
         public TerritoryPrestigeResult PrestigeActiveTerritory()
         {
             if (IsProcessing)
