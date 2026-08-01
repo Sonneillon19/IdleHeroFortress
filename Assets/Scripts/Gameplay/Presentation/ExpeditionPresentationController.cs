@@ -25,6 +25,11 @@ namespace IdleHeroFortress.Gameplay.Presentation
         [SerializeField] private bool useUnscaledTime;
         [SerializeField] private bool logTransitions;
 
+        [Header("Runtime Debug (Read Only)")]
+        [SerializeField] private float totalTravelOffset;
+        [SerializeField] private float transitionStartOffset;
+        [SerializeField] private float transitionTargetOffset;
+
         private Coroutine transitionCoroutine;
         private Coroutine synchronizationCoroutine;
         private EncounterRuntime lastPreparedEncounter;
@@ -33,6 +38,7 @@ namespace IdleHeroFortress.Gameplay.Presentation
         private bool hasPresentedEncounter;
 
         public bool IsTransitioning => transitionCoroutine != null;
+        public float TotalTravelOffset => totalTravelOffset;
         public static bool IsAvailable => Instance != null && Instance.isActiveAndEnabled;
 
         public bool IsReadyFor(EncounterRuntime encounter)
@@ -54,9 +60,6 @@ namespace IdleHeroFortress.Gameplay.Presentation
                 return;
             }
 
-            // The encounter was already accepted but no ready signal has been
-            // produced yet. If no transition is running, complete the handshake
-            // immediately instead of leaving the spawner waiting forever.
             if (transitionCoroutine == null)
                 CompletePresentation(encounter, ResolveDirection());
         }
@@ -71,6 +74,8 @@ namespace IdleHeroFortress.Gameplay.Presentation
 
             Instance = this;
             NormalizeTravelDirection();
+            InitializeLayers();
+            ApplyTravelOffset(totalTravelOffset);
         }
 
         private void OnEnable()
@@ -78,6 +83,8 @@ namespace IdleHeroFortress.Gameplay.Presentation
             EventBus.Subscribe<EncounterPreparedEvent>(OnEncounterPrepared);
             EventBus.Subscribe<EncounterResolvedEvent>(OnEncounterResolved);
 
+            InitializeLayers();
+            ApplyTravelOffset(totalTravelOffset);
             synchronizationCoroutine = StartCoroutine(SynchronizeWithCurrentEncounter());
         }
 
@@ -112,13 +119,8 @@ namespace IdleHeroFortress.Gameplay.Presentation
             NormalizeTravelDirection();
         }
 
-
         private IEnumerator SynchronizeWithCurrentEncounter()
         {
-            // Additive scene loading can prepare the first encounter before this
-            // presentation component finishes subscribing to EventBus. Waiting one
-            // frame lets every scene object finish Awake/OnEnable, then we reconcile
-            // against the authoritative runtime state.
             yield return null;
 
             EncounterRuntime currentEncounter = EncounterDirector.Instance?.CurrentEncounter;
@@ -174,16 +176,8 @@ namespace IdleHeroFortress.Gameplay.Presentation
                 ? -distancePerEncounter
                 : distancePerEncounter;
 
-            Vector3 offset = localTravelDirection * signedDistance;
-            ExpeditionParallaxLayer[] validLayers = GetValidLayers();
-            Vector3[] startPositions = new Vector3[validLayers.Length];
-            Vector3[] targetPositions = new Vector3[validLayers.Length];
-
-            for (int i = 0; i < validLayers.Length; i++)
-            {
-                startPositions[i] = validLayers[i].LocalPosition;
-                targetPositions[i] = startPositions[i] + offset * validLayers[i].MovementMultiplier;
-            }
+            transitionStartOffset = totalTravelOffset;
+            transitionTargetOffset = transitionStartOffset + signedDistance;
 
             EventBus.Publish(new EncounterTransitionStartedEvent(
                 encounter,
@@ -194,7 +188,8 @@ namespace IdleHeroFortress.Gameplay.Presentation
             {
                 Debug.Log(
                     $"[ExpeditionPresentation] {direction} transition for " +
-                    $"'{encounter.RuntimeId}' ({transitionDuration:0.00}s).",
+                    $"'{encounter.RuntimeId}' ({transitionDuration:0.00}s, " +
+                    $"travel {transitionStartOffset:0.00} -> {transitionTargetOffset:0.00}).",
                     this);
             }
 
@@ -211,20 +206,17 @@ namespace IdleHeroFortress.Gameplay.Presentation
                 float normalized = Mathf.Clamp01(elapsed / transitionDuration);
                 float curved = movementCurve != null ? movementCurve.Evaluate(normalized) : normalized;
 
-                for (int i = 0; i < validLayers.Length; i++)
-                {
-                    if (validLayers[i] != null)
-                        validLayers[i].SetLocalPosition(Vector3.LerpUnclamped(startPositions[i], targetPositions[i], curved));
-                }
+                totalTravelOffset = Mathf.LerpUnclamped(
+                    transitionStartOffset,
+                    transitionTargetOffset,
+                    curved);
 
+                ApplyTravelOffset(totalTravelOffset);
                 yield return null;
             }
 
-            for (int i = 0; i < validLayers.Length; i++)
-            {
-                if (validLayers[i] != null)
-                    validLayers[i].SetLocalPosition(targetPositions[i]);
-            }
+            totalTravelOffset = transitionTargetOffset;
+            ApplyTravelOffset(totalTravelOffset);
 
             transitionCoroutine = null;
             CompletePresentation(encounter, direction);
@@ -255,27 +247,28 @@ namespace IdleHeroFortress.Gameplay.Presentation
             };
         }
 
-        private ExpeditionParallaxLayer[] GetValidLayers()
+        private void InitializeLayers()
         {
-            if (parallaxLayers == null || parallaxLayers.Length == 0)
-                return System.Array.Empty<ExpeditionParallaxLayer>();
+            if (parallaxLayers == null)
+                return;
 
-            int validCount = 0;
             for (int i = 0; i < parallaxLayers.Length; i++)
             {
                 if (parallaxLayers[i] != null)
-                    validCount++;
+                    parallaxLayers[i].Initialize(localTravelDirection);
             }
+        }
 
-            ExpeditionParallaxLayer[] result = new ExpeditionParallaxLayer[validCount];
-            int index = 0;
+        private void ApplyTravelOffset(float travelOffset)
+        {
+            if (parallaxLayers == null)
+                return;
+
             for (int i = 0; i < parallaxLayers.Length; i++)
             {
                 if (parallaxLayers[i] != null)
-                    result[index++] = parallaxLayers[i];
+                    parallaxLayers[i].ApplyTravelOffset(travelOffset, localTravelDirection);
             }
-
-            return result;
         }
 
         private void NormalizeTravelDirection()

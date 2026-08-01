@@ -16,6 +16,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [Header("Navigation")]
         [SerializeField] private Button overviewTabButton;
         [SerializeField] private Button resourcesTabButton;
+        [SerializeField] private Button heroesTabButton;
+        [SerializeField] private Button equipmentTabButton;
         [SerializeField] private Button territoriesTabButton;
         [SerializeField] private Button prestigeTabButton;
         [SerializeField] private Button saveTabButton;
@@ -24,6 +26,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [Header("Panels")]
         [SerializeField] private GameObject overviewPanel;
         [SerializeField] private GameObject resourcesPanel;
+        [SerializeField] private GameObject heroesPanel;
+        [SerializeField] private GameObject equipmentPanel;
         [SerializeField] private GameObject territoriesPanel;
         [SerializeField] private GameObject prestigePanel;
         [SerializeField] private GameObject savePanel;
@@ -34,6 +38,14 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [Header("Resources")]
         [SerializeField] private Transform resourceContent;
         [SerializeField] private DeveloperResourceRowUI resourceRowPrefab;
+
+        [Header("Heroes")]
+        [SerializeField] private Transform heroContent;
+        [SerializeField] private DeveloperHeroRowUI heroRowPrefab;
+
+        [Header("Equipment")]
+        [SerializeField] private Transform equipmentContent;
+        [SerializeField] private DeveloperEquipmentRowUI equipmentRowPrefab;
 
         [Header("Territories")]
         [SerializeField] private Transform territoryContent;
@@ -60,6 +72,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [SerializeField] private Button confirmationCancelButton;
 
         private readonly List<DeveloperResourceRowUI> resourceRows = new();
+        private readonly List<DeveloperHeroRowUI> heroRows = new();
+        private readonly List<DeveloperEquipmentRowUI> equipmentRows = new();
         private readonly List<DeveloperTerritoryRowUI> territoryRows = new();
         private Action pendingConfirmedAction;
 
@@ -67,6 +81,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
         {
             overviewTabButton?.onClick.AddListener(() => ShowPanel(overviewPanel));
             resourcesTabButton?.onClick.AddListener(() => ShowPanel(resourcesPanel));
+            heroesTabButton?.onClick.AddListener(() => ShowPanel(heroesPanel));
+            equipmentTabButton?.onClick.AddListener(() => ShowPanel(equipmentPanel));
             territoriesTabButton?.onClick.AddListener(() => ShowPanel(territoriesPanel));
             prestigeTabButton?.onClick.AddListener(() => ShowPanel(prestigePanel));
             saveTabButton?.onClick.AddListener(() => ShowPanel(savePanel));
@@ -112,6 +128,38 @@ namespace IdleHeroFortress.UI.DeveloperTools
                 }
             }
 
+            if (heroContent != null && heroRowPrefab != null && heroRows.Count == 0)
+            {
+                IReadOnlyList<IdleHeroFortress.Characters.HeroDefinition> heroes = DeveloperToolsService.Instance?.GetHeroes();
+                if (heroes != null)
+                {
+                    for (int i = 0; i < heroes.Count; i++)
+                    {
+                        IdleHeroFortress.Characters.HeroDefinition hero = heroes[i];
+                        if (hero == null) continue;
+                        DeveloperHeroRowUI row = Instantiate(heroRowPrefab, heroContent);
+                        row.Bind(hero, HeroOperationRequested);
+                        heroRows.Add(row);
+                    }
+                }
+            }
+
+            if (equipmentContent != null && equipmentRowPrefab != null && equipmentRows.Count == 0)
+            {
+                IReadOnlyList<IdleHeroFortress.Equipment.EquipmentDefinition> definitions = DeveloperToolsService.Instance?.GetEquipmentDefinitions();
+                if (definitions != null)
+                {
+                    for (int i = 0; i < definitions.Count; i++)
+                    {
+                        IdleHeroFortress.Equipment.EquipmentDefinition definition = definitions[i];
+                        if (definition == null) continue;
+                        DeveloperEquipmentRowUI row = Instantiate(equipmentRowPrefab, equipmentContent);
+                        row.Bind(definition, EquipmentGenerationRequested);
+                        equipmentRows.Add(row);
+                    }
+                }
+            }
+
             if (territoryContent != null && territoryRowPrefab != null && territoryRows.Count == 0)
             {
                 IReadOnlyList<TerritoryDefinition> territories = DeveloperToolsService.Instance?.GetTerritories();
@@ -131,6 +179,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
         {
             if (overviewPanel != null) overviewPanel.SetActive(target == overviewPanel);
             if (resourcesPanel != null) resourcesPanel.SetActive(target == resourcesPanel);
+            if (heroesPanel != null) heroesPanel.SetActive(target == heroesPanel);
+            if (equipmentPanel != null) equipmentPanel.SetActive(target == equipmentPanel);
             if (territoriesPanel != null) territoriesPanel.SetActive(target == territoriesPanel);
             if (prestigePanel != null) prestigePanel.SetActive(target == prestigePanel);
             if (savePanel != null) savePanel.SetActive(target == savePanel);
@@ -151,6 +201,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
                 prestigeSummaryText.text = string.IsNullOrWhiteSpace(preview.TerritoryId) ? "No active Prestige context." : $"{preview.TerritoryName}\nCurrency: {preview.CurrentCurrency:N0} {preview.CurrencyName}\nPrestiges: {preview.PrestigeCount:N0}\nCycle Best: {preview.CycleBestWave:N0}";
 
             for (int i = 0; i < resourceRows.Count; i++) resourceRows[i]?.RefreshAmount();
+            for (int i = 0; i < heroRows.Count; i++) heroRows[i]?.RefreshState();
             for (int i = 0; i < territoryRows.Count; i++) territoryRows[i]?.RefreshState();
         }
 
@@ -158,6 +209,29 @@ namespace IdleHeroFortress.UI.DeveloperTools
         {
             DeveloperToolsService service = DeveloperToolsService.Instance;
             Execute(service == null ? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.") : setExact ? service.SetResource(type, value) : service.AddResource(type, value));
+        }
+
+
+        private void HeroOperationRequested(string heroId, int value, HeroDeveloperOperation operation)
+        {
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            if (service == null) { Execute(DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")); return; }
+            DeveloperToolResult result = operation switch
+            {
+                HeroDeveloperOperation.Unlock => service.UnlockHero(heroId),
+                HeroDeveloperOperation.AddLevels => service.AddHeroLevels(heroId, value),
+                HeroDeveloperOperation.SetLevel => service.SetHeroLevel(heroId, value),
+                _ => DeveloperToolResult.Fail("Unknown hero operation.")
+            };
+            Execute(result);
+        }
+
+        private void EquipmentGenerationRequested(string equipmentId, IdleHeroFortress.Equipment.EquipmentRarity rarity, int level, int? seed)
+        {
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            Execute(service == null
+                ? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")
+                : service.GenerateEquipment(equipmentId, rarity, level, seed));
         }
 
         private void TerritoryOperationRequested(string territoryId, bool activate)

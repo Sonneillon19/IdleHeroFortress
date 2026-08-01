@@ -2305,6 +2305,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.DeveloperTools.DeveloperToolsService
   allowInEditor: 1
   allowInDevelopmentBuild: 1
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  equipmentDatabase: {fileID: 11400000, guid: e805debc06c40304f9cb56029d04bd1a, type: 2}
   logSuccessfulOperations: 1
 --- !u!1 &2145811572
 GameObject:
