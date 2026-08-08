@@ -34,6 +34,9 @@ namespace IdleHeroFortress.Loot
             if (eventData.EnemyObject == null)
                 return;
 
+            if (eventData.EnemyObject.GetComponent<DeveloperSpawnedEnemyMarker>() != null)
+                return;
+
             EnemyDefinitionApplier applier =
                 eventData.EnemyObject.GetComponent<EnemyDefinitionApplier>();
             EnemyDefinition definition = applier != null

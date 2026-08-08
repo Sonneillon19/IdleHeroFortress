@@ -5,6 +5,8 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Gameplay.Deployment;
+using IdleHeroFortress.Gameplay.Expedition;
+using IdleHeroFortress.Progression.Territories;
 using UnityEngine;
 
 namespace IdleHeroFortress.Enemies
@@ -30,6 +32,18 @@ namespace IdleHeroFortress.Enemies
         private Coroutine synchronizationCoroutine;
         private EncounterRuntime activeEncounter;
         private int nextEnemyIndex;
+        private bool developerSandboxActive;
+        private Coroutine developerSandboxCoroutine;
+
+        public bool IsDeveloperSandboxActive => developerSandboxActive;
+        public int DeveloperSandboxEnemyCount
+        {
+            get
+            {
+                activeEnemies.RemoveAll(item => item == null);
+                return developerSandboxActive ? activeEnemies.Count : 0;
+            }
+        }
 
         private void OnEnable()
         {
@@ -58,6 +72,12 @@ namespace IdleHeroFortress.Enemies
 
             if (spawnCoroutine != null)
                 StopCoroutine(spawnCoroutine);
+
+            if (developerSandboxCoroutine != null)
+            {
+                StopCoroutine(developerSandboxCoroutine);
+                developerSandboxCoroutine = null;
+            }
         }
 
 
@@ -77,6 +97,12 @@ namespace IdleHeroFortress.Enemies
 
         private void OnEncounterPrepared(EncounterPreparedEvent eventData)
         {
+            developerSandboxActive = false;
+            if (developerSandboxCoroutine != null)
+            {
+                StopCoroutine(developerSandboxCoroutine);
+                developerSandboxCoroutine = null;
+            }
             activeEncounter = eventData.Encounter;
             nextEnemyIndex = 0;
 
@@ -111,6 +137,106 @@ namespace IdleHeroFortress.Enemies
                 return;
 
             BeginSpawning(eventData.Encounter);
+        }
+
+        public bool StartDeveloperSandbox(
+            EnemyDefinition definition,
+            TerritoryDefinition territory,
+            EncounterType encounterType,
+            int waveNumber,
+            int quantity)
+        {
+            if (definition == null || definition.Prefab == null || territory == null)
+                return false;
+
+            if (developerSandboxCoroutine != null)
+            {
+                StopCoroutine(developerSandboxCoroutine);
+                developerSandboxCoroutine = null;
+            }
+
+            EncounterDirector.Instance?.CancelCurrentEncounter("Developer enemy sandbox started.");
+
+            if (spawnCoroutine != null)
+            {
+                StopCoroutine(spawnCoroutine);
+                spawnCoroutine = null;
+            }
+
+            ClearActiveEnemies();
+            activeEncounter = null;
+            nextEnemyIndex = 0;
+            developerSandboxActive = true;
+
+            EncounterContext context = new(
+                territory,
+                Mathf.Max(1, waveNumber),
+                encounterType,
+                Random.Range(int.MinValue, int.MaxValue));
+
+            developerSandboxCoroutine = StartCoroutine(
+                SpawnDeveloperSandboxRoutine(definition, context, Mathf.Clamp(quantity, 1, 50)));
+            return true;
+        }
+
+        public void ClearDeveloperSandbox()
+        {
+            if (developerSandboxCoroutine != null)
+            {
+                StopCoroutine(developerSandboxCoroutine);
+                developerSandboxCoroutine = null;
+            }
+
+            developerSandboxActive = false;
+            ClearActiveEnemies();
+        }
+
+        private IEnumerator SpawnDeveloperSandboxRoutine(
+            EnemyDefinition definition,
+            EncounterContext context,
+            int quantity)
+        {
+            for (int index = 0; index < quantity; index++)
+            {
+                if (!developerSandboxActive)
+                    yield break;
+
+                SpawnDeveloperEnemy(definition, context, index, quantity);
+                yield return new WaitForSeconds(spawnDelay);
+            }
+
+            developerSandboxCoroutine = null;
+        }
+
+        private void SpawnDeveloperEnemy(
+            EnemyDefinition definition,
+            EncounterContext context,
+            int index,
+            int total)
+        {
+            bool isBoss = context.IsBoss || definition.IsBoss;
+            Vector3 spawnPosition;
+
+            if (deploymentLayout != null)
+            {
+                spawnPosition = deploymentLayout.GetWorldPosition(index, total, isBoss);
+            }
+            else if (spawnPoints != null && spawnPoints.Length > 0)
+            {
+                spawnPosition = spawnPoints[index % spawnPoints.Length].position;
+            }
+            else
+            {
+                Debug.LogWarning("[EnemySpawner] No deployment layout or spawn points for developer sandbox.", this);
+                return;
+            }
+
+            GameObject enemy = Instantiate(definition.Prefab, spawnPosition, Quaternion.identity);
+            enemy.AddComponent<DeveloperSpawnedEnemyMarker>();
+            enemy.GetComponent<EnemyDefinitionApplier>()?.Apply(definition);
+            ConfigureExpeditionBehavior(enemy);
+            enemy.GetComponent<EnemyScalingComponent>()?.ApplyEncounterScaling(definition, context);
+            activeEnemies.Add(enemy);
         }
 
         private void BeginSpawning(EncounterRuntime encounter)
