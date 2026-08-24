@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c318dab9579995f4ea8a1e3e00922f5b, type: 3}
+  m_Name: ContentStudio_Test_EnemyDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyDefinition
+  EnemyId: enemy_contentstudio_test
+  DisplayName: ContentStudio Test Enemy
+  Prefab: {fileID: 6275102745179610025, guid: 9db7d19db28b08c45a9ec6a1eb1d96e1, type: 3}
+  MaxHealth: 50
+  AttackDamage: 5
+  AttackRange: 1.5
+  AttackCooldown: 1.5
+  MoveSpeed: 1.5
+  GoldReward: 1
+  LootTable: {fileID: 0}
+  MinWave: 1
+  IsBoss: 0

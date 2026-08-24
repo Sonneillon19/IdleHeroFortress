@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f302534c7383254581dc2105d4069fc, type: 3}
+  m_Name: ContentStudioSettings
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::IdleHeroFortress.EditorTools.ContentStudio.ContentStudioSettings
+  HeroesRoot: Assets/GameContent/Heroes
+  EnemiesRoot: Assets/GameContent/Enemies
+  EquipmentRoot: Assets/GameContent/Equipment
+  TerritoriesRoot: Assets/GameContent/Territories
+  LootRoot: Assets/GameContent/Loot
+  MissionsRoot: Assets/GameContent/Missions
+  HeroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  HeroPrefabTemplate: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
+  EnemyPrefabTemplate: {fileID: 0}
+  AutoPingCreatedAsset: 1
+  AutoSelectCreatedAsset: 1
+  CreateSupportFolders: 1
