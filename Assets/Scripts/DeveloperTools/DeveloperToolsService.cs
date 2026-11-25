@@ -7,12 +7,16 @@ using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Factory;
+using IdleHeroFortress.Equipment.Forge.Recipes;
+using IdleHeroFortress.Equipment.Forge;
 using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Gameplay.Expedition;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Loot.Presentation;
+using IdleHeroFortress.Loot;
 using IdleHeroFortress.Progression.Prestige;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
@@ -285,6 +289,161 @@ namespace IdleHeroFortress.DeveloperTools
             return InventoryService.Instance.Remove(instanceId, "DeveloperTools")
                 ? Success($"Removed equipment '{instanceId}'.")
                 : DeveloperToolResult.Fail("Equipment was not found or could not be removed.");
+        }
+
+
+        public IReadOnlyList<LootTable> GetLootTables()
+        {
+            List<LootTable> result = new();
+            HashSet<LootTable> seen = new();
+            IReadOnlyList<TerritoryDefinition> territories = GetTerritories();
+            for (int i = 0; i < territories.Count; i++)
+            {
+                TerritoryDefinition territory = territories[i];
+                if (territory == null) continue;
+                if (territory.EncounterLootTable != null && seen.Add(territory.EncounterLootTable)) result.Add(territory.EncounterLootTable);
+                if (territory.BossBonusLootTable != null && seen.Add(territory.BossBonusLootTable)) result.Add(territory.BossBonusLootTable);
+            }
+            return result;
+        }
+
+        public IReadOnlyList<ForgeRecipeDefinition> GetForgeRecipes()
+        {
+            return ForgeSystem.Instance?.RecipeDatabase?.Recipes ?? (IReadOnlyList<ForgeRecipeDefinition>)Array.Empty<ForgeRecipeDefinition>();
+        }
+
+        public IReadOnlyList<EquipmentInstanceData> GetForgeInventory()
+        {
+            return InventoryService.Instance?.GetAllItems() ?? (IReadOnlyList<EquipmentInstanceData>)Array.Empty<EquipmentInstanceData>();
+        }
+
+        public IReadOnlyList<MissionDefinition> GetMissions()
+        {
+            return MissionSystem.Instance?.Database?.Missions ?? (IReadOnlyList<MissionDefinition>)Array.Empty<MissionDefinition>();
+        }
+
+        public DeveloperToolResult RunLootTable(LootTable table, int simulations, int? seed, bool grant)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            if (table == null) return DeveloperToolResult.Fail("LootTable is missing.");
+            LootService service = LootService.Instance;
+            if (service == null) return DeveloperToolResult.Fail("LootService is unavailable.");
+            int count = Mathf.Clamp(simulations, 1, 1000);
+            int totalResults = 0;
+            int totalGranted = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int? resolvedSeed = seed.HasValue ? seed.Value + i : null;
+                TerritoryDefinition territory = TerritoryManager.Instance?.ActiveTerritory;
+                int wave = TerritoryManager.Instance?.ActiveProgress?.CurrentWave ?? 1;
+                LootContext context = new("DeveloperTools", territory?.TerritoryId, wave, territory != null && territory.IsBossWave(wave), 1f, resolvedSeed);
+                if (grant)
+                {
+                    LootGrantBatchReport report = service.ResolveAndGrant(table, context);
+                    totalResults += report?.ResultCount ?? 0;
+                    totalGranted += report?.TotalGrantedAmount ?? 0;
+                }
+                else
+                {
+                    IReadOnlyList<LootResult> results = service.Resolve(table, context);
+                    totalResults += results?.Count ?? 0;
+                }
+            }
+            return Success(grant
+                ? $"Loot grant complete: {count:N0} simulation(s), {totalResults:N0} result(s), {totalGranted:N0} total amount granted."
+                : $"Loot resolve complete: {count:N0} simulation(s), {totalResults:N0} result(s). No inventory/resources changed.");
+        }
+
+        public DeveloperToolResult PresentDebugLoot(LootType type)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            LootPresentationService service = LootPresentationService.Instance;
+            if (service == null) return DeveloperToolResult.Fail("LootPresentationService is unavailable.");
+            service.DebugPresentLoot(type, $"Debug {type}", 3);
+            return Success($"Queued debug presentation for {type}.");
+        }
+
+        public DeveloperToolResult PresentDebugEquipment(EquipmentRarity rarity)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            LootPresentationService service = LootPresentationService.Instance;
+            if (service == null) return DeveloperToolResult.Fail("LootPresentationService is unavailable.");
+            service.DebugPresentEquipment(rarity);
+            return Success($"Queued debug presentation for {rarity} equipment.");
+        }
+
+        public DeveloperToolResult SkipAllLootPresentation()
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            LootPresentationService service = LootPresentationService.Instance;
+            if (service == null) return DeveloperToolResult.Fail("LootPresentationService is unavailable.");
+            service.SkipAll();
+            return Success("Skipped current and queued loot presentation.");
+        }
+
+        public DeveloperToolResult ForgeUpgrade(string instanceId)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            ForgeOperationResult result = ForgeSystem.Instance != null
+                ? ForgeSystem.Instance.Upgrade(instanceId)
+                : ForgeOperationResult.Failed(ForgeOperationType.Upgrade, ForgeFailureReason.ServiceUnavailable, instanceId, "ForgeSystem is unavailable.");
+            return result.Success ? Success(result.Message) : DeveloperToolResult.Fail(result.Message);
+        }
+
+        public DeveloperToolResult ForgeSalvage(string instanceId)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            ForgeOperationResult result = ForgeSystem.Instance != null
+                ? ForgeSystem.Instance.Salvage(instanceId)
+                : ForgeOperationResult.Failed(ForgeOperationType.Salvage, ForgeFailureReason.ServiceUnavailable, instanceId, "ForgeSystem is unavailable.");
+            return result.Success ? Success(result.Message) : DeveloperToolResult.Fail(result.Message);
+        }
+
+        public DeveloperToolResult ForgeRefine(string instanceId, int affixIndex)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            ForgeOperationResult result = ForgeSystem.Instance != null
+                ? ForgeSystem.Instance.Refine(instanceId, Mathf.Max(0, affixIndex))
+                : ForgeOperationResult.Failed(ForgeOperationType.Refinement, ForgeFailureReason.ServiceUnavailable, instanceId, "ForgeSystem is unavailable.");
+            return result.Success ? Success(result.Message) : DeveloperToolResult.Fail(result.Message);
+        }
+
+        public DeveloperToolResult ForgeCraft(string recipeId)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            ForgeOperationResult result = ForgeSystem.Instance != null
+                ? ForgeSystem.Instance.Craft(recipeId)
+                : ForgeOperationResult.Failed(ForgeOperationType.Craft, ForgeFailureReason.ServiceUnavailable, string.Empty, "ForgeSystem is unavailable.");
+            return result.Success ? Success(result.Message) : DeveloperToolResult.Fail(result.Message);
+        }
+
+        public DeveloperToolResult CompleteMission(string missionId)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            MissionSystem system = MissionSystem.Instance;
+            MissionDefinition mission = system?.Database?.GetById(missionId);
+            if (mission == null) return DeveloperToolResult.Fail("Mission definition was not found.");
+            return system.DebugSetMissionProgress(missionId, mission.RequiredAmount)
+                ? Success($"Completed mission '{mission.DisplayName}'.")
+                : DeveloperToolResult.Fail("Mission could not be completed.");
+        }
+
+        public DeveloperToolResult ClaimMission(string missionId)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            MissionSystem system = MissionSystem.Instance;
+            return system != null && system.ClaimMission(missionId)
+                ? Success($"Claimed mission '{missionId}'.")
+                : DeveloperToolResult.Fail("Mission is not claimable or could not be claimed.");
+        }
+
+        public DeveloperToolResult ResetMission(string missionId)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            MissionSystem system = MissionSystem.Instance;
+            return system != null && system.DebugResetMission(missionId)
+                ? Success($"Reset mission '{missionId}'.")
+                : DeveloperToolResult.Fail("Mission could not be reset.");
         }
 
         public DeveloperToolResult AddResource(ResourceType resourceType, int amount)

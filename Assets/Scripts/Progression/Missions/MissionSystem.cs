@@ -197,6 +197,46 @@ public sealed class MissionSystem : MonoBehaviour
         MissionsRefreshed?.Invoke();
     }
 
+
+    public bool DebugSetMissionProgress(string missionId, double amount)
+    {
+        InitializeProgressIfNeeded();
+        MissionDefinition mission = missionDatabase != null ? missionDatabase.GetById(missionId) : null;
+        if (mission == null)
+            return false;
+
+        MissionProgressData progress = GetOrCreateProgress(mission);
+        double previousAmount = progress.CurrentAmount;
+        progress.CurrentAmount = Math.Max(0d, Math.Min(amount, mission.RequiredAmount));
+        progress.IsClaimed = false;
+
+        MissionClaimState state = GetClaimState(mission);
+        PublishProgressChanged(mission, progress, state);
+        if (previousAmount < mission.RequiredAmount && progress.CurrentAmount >= mission.RequiredAmount)
+            PublishMissionCompleted(mission.MissionId);
+
+        SaveProgress(force: true);
+        MissionsRefreshed?.Invoke();
+        return true;
+    }
+
+    public bool DebugResetMission(string missionId)
+    {
+        InitializeProgressIfNeeded();
+        MissionDefinition mission = missionDatabase != null ? missionDatabase.GetById(missionId) : null;
+        if (mission == null)
+            return false;
+
+        MissionProgressData progress = GetOrCreateProgress(mission);
+        progress.CurrentAmount = 0d;
+        progress.IsClaimed = false;
+        progress.LastResetKey = mission.ResetType == MissionResetType.None ? "none" : GetResetKey(mission.ResetType);
+        PublishProgressChanged(mission, progress, MissionClaimState.InProgress);
+        SaveProgress(force: true);
+        MissionsRefreshed?.Invoke();
+        return true;
+    }
+
     public void Refresh()
     {
         InitializeProgressIfNeeded();

@@ -5,6 +5,9 @@ using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Progression.Prestige;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Gameplay.Encounters;
+using IdleHeroFortress.Save;
+using IdleHeroFortress.Loot;
+using IdleHeroFortress.Equipment.Forge.Recipes;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.UI.Framework;
 using TMPro;
@@ -22,6 +25,9 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [SerializeField] private Button equipmentTabButton;
         [SerializeField] private Button enemiesTabButton;
         [SerializeField] private Button runtimeTabButton;
+        [SerializeField] private Button lootTabButton;
+        [SerializeField] private Button forgeTabButton;
+        [SerializeField] private Button missionsTabButton;
         [SerializeField] private Button territoriesTabButton;
         [SerializeField] private Button prestigeTabButton;
         [SerializeField] private Button saveTabButton;
@@ -34,6 +40,9 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [SerializeField] private GameObject equipmentPanel;
         [SerializeField] private GameObject enemiesPanel;
         [SerializeField] private GameObject runtimePanel;
+        [SerializeField] private GameObject lootPanel;
+        [SerializeField] private GameObject forgePanel;
+        [SerializeField] private GameObject missionsPanel;
         [SerializeField] private GameObject territoriesPanel;
         [SerializeField] private GameObject prestigePanel;
         [SerializeField] private GameObject savePanel;
@@ -68,6 +77,26 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [SerializeField] private TMP_Text runtimeInspectorText;
         [SerializeField] private Button refreshRuntimeButton;
 
+        [Header("Loot Runtime Tools")]
+        [SerializeField] private Transform lootContent;
+        [SerializeField] private DeveloperLootRowUI lootRowPrefab;
+        [SerializeField] private Button presentMaterialButton;
+        [SerializeField] private Button presentRareEquipmentButton;
+        [SerializeField] private Button skipLootPresentationButton;
+
+        [Header("Forge Runtime Tools")]
+        [SerializeField] private Transform forgeItemContent;
+        [SerializeField] private DeveloperForgeItemRowUI forgeItemRowPrefab;
+        [SerializeField] private Transform forgeRecipeContent;
+        [SerializeField] private DeveloperForgeRecipeRowUI forgeRecipeRowPrefab;
+        [SerializeField] private TMP_InputField forgeGoldInput;
+        [SerializeField] private TMP_InputField forgeDustInput;
+        [SerializeField] private Button addForgeResourcesButton;
+
+        [Header("Mission Runtime Tools")]
+        [SerializeField] private Transform missionContent;
+        [SerializeField] private DeveloperMissionRowUI missionRowPrefab;
+
         [Header("Territories")]
         [SerializeField] private Transform territoryContent;
         [SerializeField] private DeveloperTerritoryRowUI territoryRowPrefab;
@@ -97,6 +126,10 @@ namespace IdleHeroFortress.UI.DeveloperTools
         private readonly List<DeveloperEquipmentRowUI> equipmentRows = new();
         private readonly List<DeveloperEnemyRowUI> enemyRows = new();
         private readonly List<DeveloperTerritoryRowUI> territoryRows = new();
+        private readonly List<DeveloperLootRowUI> lootRows = new();
+        private readonly List<DeveloperForgeItemRowUI> forgeItemRows = new();
+        private readonly List<DeveloperForgeRecipeRowUI> forgeRecipeRows = new();
+        private readonly List<DeveloperMissionRowUI> missionRows = new();
         private Action pendingConfirmedAction;
 
         protected override void OnInitialize()
@@ -107,6 +140,9 @@ namespace IdleHeroFortress.UI.DeveloperTools
             equipmentTabButton?.onClick.AddListener(() => ShowPanel(equipmentPanel));
             enemiesTabButton?.onClick.AddListener(() => ShowPanel(enemiesPanel));
             runtimeTabButton?.onClick.AddListener(() => ShowPanel(runtimePanel));
+            lootTabButton?.onClick.AddListener(() => ShowPanel(lootPanel));
+            forgeTabButton?.onClick.AddListener(() => ShowPanel(forgePanel));
+            missionsTabButton?.onClick.AddListener(() => ShowPanel(missionsPanel));
             territoriesTabButton?.onClick.AddListener(() => ShowPanel(territoriesPanel));
             prestigeTabButton?.onClick.AddListener(() => ShowPanel(prestigePanel));
             saveTabButton?.onClick.AddListener(() => ShowPanel(savePanel));
@@ -116,6 +152,10 @@ namespace IdleHeroFortress.UI.DeveloperTools
             clearEnemySandboxButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ClearEnemySandbox() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             resumeExpeditionButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ResumeExpeditionAfterSandbox() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             refreshRuntimeButton?.onClick.AddListener(RefreshAll);
+            presentMaterialButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.PresentDebugLoot(LootType.Material) ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
+            presentRareEquipmentButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.PresentDebugEquipment(IdleHeroFortress.Equipment.EquipmentRarity.Rare) ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
+            skipLootPresentationButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.SkipAllLootPresentation() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
+            addForgeResourcesButton?.onClick.AddListener(AddForgeResources);
             addPrestigeButton?.onClick.AddListener(() => ChangePrestige(false));
             setPrestigeButton?.onClick.AddListener(() => ChangePrestige(true));
             saveNowButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.SaveNow() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
@@ -205,6 +245,40 @@ namespace IdleHeroFortress.UI.DeveloperTools
                 }
             }
 
+            if (lootContent != null && lootRowPrefab != null && lootRows.Count == 0)
+            {
+                IReadOnlyList<LootTable> tables = DeveloperToolsService.Instance?.GetLootTables();
+                if (tables != null)
+                {
+                    for (int i = 0; i < tables.Count; i++)
+                    {
+                        LootTable table = tables[i];
+                        if (table == null) continue;
+                        DeveloperLootRowUI row = Instantiate(lootRowPrefab, lootContent);
+                        row.Bind(table, LootOperationRequested);
+                        lootRows.Add(row);
+                    }
+                }
+            }
+
+            RebuildForgeRowsIfNeeded();
+
+            if (missionContent != null && missionRowPrefab != null && missionRows.Count == 0)
+            {
+                IReadOnlyList<MissionDefinition> missions = DeveloperToolsService.Instance?.GetMissions();
+                if (missions != null)
+                {
+                    for (int i = 0; i < missions.Count; i++)
+                    {
+                        MissionDefinition mission = missions[i];
+                        if (mission == null) continue;
+                        DeveloperMissionRowUI row = Instantiate(missionRowPrefab, missionContent);
+                        row.Bind(mission, MissionOperationRequested);
+                        missionRows.Add(row);
+                    }
+                }
+            }
+
             if (territoryContent != null && territoryRowPrefab != null && territoryRows.Count == 0)
             {
                 IReadOnlyList<TerritoryDefinition> territories = DeveloperToolsService.Instance?.GetTerritories();
@@ -228,6 +302,9 @@ namespace IdleHeroFortress.UI.DeveloperTools
             if (equipmentPanel != null) equipmentPanel.SetActive(target == equipmentPanel);
             if (enemiesPanel != null) enemiesPanel.SetActive(target == enemiesPanel);
             if (runtimePanel != null) runtimePanel.SetActive(target == runtimePanel);
+            if (lootPanel != null) lootPanel.SetActive(target == lootPanel);
+            if (forgePanel != null) forgePanel.SetActive(target == forgePanel);
+            if (missionsPanel != null) missionsPanel.SetActive(target == missionsPanel);
             if (territoriesPanel != null) territoriesPanel.SetActive(target == territoriesPanel);
             if (prestigePanel != null) prestigePanel.SetActive(target == prestigePanel);
             if (savePanel != null) savePanel.SetActive(target == savePanel);
@@ -261,6 +338,136 @@ namespace IdleHeroFortress.UI.DeveloperTools
             for (int i = 0; i < heroRows.Count; i++) heroRows[i]?.RefreshState();
             for (int i = 0; i < enemyRows.Count; i++) enemyRows[i]?.RefreshState();
             for (int i = 0; i < territoryRows.Count; i++) territoryRows[i]?.RefreshState();
+            for (int i = 0; i < forgeItemRows.Count; i++) forgeItemRows[i]?.RefreshState();
+            for (int i = 0; i < missionRows.Count; i++) missionRows[i]?.RefreshState();
+        }
+
+        private void LootOperationRequested(LootTable table, int rolls, int? seed, bool grant)
+        {
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            Execute(service == null
+                ? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")
+                : service.RunLootTable(table, rolls, seed, grant));
+        }
+
+        private void ForgeItemOperationRequested(string instanceId, ForgeDeveloperOperation operation, int affixIndex)
+        {
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            if (service == null) { Execute(DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")); return; }
+            DeveloperToolResult result = operation switch
+            {
+                ForgeDeveloperOperation.Upgrade => service.ForgeUpgrade(instanceId),
+                ForgeDeveloperOperation.Refine => service.ForgeRefine(instanceId, affixIndex),
+                ForgeDeveloperOperation.Salvage => service.ForgeSalvage(instanceId),
+                _ => DeveloperToolResult.Fail("Unknown Forge operation.")
+            };
+            Execute(result);
+            RebuildForgeRows(force: true);
+        }
+
+        private void ForgeCraftRequested(string recipeId)
+        {
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            Execute(service == null ? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.") : service.ForgeCraft(recipeId));
+            RebuildForgeRows(force: true);
+        }
+
+        private void AddForgeResources()
+        {
+            int gold = 0;
+            int dust = 0;
+            string goldText = forgeGoldInput?.text;
+            string dustText = forgeDustInput?.text;
+            if ((!string.IsNullOrWhiteSpace(goldText) && (!int.TryParse(goldText, out gold) || gold < 0)) ||
+                (!string.IsNullOrWhiteSpace(dustText) && (!int.TryParse(dustText, out dust) || dust < 0)) ||
+                (gold == 0 && dust == 0))
+            {
+                Execute(DeveloperToolResult.Fail("Enter a positive whole amount of Gold or Forge Dust."));
+                return;
+            }
+
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            if (service == null)
+            {
+                Execute(DeveloperToolResult.Fail("DeveloperToolsService is unavailable."));
+                return;
+            }
+
+            if (gold == 0 || dust == 0)
+            {
+                Execute(gold > 0 ? service.AddResource(ResourceType.Gold, gold) : service.AddResource(ResourceType.ForgeDust, dust));
+                return;
+            }
+
+            DeveloperToolResult goldResult = service.AddResource(ResourceType.Gold, gold);
+            if (!goldResult.Success)
+            {
+                Execute(goldResult);
+                return;
+            }
+
+            DeveloperToolResult dustResult = service.AddResource(ResourceType.ForgeDust, dust);
+            string message = $"{goldResult.Message} {dustResult.Message}";
+            Execute(dustResult.Success ? DeveloperToolResult.Ok(message) : DeveloperToolResult.Fail(message));
+        }
+
+        private void MissionOperationRequested(string missionId, MissionDeveloperOperation operation)
+        {
+            DeveloperToolsService service = DeveloperToolsService.Instance;
+            if (service == null) { Execute(DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")); return; }
+            DeveloperToolResult result = operation switch
+            {
+                MissionDeveloperOperation.Complete => service.CompleteMission(missionId),
+                MissionDeveloperOperation.Claim => service.ClaimMission(missionId),
+                MissionDeveloperOperation.Reset => service.ResetMission(missionId),
+                _ => DeveloperToolResult.Fail("Unknown mission operation.")
+            };
+            Execute(result);
+        }
+
+        private void RebuildForgeRowsIfNeeded() => RebuildForgeRows(false);
+
+        private void RebuildForgeRows(bool force)
+        {
+            if (force)
+            {
+                for (int i = forgeItemRows.Count - 1; i >= 0; i--) if (forgeItemRows[i] != null) Destroy(forgeItemRows[i].gameObject);
+                forgeItemRows.Clear();
+                for (int i = forgeRecipeRows.Count - 1; i >= 0; i--) if (forgeRecipeRows[i] != null) Destroy(forgeRecipeRows[i].gameObject);
+                forgeRecipeRows.Clear();
+            }
+
+            if (forgeItemContent != null && forgeItemRowPrefab != null && forgeItemRows.Count == 0)
+            {
+                IReadOnlyList<EquipmentInstanceData> items = DeveloperToolsService.Instance?.GetForgeInventory();
+                if (items != null)
+                {
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        EquipmentInstanceData item = items[i];
+                        if (item == null) continue;
+                        DeveloperForgeItemRowUI row = Instantiate(forgeItemRowPrefab, forgeItemContent);
+                        row.Bind(item, ForgeItemOperationRequested);
+                        forgeItemRows.Add(row);
+                    }
+                }
+            }
+
+            if (forgeRecipeContent != null && forgeRecipeRowPrefab != null && forgeRecipeRows.Count == 0)
+            {
+                IReadOnlyList<ForgeRecipeDefinition> recipes = DeveloperToolsService.Instance?.GetForgeRecipes();
+                if (recipes != null)
+                {
+                    for (int i = 0; i < recipes.Count; i++)
+                    {
+                        ForgeRecipeDefinition recipe = recipes[i];
+                        if (recipe == null) continue;
+                        DeveloperForgeRecipeRowUI row = Instantiate(forgeRecipeRowPrefab, forgeRecipeContent);
+                        row.Bind(recipe, ForgeCraftRequested);
+                        forgeRecipeRows.Add(row);
+                    }
+                }
+            }
         }
 
         private void ResourceOperationRequested(ResourceType type, int value, bool setExact)

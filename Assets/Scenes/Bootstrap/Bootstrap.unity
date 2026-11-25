@@ -638,7 +638,6 @@ GameObject:
   m_Component:
   - component: {fileID: 305748923}
   - component: {fileID: 305748925}
-  - component: {fileID: 305748924}
   m_Layer: 0
   m_Name: ForgeSystem
   m_TagString: Untagged
@@ -661,21 +660,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 595911342}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &305748924
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 305748922}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4417f5490fa384843b1caf94f2590e47, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Forge.ForgeDebugHarness
-  instanceId: 
-  debugGold: 10000
-  debugForgeDust: 1000
 --- !u!114 &305748925
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1178,58 +1162,6 @@ MonoBehaviour:
   saveOnTerritoryChange: 1
   saveOnUnlock: 1
   logStateChanges: 1
---- !u!1 &895361379
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 895361380}
-  - component: {fileID: 895361381}
-  m_Layer: 0
-  m_Name: LootDebug
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &895361380
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 895361379}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1688905225}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &895361381
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 895361379}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 806f53a62fa5a3f409f8af4e7a0366e4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootServiceDebugHarness
-  lootTable: {fileID: 11400000, guid: 5c529620e8469564b8cf33cec8978da6, type: 2}
-  simulations: 10
-  useDeterministicSeed: 1
-  seed: 12345
-  waveIndex: 1
-  isBoss: 0
-  luckMultiplier: 1
-  allowGrantSimulations: 1
 --- !u!1 &939192973
 GameObject:
   m_ObjectHideFlags: 0
@@ -1660,7 +1592,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1514771045}
   - component: {fileID: 1514771047}
-  - component: {fileID: 1514771046}
   - component: {fileID: 1514771048}
   m_Layer: 0
   m_Name: LootPresentationService
@@ -1684,19 +1615,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1688905225}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1514771046
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1514771044}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 357ae82225b012c4993c6551cf66ea7e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.Presentation.LootPresentationDebugHarness
-  testIcon: {fileID: 0}
 --- !u!114 &1514771047
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1858,7 +1776,6 @@ Transform:
   - {fileID: 1514771045}
   - {fileID: 558033575}
   - {fileID: 970163317}
-  - {fileID: 895361380}
   m_Father: {fileID: 1709888397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1688905226
