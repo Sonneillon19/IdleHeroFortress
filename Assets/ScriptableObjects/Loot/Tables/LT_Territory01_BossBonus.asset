@@ -13,23 +13,44 @@ MonoBehaviour:
   m_Name: LT_Territory01_BossBonus
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootTable
   tableId: lt_territory01_boss_bonus
-  displayName: Territory01LootBossBonus
+  displayName: Bosque - Botín de jefe
   selectionMode: 10
   minimumRolls: 1
   maximumRolls: 1
-  allowDuplicateResults: 1
+  allowDuplicateResults: 0
   entries:
   - lootDefinition: {fileID: 11400000, guid: c329a433cfee26544b2e492d355fd96f, type: 2}
     weight: 100
     dropChance: 1
-    minimumAmount: 50
-    maximumAmount: 50
+    minimumAmount: 55
+    maximumAmount: 85
     minimumWave: 0
+    bossOnly: 1
+  - lootDefinition: {fileID: 11400000, guid: cb4c38c70da9428ea03bb22705cc4ecd, type: 2}
+    weight: 100
+    dropChance: 1
+    minimumAmount: 4
+    maximumAmount: 7
+    minimumWave: 0
+    bossOnly: 1
+  - lootDefinition: {fileID: 11400000, guid: 712ed30a0d054f998782a472d3ad36ee, type: 2}
+    weight: 100
+    dropChance: 0.35
+    minimumAmount: 1
+    maximumAmount: 1
+    minimumWave: 30
     bossOnly: 1
   - lootDefinition: {fileID: 11400000, guid: 65ba075073f6a6b4296e8a01b7356711, type: 2}
     weight: 100
-    dropChance: 1
+    dropChance: 0.18
     minimumAmount: 1
     maximumAmount: 1
-    minimumWave: 0
+    minimumWave: 10
+    bossOnly: 1
+  - lootDefinition: {fileID: 11400000, guid: 82321f02aa9f4977a71835c3cdab9367, type: 2}
+    weight: 100
+    dropChance: 0.16
+    minimumAmount: 1
+    maximumAmount: 1
+    minimumWave: 10
     bossOnly: 1

@@ -13,16 +13,23 @@ MonoBehaviour:
   m_Name: LT_Territory01_Completion
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootTable
   tableId: lt_territory01
-  displayName: Territory01Loot
-  selectionMode: 0
+  displayName: Bosque - Recompensa de oleada
+  selectionMode: 10
   minimumRolls: 1
   maximumRolls: 1
-  allowDuplicateResults: 1
+  allowDuplicateResults: 0
   entries:
   - lootDefinition: {fileID: 11400000, guid: c329a433cfee26544b2e492d355fd96f, type: 2}
     weight: 100
     dropChance: 1
     minimumAmount: 10
     maximumAmount: 10
+    minimumWave: 0
+    bossOnly: 0
+  - lootDefinition: {fileID: 11400000, guid: b2c913b87c0340409ca3e38756d7b782, type: 2}
+    weight: 100
+    dropChance: 1
+    minimumAmount: 1
+    maximumAmount: 2
     minimumWave: 0
     bossOnly: 0

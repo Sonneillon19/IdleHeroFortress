@@ -68,7 +68,8 @@ namespace IdleHeroFortress.UI
                 return;
             }
 
-            timerText.text = $"{prefix}{eventData.RemainingSeconds:0.0}s";
+            string label = string.IsNullOrWhiteSpace(eventData.BossName) ? prefix : $"{eventData.BossName} · ";
+            timerText.text = $"{label}{eventData.RemainingSeconds:0.0}s";
             warningActive = eventData.RemainingSeconds <= warningThresholdSeconds;
             timerText.color = warningActive ? warningColor : normalColor;
 

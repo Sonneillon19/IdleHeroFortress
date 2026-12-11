@@ -24,6 +24,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private bool isBoss;
         private int goldReward = 1;
         private LootTable lootTable;
+        private bool keepScaledGoldWithLoot;
         private GameObject prefabTemplateOverride;
         private Sprite portrait;
         private Sprite combatSprite;
@@ -61,8 +62,10 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             moveSpeed = Mathf.Max(0f, EditorGUILayout.FloatField("Move Speed", moveSpeed));
             minWave = Mathf.Max(1, EditorGUILayout.IntField("Min Wave", minWave));
             isBoss = EditorGUILayout.Toggle("Boss", isBoss);
-            goldReward = Mathf.Max(0, EditorGUILayout.IntField("Gold Fallback", goldReward));
+            goldReward = Mathf.Max(0, EditorGUILayout.IntField("Base Gold Reward", goldReward));
             lootTable = (LootTable)EditorGUILayout.ObjectField("Loot Table", lootTable, typeof(LootTable), false);
+            if (lootTable != null)
+                keepScaledGoldWithLoot = EditorGUILayout.Toggle("Also Grant Scaled Gold", keepScaledGoldWithLoot);
             prefabTemplateOverride = (GameObject)EditorGUILayout.ObjectField("Prefab Template", prefabTemplateOverride, typeof(GameObject), false);
             portrait = ContentStudioAssetUtility.DrawSpriteField("Portrait", portrait);
             combatSprite = ContentStudioAssetUtility.DrawSpriteField("Combat Sprite", combatSprite);
@@ -142,6 +145,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                 definition.IsBoss = isBoss;
                 definition.GoldReward = goldReward;
                 definition.LootTable = lootTable;
+                definition.KeepScaledGoldWithLoot = lootTable != null && keepScaledGoldWithLoot;
                 AssetDatabase.CreateAsset(definition, definitionPath);
 
                 if (autoRegisterInTerritory && targetTerritory != null)

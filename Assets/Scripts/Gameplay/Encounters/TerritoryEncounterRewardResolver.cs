@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
@@ -24,7 +25,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
         [Header("Debug")]
         [SerializeField] private bool logResolvedRewards;
 
-        private readonly HashSet<string> resolvedRuntimeIds = new(StringComparer.Ordinal);
+        private readonly ConditionalWeakTable<EncounterRuntime, object> resolvedEncounters = new();
 
         private void OnEnable()
         {
@@ -60,13 +61,14 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (!context.IsBoss && !grantNormalEncounterDrops)
                 return;
 
-            if (!resolvedRuntimeIds.Add(encounter.RuntimeId))
+            if (resolvedEncounters.TryGetValue(encounter, out _))
             {
                 Debug.LogWarning(
                     $"[TerritoryEncounterRewardResolver] Duplicate resolution ignored: {encounter.RuntimeId}",
                     this);
                 return;
             }
+            resolvedEncounters.Add(encounter, this);
 
             TerritoryDefinition territory = TerritoryManager.Instance?.GetTerritory(context.TerritoryId);
 

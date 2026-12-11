@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7555a87225db9cf499de2f2ce6dc45eb, type: 3}
+  m_Name: LD_GreyfangBlade
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootDefinition
+  lootId: loot_forest_greyfang_blade
+  displayName: Filo de Colmillo Gris
+  description: Botín exclusivo de Colmillo Gris en Forgotten Forest.
+  lootType: 10
+  equipmentDefinition: {fileID: 11400000, guid: ac2ee4af51c24d389b48725940ea3209, type: 2}
+  resourceType: 0
+  customPayloadId: 
+  equipmentRarityProfile: {fileID: 0}
+  icon: {fileID: 21300000, guid: 55614ebd2d7844e5a5ccddb22527e743, type: 3}

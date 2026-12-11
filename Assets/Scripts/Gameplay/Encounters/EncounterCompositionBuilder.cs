@@ -20,11 +20,9 @@ namespace IdleHeroFortress.Gameplay.Encounters
 
             if (context.IsBoss)
             {
-                EnemyDefinition boss = SelectValid(
-                    territory.Bosses,
-                    context.WaveNumber,
-                    random,
-                    requireBoss: true);
+                EnemyDefinition boss = territory.RotateBossesInOrder
+                    ? SelectRotatingBoss(territory, context.WaveNumber)
+                    : SelectValid(territory.Bosses, context.WaveNumber, random, requireBoss: true);
 
                 if (boss != null)
                     result.Add(boss);
@@ -50,6 +48,23 @@ namespace IdleHeroFortress.Gameplay.Encounters
             }
 
             return result;
+        }
+
+        private static EnemyDefinition SelectRotatingBoss(TerritoryDefinition territory, int waveNumber)
+        {
+            IReadOnlyList<EnemyDefinition> bosses = territory.Bosses;
+            if (bosses == null || bosses.Count == 0)
+                return null;
+
+            int slot = territory.GetBossEncounterIndex(waveNumber) % bosses.Count;
+            for (int i = 0; i < bosses.Count; i++)
+            {
+                EnemyDefinition boss = bosses[(slot + i) % bosses.Count];
+                if (boss != null && boss.Prefab != null && boss.IsBoss && boss.MinWave <= waveNumber)
+                    return boss;
+            }
+
+            return null;
         }
 
         private static EnemyDefinition SelectValid(

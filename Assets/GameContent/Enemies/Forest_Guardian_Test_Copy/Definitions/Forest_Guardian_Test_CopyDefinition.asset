@@ -15,13 +15,15 @@ MonoBehaviour:
   EnemyId: forest_guardian
   DisplayName: Forest Guardian
   Prefab: {fileID: 6275102745179610025, guid: 63e7f284096e7af49b44e65f364cacfc, type: 3}
+  Portrait: {fileID: 21300000, guid: 679cd7f2a4ad454e9872de045fa02a48, type: 3}
   CombatSprite: {fileID: 21300000, guid: 679cd7f2a4ad454e9872de045fa02a48, type: 3}
   MaxHealth: 5000
-  AttackDamage: 10
+  AttackDamage: 24
   AttackRange: 1.5
-  AttackCooldown: 1.5
+  AttackCooldown: 2.2
   MoveSpeed: 1
   GoldReward: 50
-  LootTable: {fileID: 11400000, guid: 94c48665eb9b1e942806d6239329339c, type: 2}
-  MinWave: 1
+  LootTable: {fileID: 11400000, guid: 3bd4c79d911e4c20a395697147445793, type: 2}
+  KeepScaledGoldWithLoot: 1
+  MinWave: 30
   IsBoss: 1

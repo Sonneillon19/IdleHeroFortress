@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using IdleHeroFortress.Army;
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Characters.Runtime;
+using IdleHeroFortress.Combat;
+using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Enemies;
+using IdleHeroFortress.Gameplay.Encounters;
+using IdleHeroFortress.Loot;
+using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Save;
+using UnityEngine;
+
+namespace IdleHeroFortress.Offline
+{
+    internal sealed class OfflineExpeditionSimulator
+    {
+        private const string SupportedTerritoryId = "forgotten_forest";
+        private readonly LootResolver lootResolver = new();
+
+        internal bool Simulate(SaveData save, TerritoryManager manager, HeroSpawner heroes, EnemySpawner enemies,
+            float availableSeconds, OfflineProgressData report)
+        {
+            TerritoryDefinition territory = manager?.ActiveTerritory;
+            TerritoryProgressData progress = manager?.ActiveProgress;
+            if (territory == null || territory.TerritoryId != SupportedTerritoryId || progress == null ||
+                heroes == null || heroes.Database == null || heroes.Board == null ||
+                enemies == null || !enemies.SupportsOfflineSimulation)
+                return false;
+
+            var party = BuildParty(save, heroes);
+            if (party.Count == 0)
+                return false;
+
+            if (progress.IsFarming)
+            {
+                if (!territory.IsBossWave(progress.BlockedBossWave))
+                    progress.CancelBossFarm(progress.CurrentWave);
+                else
+                {
+                    progress.FarmWave = territory.GetPreviousFarmableWave(progress.BlockedBossWave);
+                    if (progress.CurrentWave != progress.BlockedBossWave)
+                        progress.CurrentWave = progress.FarmWave;
+                }
+            }
+
+            var rewards = new Dictionary<ResourceType, long>();
+            int initialWave = progress.CurrentWave;
+            bool resolvedEncounter = false;
+            while (availableSeconds >= 1f && progress.CurrentWave < int.MaxValue)
+            {
+                int wave = progress.CurrentWave;
+                var context = EncounterDirector.CreateContextForProgress(territory, wave, progress, true);
+                List<EnemyDefinition> lineup = EncounterCompositionBuilder.Build(territory, context);
+                if (lineup.Count == 0)
+                    break;
+
+                float winSeconds = EstimateFight(party, enemies, context, lineup);
+                float bossLimit = Mathf.Max(1f, territory.BossTimeLimitSeconds * context.BossTimerMultiplier);
+                bool bossEscaped = context.IsBoss && winSeconds >= bossLimit;
+                float encounterSeconds = bossEscaped ? bossLimit : winSeconds;
+                if (encounterSeconds > availableSeconds)
+                    break;
+
+                availableSeconds -= encounterSeconds;
+                resolvedEncounter = true;
+                if (bossEscaped)
+                {
+                    progress.EnterBossFarm(wave, territory.GetPreviousFarmableWave(wave));
+                    continue;
+                }
+
+                CollectRewards(territory, context, lineup, rewards);
+                if (progress.IsFarming && !context.IsBoss)
+                {
+                    report.FarmVictories++;
+                    progress.RegisterFarmVictory();
+                    if (progress.FarmVictoriesSinceBossFailure >= Mathf.Max(1, territory.FarmVictoriesBeforeBossRetry))
+                        progress.BeginBossRetry();
+                }
+                else
+                {
+                    report.WavesCleared++;
+                    if (context.IsBoss && progress.IsFarming)
+                        progress.ClearBossBlock(wave);
+                    progress.RegisterWaveReached(wave + 1);
+                }
+            }
+
+            if (!resolvedEncounter)
+                return false;
+
+            if (report.ExpeditionStartWave == 0)
+                report.ExpeditionStartWave = initialWave;
+            report.ExpeditionCurrentWave = progress.CurrentWave;
+            report.BlockedBossWave = progress.IsFarming ? progress.BlockedBossWave : 0;
+            foreach (var reward in rewards)
+                report.AddExpeditionResource(reward.Key, reward.Value);
+            return true;
+        }
+
+        private static List<(HeroDefinition Definition, HeroRuntimeStats Stats, Vector3 Position)> BuildParty(
+            SaveData save, HeroSpawner spawner)
+        {
+            var party = new List<(HeroDefinition, HeroRuntimeStats, Vector3)>();
+            int index = 0;
+            foreach (ArmySlot assignment in ArmyData.FromSaveData(save.Army).Slots)
+            {
+                if (!assignment.HasHero)
+                    continue;
+
+                BoardSlot slot = spawner.Board.GetSlotByDeploymentIndex(index++);
+                if (slot == null)
+                    break;
+
+                HeroDefinition hero = spawner.Database.GetHeroById(assignment.HeroId);
+                if (hero == null || hero.HeroPrefab == null)
+                    continue;
+
+                int level = save.GetHeroProgress(hero.HeroId)?.Level ?? 1;
+                party.Add((hero, HeroRuntimeStatsCalculator.Calculate(hero, level, hero.HeroId), slot.transform.position));
+            }
+            return party;
+        }
+
+        // The current expedition has stationary enemies with offense disabled. Estimate
+        // time to defeat each target from the reachable party's sustained attack rate.
+        private static float EstimateFight(
+            List<(HeroDefinition Definition, HeroRuntimeStats Stats, Vector3 Position)> party,
+            EnemySpawner spawner, EncounterContext context, List<EnemyDefinition> lineup)
+        {
+            float seconds = 0f;
+            for (int i = 0; i < lineup.Count; i++)
+            {
+                Vector3 target = spawner.DeploymentLayout.GetWorldPosition(i, lineup.Count, context.IsBoss);
+                float damagePerSecond = 0f;
+                float firstAttack = float.PositiveInfinity;
+                foreach (var hero in party)
+                {
+                    if (!CombatDistanceUtility.IsWithinRange(hero.Position, target, hero.Stats.AttackRange))
+                        continue;
+
+                    float cooldown = Mathf.Max(0.05f, hero.Stats.AttackCooldown);
+                    int damage = ScaleDamage(hero.Stats.AttackDamage, context);
+                    if (damage > 0)
+                    {
+                        firstAttack = Mathf.Min(firstAttack, cooldown);
+                        damagePerSecond += damage / cooldown;
+                    }
+
+                    int hits = hero.Definition.SkillType == HeroSkillType.QuickShot ? 2 :
+                        hero.Definition.SkillType == HeroSkillType.PowerStrike ? 1 : 0;
+                    int skillDamage = ScaleDamage(hero.Definition.SkillPower, context);
+                    if (hits > 0 && skillDamage > 0)
+                    {
+                        float skillCooldown = Mathf.Max(0.05f, hero.Definition.SkillCooldown);
+                        firstAttack = Mathf.Min(firstAttack, skillCooldown);
+                        damagePerSecond += hits * skillDamage / skillCooldown;
+                    }
+                }
+
+                if (damagePerSecond <= 0f)
+                    return float.PositiveInfinity;
+
+                EnemyDefinition enemy = lineup[i];
+                EnemyScalingComponent scaling = enemy.Prefab.GetComponent<EnemyScalingComponent>();
+                int hp = scaling != null ? scaling.GetScaledHealth(enemy, context) : enemy.MaxHealth;
+                seconds = Mathf.Max(seconds, i * spawner.SpawnDelay) + Mathf.Max(firstAttack, hp / damagePerSecond);
+            }
+
+            return Mathf.Max(1f, seconds + 0.5f);
+        }
+
+        private static int ScaleDamage(int damage, EncounterContext context) =>
+            damage <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(damage * context.HeroDamageMultiplier));
+
+        private void CollectRewards(TerritoryDefinition territory, EncounterContext context,
+            List<EnemyDefinition> lineup, Dictionary<ResourceType, long> rewards)
+        {
+            var encounter = new EncounterRuntime(context);
+            for (int i = 0; i < lineup.Count; i++)
+            {
+                EnemyDefinition enemy = lineup[i];
+                if (enemy.LootTable != null)
+                    CollectTable(enemy.LootTable, LootContextBuilder.FromEnemyDefeat(enemy, encounter, i), rewards);
+                if (enemy.GrantsScaledGold)
+                {
+                    var scaling = enemy.Prefab.GetComponent<EnemyScalingComponent>();
+                    AddReward(rewards, ResourceType.Gold, scaling != null ? scaling.GetScaledGold(enemy, context) : enemy.GoldReward);
+                }
+            }
+
+            CollectTable(territory.EncounterLootTable, LootContextBuilder.FromEncounterCompletion(encounter, "TerritoryCompletion"), rewards);
+            if (context.IsBoss)
+                CollectTable(territory.BossBonusLootTable, LootContextBuilder.FromEncounterCompletion(encounter, "BossBonus"), rewards);
+        }
+
+        private void CollectTable(LootTable table, LootContext context, Dictionary<ResourceType, long> rewards)
+        {
+            if (table == null)
+                return;
+
+            foreach (LootResult result in lootResolver.Resolve(table, context))
+            {
+                if (result.IsValid && result.LootType == LootType.Resource)
+                    AddReward(rewards, result.Definition.ResourceType, result.Amount);
+            }
+        }
+
+        private static void AddReward(Dictionary<ResourceType, long> rewards, ResourceType type, int amount)
+        {
+            rewards.TryGetValue(type, out long previous);
+            rewards[type] = previous + Mathf.Max(0, amount);
+        }
+    }
+}

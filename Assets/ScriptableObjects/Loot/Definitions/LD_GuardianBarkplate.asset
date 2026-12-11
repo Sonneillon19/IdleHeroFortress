@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7555a87225db9cf499de2f2ce6dc45eb, type: 3}
+  m_Name: LD_GuardianBarkplate
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootDefinition
+  lootId: loot_forest_guardian_barkplate
+  displayName: Coraza del Guardián
+  description: Botín exclusivo de Forest Guardian en Forgotten Forest.
+  lootType: 10
+  equipmentDefinition: {fileID: 11400000, guid: 44f352e2a5f3400d9d3c7fc1ab065113, type: 2}
+  resourceType: 0
+  customPayloadId: 
+  equipmentRarityProfile: {fileID: 0}
+  icon: {fileID: 21300000, guid: 54a8e43294dd45a09ae5408a7ecc78de, type: 3}

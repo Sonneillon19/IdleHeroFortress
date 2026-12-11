@@ -15,3 +15,8 @@ MonoBehaviour:
   equipmentDefinitions:
   - {fileID: 11400000, guid: 940819d91fd63ad42bf58fff0ede3c05, type: 2}
   - {fileID: 11400000, guid: a7b7480062d3fa24180cbebce8c3bd45, type: 2}
+  - {fileID: 11400000, guid: ac2ee4af51c24d389b48725940ea3209, type: 2}
+  - {fileID: 11400000, guid: 3a0a6569f5424bdcad9c353875f32095, type: 2}
+  - {fileID: 11400000, guid: d4b3c84f71e64eeaa88c8f46dd7acf15, type: 2}
+  - {fileID: 11400000, guid: 44f352e2a5f3400d9d3c7fc1ab065113, type: 2}
+  - {fileID: 11400000, guid: 05cb2a99fead4f578b4c366035212d2e, type: 2}

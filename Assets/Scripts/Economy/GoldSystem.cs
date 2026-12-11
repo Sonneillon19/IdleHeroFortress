@@ -40,9 +40,7 @@ namespace IdleHeroFortress.Economy
                 ? eventData.EnemyObject.GetComponent<EnemyDefinitionApplier>()
                 : null;
 
-            // Loot tables replace the old fixed GoldReward path, preventing double rewards.
-            if (applier?.CurrentDefinition != null &&
-                applier.CurrentDefinition.UsesLootFramework)
+            if (applier?.CurrentDefinition?.GrantsScaledGold == false)
             {
                 return;
             }

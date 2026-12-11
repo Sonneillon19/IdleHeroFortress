@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c318dab9579995f4ea8a1e3e00922f5b, type: 3}
+  m_Name: Enemy_ThornSprout
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyDefinition
+  EnemyId: forest_thorn_sprout
+  DisplayName: Brote Espinoso
+  Prefab: {fileID: 6275102745179610025, guid: e2227a77a05c58b4f806b0b555669d9d, type: 3}
+  Portrait: {fileID: 21300000, guid: 1ee45db950f247009cbe331e4dcae714, type: 3}
+  CombatSprite: {fileID: 21300000, guid: 1ee45db950f247009cbe331e4dcae714, type: 3}
+  MaxHealth: 66
+  AttackDamage: 6
+  AttackRange: 1.5
+  AttackCooldown: 1.85
+  MoveSpeed: 1.1
+  GoldReward: 4
+  MinWave: 7
+  IsBoss: 0
+  LootTable: {fileID: 11400000, guid: fe354429f97f4499ba3f1b7452edf3d0, type: 2}
+  KeepScaledGoldWithLoot: 1

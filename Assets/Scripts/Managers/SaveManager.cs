@@ -97,7 +97,12 @@ namespace IdleHeroFortress.Managers
             try
             {
                 string json = JsonUtility.ToJson(CurrentSave, true);
-                File.WriteAllText(SavePath, json);
+                string temporaryPath = SavePath + ".tmp";
+                File.WriteAllText(temporaryPath, json);
+                if (File.Exists(SavePath))
+                    File.Replace(temporaryPath, SavePath, null);
+                else
+                    File.Move(temporaryPath, SavePath);
 
                 if (logSuccess)
                     Debug.Log($"[SaveManager] Save completed at: {SavePath}");

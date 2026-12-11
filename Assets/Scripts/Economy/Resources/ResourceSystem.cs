@@ -140,7 +140,7 @@ namespace IdleHeroFortress.Economy.Resources
             return SaveManager.Instance.CurrentSave;
         }
 
-        private void PublishResourceChanged(ResourceType resourceType, int previousAmount, int newAmount)
+        internal void PublishResourceChanged(ResourceType resourceType, int previousAmount, int newAmount)
         {
             EventBus.Publish(new ResourceChangedEvent(resourceType, previousAmount, newAmount));
 

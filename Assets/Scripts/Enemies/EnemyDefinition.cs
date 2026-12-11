@@ -28,17 +28,21 @@ namespace IdleHeroFortress.Enemies
         public float MoveSpeed = 1.5f;
 
         [Header("Legacy Rewards")]
-        [Tooltip("Used only when Loot Table is not assigned.")]
+        [Tooltip("Base gold used when there is no Loot Table or when scaled gold is enabled alongside loot.")]
         public int GoldReward = 1;
 
         [Header("Loot")]
-        [Tooltip("When assigned, this table replaces the legacy Gold Reward for this enemy.")]
+        [Tooltip("When assigned, this table replaces the legacy Gold Reward unless scaled gold is also enabled.")]
         public LootTable LootTable;
+
+        [Tooltip("Also grant the wave-scaled Gold Reward when this enemy has a Loot Table.")]
+        public bool KeepScaledGoldWithLoot;
 
         [Header("Wave Rules")]
         public int MinWave = 1;
         public bool IsBoss;
 
         public bool UsesLootFramework => LootTable != null;
+        public bool GrantsScaledGold => !UsesLootFramework || KeepScaledGoldWithLoot;
     }
 }

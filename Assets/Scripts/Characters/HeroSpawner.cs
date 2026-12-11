@@ -13,6 +13,9 @@ namespace IdleHeroFortress.Characters
         [Header("Debug")]
         [SerializeField] private bool spawnOnStart = false;
 
+        internal HeroDatabase Database => heroDatabase;
+        internal HeroBoardManager Board => boardManager;
+
         private void Start()
         {
             if (spawnOnStart)

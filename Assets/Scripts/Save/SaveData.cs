@@ -15,6 +15,7 @@ namespace IdleHeroFortress.Save
         public int FortressRating;
         public int HighestFortressRating;
         public long LastOnlineUtcTicks;
+        public OfflineProgressData PendingOfflineProgress;
 
         public List<ResourceAmountData> Resources = new();
 

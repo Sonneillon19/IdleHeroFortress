@@ -29,7 +29,9 @@ namespace IdleHeroFortress.UI.Offline
                 amountText.text = $"+{ResourceAmountFormatter.FormatAmount(entry.AmountProduced)} {entry.ResourceType}";
 
             if (detailsText != null)
-                detailsText.text = $"Lv. {entry.ProducerLevel} • {ResourceAmountFormatter.FormatRate(entry.ProductionPerSecond)}/s";
+                detailsText.text = entry.ProducerLevel > 0
+                    ? $"Lv. {entry.ProducerLevel} • {ResourceAmountFormatter.FormatRate(entry.ProductionPerSecond)}/s"
+                    : "Expedición";
         }
     }
 }

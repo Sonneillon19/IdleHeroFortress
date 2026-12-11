@@ -28,28 +28,33 @@ namespace IdleHeroFortress.Enemies
             if (stats == null)
                 return;
 
-            int waveOffset = Mathf.Max(0, context.WaveNumber - 1);
-            float healthMultiplier = context.EnemyHealthMultiplier;
-
-            if (context.IsBoss)
-                healthMultiplier *= context.BossHealthMultiplier;
-
-            int scaledHealth = Mathf.RoundToInt(
-                (definition.MaxHealth + waveOffset * healthPerWave) * healthMultiplier
-            );
-
-            int scaledGold = Mathf.RoundToInt(
-                (definition.GoldReward + waveOffset * goldPerWave) * context.GoldRewardMultiplier
-            );
-
-            stats.MaxHealth = Mathf.Max(1, scaledHealth);
-            stats.GoldReward = Mathf.Max(0, scaledGold);
+            stats.MaxHealth = GetScaledHealth(definition, context);
+            stats.GoldReward = GetScaledGold(definition, context);
             healthComponent.ResetHealth();
 
             Debug.Log(
                 $"[EnemyScaling] {definition.DisplayName} | Territory {context.TerritoryId} | " +
                 $"Wave {context.WaveNumber} | HP {stats.MaxHealth} | Gold {stats.GoldReward}",
                 this);
+        }
+
+        internal int GetScaledHealth(EnemyDefinition definition, EncounterContext context)
+        {
+            int waveOffset = Mathf.Max(0, context.WaveNumber - 1);
+            float healthMultiplier = context.EnemyHealthMultiplier;
+
+            if (context.IsBoss)
+                healthMultiplier *= context.BossHealthMultiplier;
+
+            double health = definition.MaxHealth + (double)waveOffset * healthPerWave + context.BossRotationHealthBonus;
+            return (int)System.Math.Clamp(System.Math.Round(health * healthMultiplier), 1d, int.MaxValue);
+        }
+
+        internal int GetScaledGold(EnemyDefinition definition, EncounterContext context)
+        {
+            int waveOffset = Mathf.Max(0, context.WaveNumber - 1);
+            double gold = definition.GoldReward + (double)waveOffset * goldPerWave;
+            return (int)System.Math.Clamp(System.Math.Round(gold * context.GoldRewardMultiplier), 0d, int.MaxValue);
         }
 
         public void ApplyWaveScaling(int waveNumber)

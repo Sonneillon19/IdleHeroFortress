@@ -1,6 +1,7 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Save;
 using UnityEngine;
 
 namespace IdleHeroFortress.Gameplay.Encounters
@@ -61,20 +62,13 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return null;
             }
 
+            return PrepareEncounter(territory, CreateContext(territory, waveNumber, retryCount, offlineSimulation));
+        }
+
+        private EncounterRuntime PrepareEncounter(TerritoryDefinition territory, EncounterContext context)
+        {
             if (HasActiveEncounter)
                 CancelCurrentEncounter("A new encounter was prepared.");
-
-            int safeWave = Mathf.Max(1, waveNumber);
-            EncounterType encounterType = ResolveEncounterType(territory, safeWave);
-            int seed = BuildDeterministicSeed(territory.TerritoryId, safeWave, retryCount);
-
-            EncounterContext context = new(
-                territory,
-                safeWave,
-                encounterType,
-                seed,
-                retryCount,
-                offlineSimulation);
 
             CurrentEncounter = new EncounterRuntime(context);
             CurrentEncounter.SetPlannedEnemies(
@@ -85,7 +79,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
             {
                 Debug.LogWarning(
                     $"[EncounterDirector] No valid enemies were planned for " +
-                    $"'{territory.TerritoryId}' wave {safeWave} ({encounterType}).",
+                    $"'{territory.TerritoryId}' wave {context.WaveNumber} ({context.EncounterType}).",
                     this);
             }
 
@@ -96,8 +90,8 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (logStateChanges)
             {
                 Debug.Log(
-                    $"[EncounterDirector] Prepared {encounterType} for " +
-                    $"'{territory.TerritoryId}' wave {safeWave}. Seed: {seed}.",
+                    $"[EncounterDirector] Prepared {context.EncounterType} for " +
+                    $"'{territory.TerritoryId}' wave {context.WaveNumber}. Seed: {context.DeterministicSeed}.",
                     this);
             }
 
@@ -187,18 +181,10 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return;
             }
 
-            int retryCount = 0;
-            if (territoryManager.ActiveProgress != null &&
-                territoryManager.ActiveTerritory != null &&
-                territoryManager.ActiveTerritory.IsBossWave(eventData.WaveNumber))
-            {
-                retryCount = territoryManager.ActiveProgress.BossRetryCount;
-            }
-
-            PrepareEncounter(
-                territoryManager.ActiveTerritory,
-                eventData.WaveNumber,
-                retryCount);
+            TerritoryDefinition territory = territoryManager.ActiveTerritory;
+            if (territory != null)
+                PrepareEncounter(territory, CreateContextForProgress(
+                    territory, eventData.WaveNumber, territoryManager.ActiveProgress, false));
         }
 
         private void OnTerritoryChanged(TerritoryChangedEvent eventData)
@@ -267,6 +253,27 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 nextState));
 
             return true;
+        }
+
+        internal static EncounterContext CreateContextForProgress(
+            TerritoryDefinition territory, int waveNumber, TerritoryProgressData progress, bool offlineSimulation)
+        {
+            if (territory.IsBossWave(waveNumber))
+                return CreateContext(territory, waveNumber, progress?.BossRetryCount ?? 0, offlineSimulation);
+
+            int farmSeed = progress?.IsFarming == true
+                ? unchecked(progress.BossRetryCount * 397 ^ progress.FarmVictoriesSinceBossFailure)
+                : 0;
+            return new EncounterContext(territory, waveNumber, ResolveEncounterType(territory, waveNumber),
+                BuildDeterministicSeed(territory.TerritoryId, waveNumber, farmSeed), 0, offlineSimulation);
+        }
+
+        private static EncounterContext CreateContext(
+            TerritoryDefinition territory, int waveNumber, int retryCount, bool offlineSimulation)
+        {
+            int wave = Mathf.Max(1, waveNumber);
+            return new EncounterContext(territory, wave, ResolveEncounterType(territory, wave),
+                BuildDeterministicSeed(territory.TerritoryId, wave, retryCount), retryCount, offlineSimulation);
         }
 
         private static EncounterType ResolveEncounterType(

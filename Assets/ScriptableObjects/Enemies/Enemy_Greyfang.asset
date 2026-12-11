@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c318dab9579995f4ea8a1e3e00922f5b, type: 3}
+  m_Name: Enemy_Greyfang
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Enemies.EnemyDefinition
+  EnemyId: forest_greyfang
+  DisplayName: Colmillo Gris
+  Prefab: {fileID: 6275102745179610025, guid: 9f6bb07955c6fdc4b96134f8a52e661d, type: 3}
+  Portrait: {fileID: 21300000, guid: 4d80e8898be548159c99bc3e2791ba4a, type: 3}
+  CombatSprite: {fileID: 21300000, guid: 4d80e8898be548159c99bc3e2791ba4a, type: 3}
+  MaxHealth: 1400
+  AttackDamage: 11
+  AttackRange: 1.5
+  AttackCooldown: 1.05
+  MoveSpeed: 1.8
+  GoldReward: 25
+  MinWave: 10
+  IsBoss: 1
+  LootTable: {fileID: 11400000, guid: 7d8cba7b74eb435cbe33aa5ffa1cff25, type: 2}
+  KeepScaledGoldWithLoot: 1

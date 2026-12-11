@@ -304,6 +304,11 @@ namespace IdleHeroFortress.DeveloperTools
                 if (territory.EncounterLootTable != null && seen.Add(territory.EncounterLootTable)) result.Add(territory.EncounterLootTable);
                 if (territory.BossBonusLootTable != null && seen.Add(territory.BossBonusLootTable)) result.Add(territory.BossBonusLootTable);
             }
+            foreach (EnemyDefinition enemy in GetEnemies())
+            {
+                if (enemy != null && enemy.LootTable != null && seen.Add(enemy.LootTable))
+                    result.Add(enemy.LootTable);
+            }
             return result;
         }
 

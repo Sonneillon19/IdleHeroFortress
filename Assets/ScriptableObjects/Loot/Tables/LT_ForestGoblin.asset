@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5956212744fbd054f87e40b652038065, type: 3}
+  m_Name: LT_ForestGoblin
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootTable
+  tableId: lt_forestgoblin
+  displayName: Bosque - Goblin
+  selectionMode: 10
+  minimumRolls: 1
+  maximumRolls: 1
+  allowDuplicateResults: 0
+  entries:
+  - lootDefinition: {fileID: 11400000, guid: b2c913b87c0340409ca3e38756d7b782, type: 2}
+    weight: 100
+    dropChance: 0.25
+    minimumAmount: 1
+    maximumAmount: 2
+    minimumWave: 0
+    bossOnly: 0

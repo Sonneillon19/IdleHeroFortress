@@ -20,6 +20,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
         [SerializeField] private float enemyHealthMultiplier = 1f;
         [SerializeField] private float enemyDefenseMultiplier = 1f;
         [SerializeField] private float bossHealthMultiplier = 1f;
+        [SerializeField] private double bossRotationHealthBonus;
         [SerializeField] private float bossTimerMultiplier = 1f;
         [SerializeField] private float goldRewardMultiplier = 1f;
         [SerializeField] private float resourceDropMultiplier = 1f;
@@ -41,6 +42,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
         public float EnemyHealthMultiplier => enemyHealthMultiplier;
         public float EnemyDefenseMultiplier => enemyDefenseMultiplier;
         public float BossHealthMultiplier => bossHealthMultiplier;
+        public double BossRotationHealthBonus => bossRotationHealthBonus;
         public float BossTimerMultiplier => bossTimerMultiplier;
         public float GoldRewardMultiplier => goldRewardMultiplier;
         public float ResourceDropMultiplier => resourceDropMultiplier;
@@ -62,6 +64,9 @@ namespace IdleHeroFortress.Gameplay.Encounters
 
             if (territory == null)
                 return;
+
+            if (IsBoss)
+                bossRotationHealthBonus = territory.GetBossRotationHealthBonus(waveNumber);
 
             heroDamageMultiplier = TerritoryRuntimeModifierResolver.Resolve(
                 territory,

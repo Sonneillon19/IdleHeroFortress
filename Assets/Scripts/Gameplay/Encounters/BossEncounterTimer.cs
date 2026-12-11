@@ -45,7 +45,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
                 return;
 
             RemainingSeconds = Mathf.Max(0f, RemainingSeconds - Time.deltaTime);
-            EventBus.Publish(new BossTimerChangedEvent(RemainingSeconds, DurationSeconds, true));
+            PublishRunningTimer();
 
             if (RemainingSeconds > 0f)
                 return;
@@ -68,7 +68,13 @@ namespace IdleHeroFortress.Gameplay.Encounters
             DurationSeconds = Mathf.Max(1f, baseDuration * trackedEncounter.Context.BossTimerMultiplier);
             RemainingSeconds = DurationSeconds;
             IsRunning = true;
-            EventBus.Publish(new BossTimerChangedEvent(RemainingSeconds, DurationSeconds, true));
+            PublishRunningTimer();
+        }
+
+        private void PublishRunningTimer()
+        {
+            string bossName = trackedEncounter.PlannedEnemies.Count > 0 ? trackedEncounter.PlannedEnemies[0].DisplayName : null;
+            EventBus.Publish(new BossTimerChangedEvent(RemainingSeconds, DurationSeconds, true, bossName));
         }
 
         private void OnEncounterResolved(EncounterResolvedEvent eventData)

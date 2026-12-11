@@ -36,6 +36,9 @@ namespace IdleHeroFortress.Enemies
         private Coroutine developerSandboxCoroutine;
 
         public bool IsDeveloperSandboxActive => developerSandboxActive;
+        internal float SpawnDelay => Mathf.Max(0f, spawnDelay);
+        internal EnemyDeploymentLayout DeploymentLayout => deploymentLayout;
+        internal bool SupportsOfflineSimulation => keepEnemiesStationary && disableEnemyOffense && deploymentLayout != null;
         public int DeveloperSandboxEnemyCount
         {
             get

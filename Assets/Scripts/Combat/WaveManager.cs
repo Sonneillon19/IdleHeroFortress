@@ -2,6 +2,7 @@ using System.Collections;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Offline;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -52,6 +53,7 @@ namespace IdleHeroFortress.Combat
                 while (!TerritoryManager.Instance.IsReady)
                     yield return null;
 
+                OfflineProgressSystem.Instance?.ProcessStartupOfflineProgress();
                 TerritoryProgressData progress = TerritoryManager.Instance.ActiveProgress;
 
                 if (progress != null)

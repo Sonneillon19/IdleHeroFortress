@@ -32,6 +32,9 @@ namespace IdleHeroFortress.Progression.Territories
         [Header("Boss Encounter Rules")]
         [Min(1f)] public float BossTimeLimitSeconds = 30f;
         [Min(1)] public int FarmVictoriesBeforeBossRetry = 5;
+        [Tooltip("Use the order of the Bosses list. Retries keep the same boss.")]
+        public bool RotateBossesInOrder;
+        [Min(0)] public int BossHealthPerRotation;
 
         [Header("Enemy Pools")]
         public List<EnemyDefinition> NormalEnemies = new();
@@ -68,6 +71,18 @@ namespace IdleHeroFortress.Progression.Territories
             int safeWave = Mathf.Max(1, waveNumber);
             int safeInterval = Mathf.Max(2, BossInterval);
             return safeWave % safeInterval == 0;
+        }
+
+        internal int GetBossEncounterIndex(int waveNumber) =>
+            Mathf.Max(0, waveNumber / Mathf.Max(2, BossInterval) - 1);
+
+        internal double GetBossRotationHealthBonus(int waveNumber)
+        {
+            if (!RotateBossesInOrder || Bosses == null || Bosses.Count == 0)
+                return 0d;
+
+            int completedRotations = GetBossEncounterIndex(waveNumber) / Bosses.Count;
+            return (double)completedRotations * Mathf.Max(0, BossHealthPerRotation);
         }
 
         public int GetPreviousFarmableWave(int bossWave)

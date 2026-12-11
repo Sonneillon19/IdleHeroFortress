@@ -1,25 +1,24 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Producers;
 using IdleHeroFortress.Economy.ProductionPipeline;
+using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Framework;
 using UnityEngine;
 
 namespace IdleHeroFortress.Offline
 {
     /// <summary>
-    /// Calculates offline production when the player returns to the game.
-    ///
-    /// MVP behavior:
-    /// - Stores the last online UTC timestamp in SaveData.
-    /// - On startup, calculates elapsed offline time.
-    /// - Caps rewarded time to protect balance.
-    /// - Previews producer production through the existing Production Pipeline.
-    /// - Keeps rewards pending until the player presses Claim.
-    /// - Publishes a report for UI/analytics/future missions.
+    /// Resolves offline production and expedition progress at startup, then persists
+    /// the consumed time and pending rewards together.
     /// </summary>
     public sealed class OfflineProgressSystem : MonoBehaviour
     {
@@ -39,12 +38,14 @@ namespace IdleHeroFortress.Offline
         [SerializeField] private string offlinePopupScreenId = "offline_progress";
 
         private bool startupProcessed;
+        private bool paused;
 
         public ProductionReport LastOfflineReport { get; private set; }
         public float LastActualOfflineSeconds { get; private set; }
         public float LastRewardedOfflineSeconds { get; private set; }
         public bool LastWasCapped { get; private set; }
-        public bool HasPendingOfflineReport => LastOfflineReport != null && LastOfflineReport.HasProduction;
+        public OfflineProgressData PendingProgress => SaveManager.Instance?.CurrentSave?.PendingOfflineProgress;
+        public bool HasPendingOfflineReport => PendingProgress?.HasContent == true;
 
         public float MinimumOfflineSeconds => minimumOfflineSeconds;
         public float MaxOfflineSeconds => maxOfflineSeconds;
@@ -69,6 +70,8 @@ namespace IdleHeroFortress.Offline
         {
             // Wait one frame so SaveManager, ResourceSystem and ProducerSystem finish their own Start/Awake setup.
             yield return null;
+            while (TerritoryManager.Instance != null && !TerritoryManager.Instance.IsReady)
+                yield return null;
             ProcessStartupOfflineProgress();
         }
 
@@ -77,68 +80,68 @@ namespace IdleHeroFortress.Offline
             if (startupProcessed)
                 return;
 
-            startupProcessed = true;
+            SaveManager saveManager = SaveManager.Instance;
+            SaveData save = saveManager?.CurrentSave;
+            if (save == null)
+                return;
 
+            startupProcessed = true;
             if (!enableOfflineProgress)
             {
                 SaveCurrentTimestamp(true);
                 return;
             }
 
-            if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
-                return;
-
-            SaveManager.Instance.CurrentSave.EnsureDefaults();
-
-            long lastTicks = SaveManager.Instance.CurrentSave.LastOnlineUtcTicks;
+            save.EnsureDefaults();
+            long lastTicks = save.LastOnlineUtcTicks;
             long nowTicks = DateTime.UtcNow.Ticks;
+            float actualSeconds = lastTicks > 0L && lastTicks <= nowTicks
+                ? (float)TimeSpan.FromTicks(nowTicks - lastTicks).TotalSeconds
+                : 0f;
+            var pending = save.PendingOfflineProgress ?? new OfflineProgressData();
+            bool expeditionChanged = false;
 
-            if (lastTicks <= 0L || lastTicks > nowTicks)
+            if (actualSeconds > 0f && actualSeconds >= minimumOfflineSeconds)
             {
-                SaveManager.Instance.CurrentSave.LastOnlineUtcTicks = nowTicks;
-                SaveManager.Instance?.TrySave();
-                return;
+                float rewardedSeconds = Mathf.Min(actualSeconds, Mathf.Max(0f, maxOfflineSeconds));
+                ProductionReport production = ProducerSystem.Instance?.PreviewProduction(rewardedSeconds, true);
+                if (production != null)
+                {
+                    foreach (ProductionReportEntry entry in production.Entries)
+                        pending.AddReward(entry);
+                }
+
+                expeditionChanged = new OfflineExpeditionSimulator().Simulate(save, TerritoryManager.Instance,
+                    FindAnyObjectByType<HeroSpawner>(), FindAnyObjectByType<EnemySpawner>(), rewardedSeconds, pending);
+
+                pending.ActualSeconds += actualSeconds;
+                pending.RewardedSeconds += rewardedSeconds;
+                pending.WasCapped |= actualSeconds > rewardedSeconds;
             }
 
-            float actualOfflineSeconds = Mathf.Max(0f, (float)new TimeSpan(nowTicks - lastTicks).TotalSeconds);
+            save.LastOnlineUtcTicks = nowTicks;
+            save.PendingOfflineProgress = pending.HasContent ? pending : null;
+            if (expeditionChanged)
+                TerritoryManager.Instance.PersistActiveProgress(false);
+            saveManager.TrySave();
+            if (pending.HasContent)
+                PresentPendingProgress(pending);
+        }
 
-            if (actualOfflineSeconds < minimumOfflineSeconds)
-            {
-                SaveManager.Instance.CurrentSave.LastOnlineUtcTicks = nowTicks;
-                SaveManager.Instance?.TrySave();
-                return;
-            }
+        private void PresentPendingProgress(OfflineProgressData pending)
+        {
+            LastOfflineReport = new ProductionReport(pending.RewardedSeconds);
+            foreach (ProductionReportEntry entry in pending.Rewards)
+                LastOfflineReport.AddEntry(entry);
 
-            float rewardedOfflineSeconds = Mathf.Min(actualOfflineSeconds, maxOfflineSeconds);
-            bool wasCapped = actualOfflineSeconds > rewardedOfflineSeconds;
+            LastActualOfflineSeconds = pending.ActualSeconds;
+            LastRewardedOfflineSeconds = pending.RewardedSeconds;
+            LastWasCapped = pending.WasCapped;
+            EventBus.Publish(new OfflineProgressCalculatedEvent(LastOfflineReport,
+                LastActualOfflineSeconds, LastRewardedOfflineSeconds, LastWasCapped));
 
-            ProductionReport report = null;
-
-            if (ProducerSystem.Instance != null)
-            {
-                report = ProducerSystem.Instance.PreviewProduction(
-                    rewardedOfflineSeconds,
-                    true
-                );
-            }
-
-            if (report != null && report.HasProduction)
-            {
-                LastOfflineReport = report;
-                LastActualOfflineSeconds = actualOfflineSeconds;
-                LastRewardedOfflineSeconds = rewardedOfflineSeconds;
-                LastWasCapped = wasCapped;
-
-                EventBus.Publish(new OfflineProgressCalculatedEvent(
-                    report,
-                    actualOfflineSeconds,
-                    rewardedOfflineSeconds,
-                    wasCapped
-                ));
-
-                if (openPopupAutomatically && ScreenManager.Instance != null)
-                    ScreenManager.Instance.OpenScreen(offlinePopupScreenId);
-            }
+            if (openPopupAutomatically)
+                ScreenManager.Instance?.OpenScreen(offlinePopupScreenId);
         }
 
         public bool ClaimPendingOfflineRewards()
@@ -148,26 +151,37 @@ namespace IdleHeroFortress.Offline
 
         public bool ClaimPendingOfflineRewards(int rewardMultiplier)
         {
-            if (!HasPendingOfflineReport)
+            SaveManager saveManager = SaveManager.Instance;
+            SaveData save = saveManager?.CurrentSave;
+            OfflineProgressData pending = save?.PendingOfflineProgress;
+            ResourceSystem resources = ResourceSystem.Instance;
+            if (pending?.HasContent != true || resources == null)
                 return false;
 
-            if (ProducerSystem.Instance == null)
+            var balances = new Dictionary<ResourceType, (int Previous, int Updated)>();
+            foreach (ProductionReportEntry entry in pending.Rewards)
             {
-                Debug.LogWarning("[OfflineProgressSystem] Cannot claim offline rewards. ProducerSystem is missing.");
+                ResourceType type = entry.ResourceType;
+                if (!balances.TryGetValue(type, out var balance))
+                    balance = (save.GetResourceAmount(type), save.GetResourceAmount(type));
+
+                int updated = (int)Math.Min(int.MaxValue, balance.Updated + (long)entry.AmountProduced * Mathf.Max(1, rewardMultiplier));
+                balances[type] = (balance.Previous, updated);
+                save.SetResourceAmount(type, updated);
+            }
+
+            save.PendingOfflineProgress = null;
+            if (!saveManager.TrySave())
+            {
+                save.PendingOfflineProgress = pending;
+                foreach (var balance in balances)
+                    save.SetResourceAmount(balance.Key, balance.Value.Previous);
                 return false;
             }
 
-            ProducerSystem.Instance.ApplyReportResources(
-                LastOfflineReport,
-                Mathf.Max(1, rewardMultiplier)
-            );
-
-            SaveCurrentTimestamp(false);
+            foreach (var balance in balances)
+                resources.PublishResourceChanged(balance.Key, balance.Value.Previous, balance.Value.Updated);
             ClearPendingOfflineReport();
-
-            if (SaveManager.Instance != null)
-                SaveManager.Instance?.TrySave();
-
             return true;
         }
 
@@ -193,6 +207,7 @@ namespace IdleHeroFortress.Offline
 
         private void OnApplicationPause(bool pauseStatus)
         {
+            paused = pauseStatus;
             if (!pauseStatus || !saveTimestampOnPause)
                 return;
 
@@ -201,7 +216,7 @@ namespace IdleHeroFortress.Offline
 
         private void OnApplicationQuit()
         {
-            if (saveTimestampOnQuit)
+            if (saveTimestampOnQuit && (!paused || !saveTimestampOnPause))
                 SaveCurrentTimestamp(false);
 
             SaveManager.Instance?.TrySave(logSuccess: false);
