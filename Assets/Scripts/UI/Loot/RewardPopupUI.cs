@@ -91,7 +91,7 @@ namespace IdleHeroFortress.UI.Loot
             SetText(itemNameText, request.DisplayName);
             SetText(classificationText, request.Classification);
             SetText(detailsText, request.Details);
-            SetText(queueText, remainingQueueCount > 0 ? $"{remainingQueueCount} more reward" + (remainingQueueCount == 1 ? string.Empty : "s") : string.Empty);
+            SetText(queueText, remainingQueueCount > 0 ? $"En cola: {remainingQueueCount}" : string.Empty);
 
             if (iconImage != null)
             {

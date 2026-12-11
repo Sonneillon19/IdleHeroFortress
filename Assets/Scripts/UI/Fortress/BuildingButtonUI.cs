@@ -55,6 +55,14 @@ namespace IdleHeroFortress.UI.Fortress
             {
                 iconImage.sprite = definition != null ? definition.Icon : null;
                 iconImage.enabled = iconImage.sprite != null;
+
+                if (nameText != null)
+                {
+                    RectTransform label = nameText.rectTransform;
+                    Vector2 upperInset = label.offsetMax;
+                    upperInset.y = iconImage.enabled ? -105f : -8f;
+                    label.offsetMax = upperInset;
+                }
             }
 
             if (button != null)

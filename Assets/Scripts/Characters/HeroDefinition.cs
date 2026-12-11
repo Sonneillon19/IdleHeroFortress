@@ -24,6 +24,7 @@ namespace IdleHeroFortress.Characters
         [Header("Visuals")]
         public GameObject HeroPrefab;
         public Sprite Portrait;
+        public Sprite CombatSprite;
 
         [Header("Progression")]
         public HeroRarity Rarity;

@@ -296,20 +296,38 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         private void ShowPanel(GameObject target)
         {
-            if (overviewPanel != null) overviewPanel.SetActive(target == overviewPanel);
-            if (resourcesPanel != null) resourcesPanel.SetActive(target == resourcesPanel);
-            if (heroesPanel != null) heroesPanel.SetActive(target == heroesPanel);
-            if (equipmentPanel != null) equipmentPanel.SetActive(target == equipmentPanel);
-            if (enemiesPanel != null) enemiesPanel.SetActive(target == enemiesPanel);
-            if (runtimePanel != null) runtimePanel.SetActive(target == runtimePanel);
-            if (lootPanel != null) lootPanel.SetActive(target == lootPanel);
-            if (forgePanel != null) forgePanel.SetActive(target == forgePanel);
-            if (missionsPanel != null) missionsPanel.SetActive(target == missionsPanel);
-            if (territoriesPanel != null) territoriesPanel.SetActive(target == territoriesPanel);
-            if (prestigePanel != null) prestigePanel.SetActive(target == prestigePanel);
-            if (savePanel != null) savePanel.SetActive(target == savePanel);
+            SetPanelActive(overviewPanel, overviewTabButton, target);
+            SetPanelActive(resourcesPanel, resourcesTabButton, target);
+            SetPanelActive(heroesPanel, heroesTabButton, target);
+            SetPanelActive(equipmentPanel, equipmentTabButton, target);
+            SetPanelActive(enemiesPanel, enemiesTabButton, target);
+            SetPanelActive(runtimePanel, runtimeTabButton, target);
+            SetPanelActive(lootPanel, lootTabButton, target);
+            SetPanelActive(forgePanel, forgeTabButton, target);
+            SetPanelActive(missionsPanel, missionsTabButton, target);
+            SetPanelActive(territoriesPanel, territoriesTabButton, target);
+            SetPanelActive(prestigePanel, prestigeTabButton, target);
+            SetPanelActive(savePanel, saveTabButton, target);
             RefreshAll();
         }
+
+        private static void SetPanelActive(GameObject panel, Button tabButton, GameObject target)
+        {
+            bool active = panel != null && panel == target;
+            if (panel != null)
+                panel.SetActive(active);
+
+            if (tabButton == null)
+                return;
+
+            if (tabButton.image != null)
+                tabButton.image.color = active ? new Color32(255, 197, 94, 255) : new Color32(72, 103, 126, 255);
+
+            TMP_Text label = tabButton.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+                label.color = active ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
+        }
+
 
         private void RefreshAll()
         {

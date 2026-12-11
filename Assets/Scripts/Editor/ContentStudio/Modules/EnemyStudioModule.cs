@@ -25,6 +25,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private int goldReward = 1;
         private LootTable lootTable;
         private GameObject prefabTemplateOverride;
+        private Sprite portrait;
+        private Sprite combatSprite;
         private bool autoRegisterInTerritory;
         private TerritoryDefinition targetTerritory;
         private TerritoryPool territoryPool;
@@ -62,6 +64,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             goldReward = Mathf.Max(0, EditorGUILayout.IntField("Gold Fallback", goldReward));
             lootTable = (LootTable)EditorGUILayout.ObjectField("Loot Table", lootTable, typeof(LootTable), false);
             prefabTemplateOverride = (GameObject)EditorGUILayout.ObjectField("Prefab Template", prefabTemplateOverride, typeof(GameObject), false);
+            portrait = ContentStudioAssetUtility.DrawSpriteField("Portrait", portrait);
+            combatSprite = ContentStudioAssetUtility.DrawSpriteField("Combat Sprite", combatSprite);
             autoRegisterInTerritory = EditorGUILayout.Toggle("Register In Territory", autoRegisterInTerritory);
             if (autoRegisterInTerritory)
             {
@@ -127,6 +131,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                 definition.EnemyId = normalizedId;
                 definition.DisplayName = enemyName.Trim();
                 definition.Prefab = prefab;
+                definition.Portrait = portrait;
+                definition.CombatSprite = combatSprite;
                 definition.MaxHealth = maxHealth;
                 definition.AttackDamage = attackDamage;
                 definition.AttackRange = attackRange;
@@ -257,6 +263,9 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
 
                 if (string.IsNullOrWhiteSpace(enemy.DisplayName))
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"'{enemy.name}' has no DisplayName.", enemy);
+                if (enemy.CombatSprite == null)
+                    yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"'{enemy.DisplayName}' has no combat sprite yet.", enemy);
+
                 if (enemy.Prefab == null)
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Error, DisplayName, $"'{enemy.DisplayName}' has no prefab.", enemy);
                 else

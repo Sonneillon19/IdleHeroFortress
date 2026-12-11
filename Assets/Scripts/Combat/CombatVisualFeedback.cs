@@ -26,6 +26,15 @@ namespace IdleHeroFortress.Combat
 
         public float DeathDuration => deathDuration;
 
+        public void RegisterSpriteRenderer(SpriteRenderer renderer)
+        {
+            int index = spriteRenderers.Length;
+            System.Array.Resize(ref spriteRenderers, index + 1);
+            System.Array.Resize(ref originalColors, index + 1);
+            spriteRenderers[index] = renderer;
+            originalColors[index] = renderer.color;
+        }
+
         private void Awake()
         {
             if (visualRoot == null)

@@ -17,7 +17,7 @@ MonoBehaviour:
   description: 
   buildingId: mine
   tier: 2
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: ff1f43a42faf4b55a7e1083a6c6d8afd, type: 3}
   lockedIcon: {fileID: 0}
   resourceType: 0
   baseProductionPerSecond: 5

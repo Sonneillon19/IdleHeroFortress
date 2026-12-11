@@ -34,6 +34,7 @@ namespace IdleHeroFortress.Combat
             attackTimer = 0f;
             int damage = EncounterCombatModifiers.ScaleOutgoingDamage(gameObject, stats.AttackDamage);
 
+            selfHealth.PlayAttackMotion(targetHealth.transform);
             targetHealth.TakeDamage(new DamageInfo(
                 damage,
                 gameObject,

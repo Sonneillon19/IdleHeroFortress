@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: laboratory
   displayName: Laboratory
   description: Investigate and create stuf.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e5a825dc0f63479db239218b32166034, type: 3}
   sortOrder: 3
   targetScreenId: LaboratoryScreen
   comingSoon: 1

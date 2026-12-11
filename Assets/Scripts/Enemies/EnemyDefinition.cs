@@ -16,6 +16,10 @@ namespace IdleHeroFortress.Enemies
         [Header("Prefab")]
         public GameObject Prefab;
 
+        [Header("Presentation")]
+        public Sprite Portrait;
+        public Sprite CombatSprite;
+
         [Header("Base Stats")]
         public int MaxHealth = 50;
         public int AttackDamage = 5;

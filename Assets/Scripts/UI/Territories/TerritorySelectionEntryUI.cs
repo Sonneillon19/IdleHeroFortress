@@ -59,7 +59,7 @@ namespace IdleHeroFortress.UI.Territories
                     : $"Current Wave: {progress.CurrentWave:N0}   |   Highest Wave: {progress.HighestWaveReached:N0}";
 
             if (statusText != null)
-                statusText.text = active ? "ACTIVE" : unlocked ? "AVAILABLE" : "LOCKED";
+                statusText.text = active ? "ACTIVO" : unlocked ? "DISPONIBLE" : "BLOQUEADO";
 
             if (unlockRequirementText != null)
             {
@@ -69,11 +69,19 @@ namespace IdleHeroFortress.UI.Territories
                     : string.Empty;
             }
 
+            bool canTravel = unlocked && !active;
             if (travelButton != null)
-                travelButton.interactable = unlocked && !active;
+            {
+                travelButton.interactable = canTravel;
+                if (travelButton.image != null)
+                    travelButton.image.color = canTravel ? new Color32(255, 197, 94, 255) : new Color32(60, 84, 102, 255);
+            }
 
             if (travelButtonText != null)
-                travelButtonText.text = active ? "Active" : unlocked ? "Travel" : "Locked";
+            {
+                travelButtonText.text = active ? "Aquí" : unlocked ? "Viajar" : "Bloqueado";
+                travelButtonText.color = canTravel ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
+            }
         }
 
         private void HandleTravelClicked()

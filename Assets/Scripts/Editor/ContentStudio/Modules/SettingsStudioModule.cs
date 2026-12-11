@@ -48,6 +48,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                 yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, "Hero Database is not assigned. New heroes cannot be auto-registered.", context.Settings);
             if (context.Settings.EquipmentDatabase == null)
                 yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, "Equipment Database is not assigned. New equipment cannot be auto-registered.", context.Settings);
+            if (context.Settings.ProducerDatabase == null)
+                yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, "Producer Database is not assigned. New producers cannot be registered.", context.Settings);
         }
     }
 }

@@ -30,4 +30,4 @@ MonoBehaviour:
     weight: 5
   - definition: {fileID: 11400000, guid: b26f7c970e5214b44a1b685659f58126, type: 2}
     weight: 2
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f86a8461b0a14c2e8cfa601dd3ed3333, type: 3}

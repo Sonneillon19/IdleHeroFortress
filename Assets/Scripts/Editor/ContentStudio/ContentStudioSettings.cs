@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.Economy.Producers;
 using IdleHeroFortress.Equipment;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio
         public string HeroesRoot = "Assets/GameContent/Heroes";
         public string EnemiesRoot = "Assets/GameContent/Enemies";
         public string EquipmentRoot = "Assets/GameContent/Equipment";
+        public string ProducersRoot = "Assets/GameContent/Producers";
         public string TerritoriesRoot = "Assets/GameContent/Territories";
         public string LootRoot = "Assets/GameContent/Loot";
         public string MissionsRoot = "Assets/GameContent/Missions";
@@ -18,6 +20,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio
         [Header("Databases")]
         public HeroDatabase HeroDatabase;
         public EquipmentDatabase EquipmentDatabase;
+        public ProducerDatabase ProducerDatabase;
 
         [Header("Prefab Templates")]
         [Tooltip("Optional. If assigned, newly created hero prefabs are copied from this configured template.")]

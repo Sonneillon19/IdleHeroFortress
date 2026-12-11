@@ -120,19 +120,19 @@ public sealed class MissionScreenUI : UIScreen
         switch (type)
         {
             case MissionType.Daily:
-                return "Daily Missions";
+                return "Misiones diarias";
 
             case MissionType.Weekly:
-                return "Weekly Missions";
+                return "Misiones semanales";
 
             case MissionType.Achievement:
-                return "Achievements";
+                return "Logros";
 
             case MissionType.Milestone:
-                return "Milestones";
+                return "Hitos";
 
             default:
-                return "Missions";
+                return "Misiones";
         }
     }
 }

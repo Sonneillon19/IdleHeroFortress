@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: forge
   displayName: Forge
   description: Create and Upgrade Objects and stuff.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f8ba30b4843c4f24a731dff3f5db1427, type: 3}
   sortOrder: 2
   targetScreenId: ForgeScreen
   comingSoon: 0

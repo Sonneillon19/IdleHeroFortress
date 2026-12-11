@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: mine
   displayName: Mine
   description: Produces resources over time.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 6126b70e35c848a0aa0b544f460c20c7, type: 3}
   sortOrder: 1
   targetScreenId: mine
   comingSoon: 0

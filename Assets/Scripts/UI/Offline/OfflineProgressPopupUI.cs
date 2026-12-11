@@ -113,8 +113,8 @@ namespace IdleHeroFortress.UI.Offline
                 string actual = FormatDuration(evt.ActualOfflineSeconds);
                 string rewarded = FormatDuration(evt.RewardedOfflineSeconds);
                 timeAwayText.text = evt.WasCapped
-                    ? $"You were away for {actual}. Rewarded time: {rewarded}."
-                    : $"You were away for {actual}.";
+                    ? $"Tiempo fuera: {actual} · Tiempo recompensado: {rewarded}"
+                    : $"Tiempo fuera: {actual}";
             }
 
             int totalGold = report != null
@@ -122,13 +122,13 @@ namespace IdleHeroFortress.UI.Offline
                 : 0;
 
             if (totalRewardText != null)
-                totalRewardText.text = $"Total: +{ResourceAmountFormatter.FormatAmount(totalGold)} Gold";
+                totalRewardText.text = $"Total: +{ResourceAmountFormatter.FormatAmount(totalGold)} Oro";
 
             if (capNoticeText != null)
             {
                 capNoticeText.gameObject.SetActive(evt.WasCapped);
                 capNoticeText.text = evt.WasCapped
-                    ? "Offline rewards reached the current MVP cap."
+                    ? "Alcanzaste el límite de recompensas offline."
                     : string.Empty;
             }
 

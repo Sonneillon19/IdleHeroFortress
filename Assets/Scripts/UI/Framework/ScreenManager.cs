@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Managers;
@@ -22,11 +23,13 @@ namespace IdleHeroFortress.UI.Framework
 
         [Header("Navigation")]
         [SerializeField] private bool keepHistory = true;
+        [SerializeField] private bool restoreDefaultOnClose;
 
         private readonly Dictionary<string, UIScreen> screensById = new();
         private readonly Stack<string> history = new();
 
         public UIScreen CurrentScreen { get; private set; }
+        public event Action<UIScreen> CurrentScreenChanged;
 
         private void Awake()
         {
@@ -42,7 +45,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private void Start()
         {
-            if (openDefaultOnStart && !string.IsNullOrWhiteSpace(defaultScreenId))
+            if (CurrentScreen == null && openDefaultOnStart && !string.IsNullOrWhiteSpace(defaultScreenId))
                 OpenScreen(defaultScreenId, false);
         }
 
@@ -106,6 +109,7 @@ namespace IdleHeroFortress.UI.Framework
                 GameManager.Instance.ChangeState(CurrentScreen.TargetGameState);
 
             CurrentScreen.Open();
+            CurrentScreenChanged?.Invoke(CurrentScreen);
 
             return true;
         }
@@ -115,8 +119,17 @@ namespace IdleHeroFortress.UI.Framework
             if (CurrentScreen == null)
                 return;
 
+            if (restoreDefaultOnClose && IsScreenRegistered(defaultScreenId))
+            {
+                history.Clear();
+                if (CurrentScreen.ScreenId != defaultScreenId)
+                    OpenScreen(defaultScreenId, false);
+                return;
+            }
+
             CurrentScreen.Close();
             CurrentScreen = null;
+            CurrentScreenChanged?.Invoke(null);
         }
 
         public bool Back()

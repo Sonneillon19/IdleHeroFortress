@@ -21,6 +21,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private float skillCooldown = 5f;
         private int skillPower = 20;
         private GameObject prefabTemplateOverride;
+        private Sprite portrait;
+        private Sprite combatSprite;
         private Vector2 browseScroll;
         private string search = string.Empty;
 
@@ -59,6 +61,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             skillCooldown = Mathf.Max(0.05f, EditorGUILayout.FloatField("Skill Cooldown", skillCooldown));
             skillPower = Mathf.Max(0, EditorGUILayout.IntField("Skill Power", skillPower));
             prefabTemplateOverride = (GameObject)EditorGUILayout.ObjectField("Prefab Template", prefabTemplateOverride, typeof(GameObject), false);
+            portrait = ContentStudioAssetUtility.DrawSpriteField("Portrait", portrait);
+            combatSprite = ContentStudioAssetUtility.DrawSpriteField("Combat Sprite", combatSprite);
 
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Generate Id", GUILayout.Width(110f)))
@@ -134,6 +138,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                 definition.SkillCooldown = skillCooldown;
                 definition.SkillPower = skillPower;
                 definition.HeroPrefab = prefab;
+                definition.Portrait = portrait;
+                definition.CombatSprite = combatSprite;
 
                 AssetDatabase.CreateAsset(definition, definitionPath);
                 ContentStudioDatabaseUtility.AddReference(context.Settings.HeroDatabase, "heroes", definition, "Register Hero");
@@ -227,6 +233,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"Prefab for '{hero.HeroName}' has no HeroUnit component.", hero.HeroPrefab);
                 if (hero.Portrait == null)
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"'{hero.HeroName}' has no portrait yet.", hero);
+                if (hero.CombatSprite == null)
+                    yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"'{hero.HeroName}' has no combat sprite yet.", hero);
                 if (hero.BaseHealth <= 0)
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Error, DisplayName, $"'{hero.HeroName}' BaseHealth must be greater than zero.", hero);
 

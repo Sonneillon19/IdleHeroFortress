@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: treasury
   displayName: Treasury
   description: Gold and shiny stuff.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 12cd88dbbaee453c934e298ca8878473, type: 3}
   sortOrder: 6
   targetScreenId: TreasuryScreen
   comingSoon: 1

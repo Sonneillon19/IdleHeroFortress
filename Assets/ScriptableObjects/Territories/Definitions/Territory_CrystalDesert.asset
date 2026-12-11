@@ -16,7 +16,7 @@ MonoBehaviour:
   DisplayName: Crystal Desert
   Description: A hostile desert covered in ancient crystals.
   Icon: {fileID: 0}
-  StartsUnlocked: 0
+  StartsUnlocked: 1
   UnlockCombination: 0
   UnlockConditions:
   - ConditionType: 1
@@ -27,12 +27,18 @@ MonoBehaviour:
   BaseEnemiesPerWave: 3
   MaxEnemiesPerWave: 50
   EnemiesIncreaseEveryWaves: 2
+  BossTimeLimitSeconds: 30
+  FarmVictoriesBeforeBossRetry: 5
   NormalEnemies:
   - {fileID: 11400000, guid: e9ca47f84ddd2094383cd386e23b08b0, type: 2}
   - {fileID: 11400000, guid: 579d418a80a2de045bf2dc6aa337f395, type: 2}
   - {fileID: 11400000, guid: 4bbeea599e9227146a06fead202e667e, type: 2}
   EliteEnemies: []
   Bosses: []
+  EncounterLootTable: {fileID: 0}
+  BossBonusLootTable: {fileID: 0}
+  NormalRewardRolls: 1
+  BossRewardRolls: 3
   ResourceDrops:
   - ResourceType: 0
     MinAmount: 2
@@ -51,5 +57,6 @@ MonoBehaviour:
     Multiplier: 1.15
   - ModifierType: 6
     Multiplier: 1.1
+  LegacyTree: {fileID: 0}
   Background: {fileID: 0}
   Music: {fileID: 0}

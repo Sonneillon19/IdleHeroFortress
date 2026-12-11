@@ -15,6 +15,7 @@ MonoBehaviour:
   EnemyId: enemy_contentstudio_test
   DisplayName: ContentStudio Test Enemy
   Prefab: {fileID: 6275102745179610025, guid: 9db7d19db28b08c45a9ec6a1eb1d96e1, type: 3}
+  CombatSprite: {fileID: 21300000, guid: 501a48b030904117a8a9e093bebb24d0, type: 3}
   MaxHealth: 50
   AttackDamage: 5
   AttackRange: 1.5

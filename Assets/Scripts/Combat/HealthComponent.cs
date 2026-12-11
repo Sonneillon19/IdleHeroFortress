@@ -21,6 +21,15 @@ namespace IdleHeroFortress.Combat
         public CombatTeam Team => isEnemy ? CombatTeam.Enemies : CombatTeam.Heroes;
 
         private bool deathStarted;
+        private CombatAttackMotion attackMotion;
+
+        internal void SetAttackMotion(CombatAttackMotion motion) => attackMotion = motion;
+
+        internal void PlayAttackMotion(Transform target)
+        {
+            if (IsAlive && attackMotion != null)
+                attackMotion.Play(target);
+        }
 
         private void Awake()
         {
@@ -98,6 +107,8 @@ namespace IdleHeroFortress.Combat
                 return;
 
             deathStarted = true;
+            if (attackMotion != null)
+                attackMotion.enabled = false;
 
             if (isEnemy)
                 EventBus.Publish(new EnemyDiedEvent(gameObject, combatStats.GoldReward));

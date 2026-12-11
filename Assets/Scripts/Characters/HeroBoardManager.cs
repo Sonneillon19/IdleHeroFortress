@@ -67,7 +67,11 @@ namespace IdleHeroFortress.Characters
                     slot.transform.localRotation = Quaternion.identity;
                     slot.name = $"HeroSlot_{column}_{row}";
                     slot.Initialize(column, row);
-                    slot.gameObject.SetActive(showSlotVisuals);
+                    if (!showSlotVisuals)
+                    {
+                        foreach (Renderer renderer in slot.GetComponentsInChildren<Renderer>(true))
+                            renderer.enabled = false;
+                    }
                     slots.Add(slot);
                 }
             }

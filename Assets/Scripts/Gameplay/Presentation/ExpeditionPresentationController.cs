@@ -38,6 +38,9 @@ namespace IdleHeroFortress.Gameplay.Presentation
         private bool hasPresentedEncounter;
 
         public bool IsTransitioning => transitionCoroutine != null;
+        public float TransitionProgress => Mathf.InverseLerp(
+            transitionStartOffset, transitionTargetOffset, totalTravelOffset);
+        public bool IsRetreating => transitionTargetOffset < transitionStartOffset;
         public float TotalTravelOffset => totalTravelOffset;
         public static bool IsAvailable => Instance != null && Instance.isActiveAndEnabled;
 

@@ -3,6 +3,8 @@ using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 
@@ -14,9 +16,12 @@ namespace IdleHeroFortress.UI
         [SerializeField] private WaveManager waveManager;
 
         [Header("Labels")]
+        [SerializeField] private TMP_Text territoryText;
         [SerializeField] private TMP_Text waveText;
         [SerializeField] private TMP_Text enemiesText;
         [SerializeField] private TMP_Text goldText;
+        [SerializeField] private string wavePrefix = "Wave: ";
+        [SerializeField] private string goldPrefix = "Gold: ";
 
         [Header("Wave Text Feedback")]
         [SerializeField] private bool animateWaveText = true;
@@ -51,6 +56,8 @@ namespace IdleHeroFortress.UI
             EventBus.Subscribe<GoldChangedEvent>(OnGoldChanged);
             EventBus.Subscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
             EventBus.Subscribe<WaveStartedEvent>(OnWaveStarted);
+            EventBus.Subscribe<TerritoryChangedEvent>(OnTerritoryChanged);
+            RefreshAll();
         }
 
         private void OnDisable()
@@ -58,6 +65,7 @@ namespace IdleHeroFortress.UI
             EventBus.Unsubscribe<GoldChangedEvent>(OnGoldChanged);
             EventBus.Unsubscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
             EventBus.Unsubscribe<WaveStartedEvent>(OnWaveStarted);
+            EventBus.Unsubscribe<TerritoryChangedEvent>(OnTerritoryChanged);
 
             if (wavePulseRoutine != null)
                 StopCoroutine(wavePulseRoutine);
@@ -88,7 +96,7 @@ namespace IdleHeroFortress.UI
         private void OnWaveProgressChanged(WaveProgressChangedEvent eventData)
         {
             if (waveText != null)
-                waveText.text = $"Wave: {eventData.Wave}";
+                waveText.text = $"{wavePrefix}{eventData.Wave}";
 
             UpdateEnemyCount();
             UpdateGoldFromSave();
@@ -99,7 +107,7 @@ namespace IdleHeroFortress.UI
             if (waveText == null)
                 return;
 
-            waveText.text = $"Wave: {eventData.WaveNumber}";
+            waveText.text = $"{wavePrefix}{eventData.WaveNumber}";
             bool isBossWave = waveManager != null && waveManager.IsBossWave;
             waveText.color = isBossWave ? bossWaveColor : regularWaveColor;
 
@@ -133,9 +141,21 @@ namespace IdleHeroFortress.UI
 
         private void RefreshAll()
         {
+            UpdateTerritory();
             UpdateWaveInfo();
             UpdateEnemyCount();
             UpdateGoldFromSave();
+        }
+
+        private void OnTerritoryChanged(TerritoryChangedEvent _)
+        {
+            UpdateTerritory();
+        }
+
+        private void UpdateTerritory()
+        {
+            if (territoryText != null)
+                territoryText.text = TerritoryManager.Instance?.ActiveTerritory?.DisplayName ?? "—";
         }
 
         private void UpdateWaveInfo()
@@ -145,7 +165,7 @@ namespace IdleHeroFortress.UI
 
             if (waveText != null)
             {
-                waveText.text = $"Wave: {waveManager.CurrentWave}";
+                waveText.text = $"{wavePrefix}{waveManager.CurrentWave}";
                 waveText.color = waveManager.IsBossWave ? bossWaveColor : regularWaveColor;
             }
         }
@@ -195,7 +215,7 @@ namespace IdleHeroFortress.UI
         private void UpdateGold(int goldAmount)
         {
             if (goldText != null)
-                goldText.text = $"Gold: {goldAmount}";
+                goldText.text = $"{goldPrefix}{ResourceAmountFormatter.FormatAmount(goldAmount)}";
         }
 
         private void ResetWaveTextVisual()

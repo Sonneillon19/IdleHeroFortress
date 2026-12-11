@@ -15,6 +15,7 @@ MonoBehaviour:
   EnemyId: goblin
   DisplayName: Goblin
   Prefab: {fileID: 6275102745179610025, guid: e2227a77a05c58b4f806b0b555669d9d, type: 3}
+  CombatSprite: {fileID: 21300000, guid: d0067f3171db46768e0ab0c8177b5e9a, type: 3}
   MaxHealth: 50
   AttackDamage: 5
   AttackRange: 1.5

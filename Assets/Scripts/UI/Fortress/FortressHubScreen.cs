@@ -4,6 +4,7 @@ using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Fortress;
 using IdleHeroFortress.UI.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI.Fortress
 {
@@ -32,6 +33,8 @@ namespace IdleHeroFortress.UI.Fortress
 
         protected override void OnOpen()
         {
+            ResizeBuildingGrid();
+
             if (clearPlaceholderOnOpen && panelHost != null)
                 panelHost.HideAll();
 
@@ -51,6 +54,25 @@ namespace IdleHeroFortress.UI.Fortress
             // notifications, upgrade availability, etc.
         }
 
+        private void OnRectTransformDimensionsChange()
+        {
+            if (IsOpen)
+                ResizeBuildingGrid();
+        }
+
+        private void ResizeBuildingGrid()
+        {
+            if (buildingButtonParent is not RectTransform rect ||
+                !rect.TryGetComponent(out GridLayoutGroup grid) ||
+                grid.constraint != GridLayoutGroup.Constraint.FixedColumnCount)
+                return;
+
+            int columns = Mathf.Max(1, grid.constraintCount);
+            float width = rect.rect.width - grid.padding.horizontal - grid.spacing.x * (columns - 1);
+            if (width > 0)
+                grid.cellSize = new Vector2(Mathf.Floor(width / columns), grid.cellSize.y);
+        }
+
         public void BuildBuildingButtons()
         {
             if (buildingButtonParent == null || buildingButtonPrefab == null)
@@ -65,7 +87,7 @@ namespace IdleHeroFortress.UI.Fortress
 
             foreach (BuildingDefinition building in orderedBuildings)
             {
-                if (building == null)
+                if (!CanOpenBuilding(building))
                     continue;
 
                 BuildingButtonUI button = Instantiate(buildingButtonPrefab, buildingButtonParent);
@@ -91,13 +113,7 @@ namespace IdleHeroFortress.UI.Fortress
 
             EventBus.Publish(new BuildingSelectedEvent(building));
 
-            bool canOpenScreen =
-                !building.ComingSoon &&
-                !string.IsNullOrWhiteSpace(building.TargetScreenId) &&
-                ScreenManager.Instance != null &&
-                ScreenManager.Instance.IsScreenRegistered(building.TargetScreenId);
-
-            if (canOpenScreen)
+            if (CanOpenBuilding(building))
             {
                 ScreenManager.Instance.OpenScreen(building.TargetScreenId);
                 return;
@@ -105,6 +121,15 @@ namespace IdleHeroFortress.UI.Fortress
 
             if (panelHost != null)
                 panelHost.ShowPlaceholder(building);
+        }
+
+        private static bool CanOpenBuilding(BuildingDefinition building)
+        {
+            ScreenManager screenManager = ScreenManager.Instance;
+            return building != null &&
+                   !building.ComingSoon &&
+                   screenManager != null &&
+                   screenManager.IsScreenRegistered(building.TargetScreenId);
         }
 
         private void ClearButtons()

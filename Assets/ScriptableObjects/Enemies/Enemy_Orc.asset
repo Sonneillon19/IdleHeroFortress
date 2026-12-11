@@ -15,6 +15,7 @@ MonoBehaviour:
   EnemyId: orc
   DisplayName: Orc
   Prefab: {fileID: 6275102745179610025, guid: e75fade0488195545b17b0c966d7b590, type: 3}
+  CombatSprite: {fileID: 21300000, guid: b0c0f63d989a4439b9578a6b3e8007e5, type: 3}
   MaxHealth: 50
   AttackDamage: 5
   AttackRange: 1.5

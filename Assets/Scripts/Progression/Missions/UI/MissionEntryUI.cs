@@ -73,13 +73,18 @@ public class MissionEntryUI : MonoBehaviour
 
         bool canClaim = state == MissionClaimState.Completed;
         if (claimButton != null)
+        {
             claimButton.interactable = canClaim;
+            if (claimButton.image != null)
+                claimButton.image.color = canClaim ? new Color32(255, 197, 94, 255) : new Color32(60, 84, 102, 255);
+        }
 
         if (claimButtonText != null)
         {
             claimButtonText.text = state == MissionClaimState.Claimed
-                ? "Claimed"
-                : canClaim ? "Claim" : "In Progress";
+                ? "Reclamada"
+                : canClaim ? "Reclamar" : "En progreso";
+            claimButtonText.color = canClaim ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
         }
 
         if (completedIndicator != null)

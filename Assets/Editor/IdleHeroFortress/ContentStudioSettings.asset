@@ -15,12 +15,16 @@ MonoBehaviour:
   HeroesRoot: Assets/GameContent/Heroes
   EnemiesRoot: Assets/GameContent/Enemies
   EquipmentRoot: Assets/GameContent/Equipment
+  ProducersRoot: Assets/GameContent/Producers
   TerritoriesRoot: Assets/GameContent/Territories
   LootRoot: Assets/GameContent/Loot
   MissionsRoot: Assets/GameContent/Missions
   HeroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  EquipmentDatabase: {fileID: 11400000, guid: e805debc06c40304f9cb56029d04bd1a, type: 2}
+  ProducerDatabase: {fileID: 11400000, guid: ff90a4b41829ae84fb47623cf7c8d4b2, type: 2}
   HeroPrefabTemplate: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
-  EnemyPrefabTemplate: {fileID: 0}
+  EnemyPrefabTemplate: {fileID: 6275102745179610025, guid: 9f6bb07955c6fdc4b96134f8a52e661d, type: 3}
   AutoPingCreatedAsset: 1
   AutoSelectCreatedAsset: 1
   CreateSupportFolders: 1
+  ConfirmDestructiveActions: 1

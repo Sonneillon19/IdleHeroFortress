@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: library
   displayName: Library
   description: Unknow Knowledge.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: ff873f0800434794b2fa14ebec6a7e31, type: 3}
   sortOrder: 4
   targetScreenId: LibraryScreen
   comingSoon: 1

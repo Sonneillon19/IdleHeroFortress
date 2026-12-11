@@ -26,6 +26,7 @@ namespace IdleHeroFortress.UI.Forge
         [SerializeField] private GameObject salvageTabRoot;
         [SerializeField] private GameObject craftTabRoot;
         [SerializeField] private GameObject refinementTabRoot;
+        [SerializeField] private Image[] tabBackgrounds;
 
         [Header("Shared Inventory")]
         [SerializeField] private Transform inventoryContent;
@@ -88,7 +89,7 @@ namespace IdleHeroFortress.UI.Forge
 
         protected override void OnRefresh()
         {
-            if (titleText != null) titleText.text = "Forge";
+            if (titleText != null) titleText.text = "Forja";
             RefreshResources();
             ValidateSelection();
             RebuildInventory();
@@ -109,6 +110,26 @@ namespace IdleHeroFortress.UI.Forge
             if (salvageTabRoot != null) salvageTabRoot.SetActive(salvage);
             if (craftTabRoot != null) craftTabRoot.SetActive(craft);
             if (refinementTabRoot != null) refinementTabRoot.SetActive(refinement);
+
+            if (tabBackgrounds == null)
+                return;
+
+            int active = upgrade ? 0 : salvage ? 1 : craft ? 2 : 3;
+            for (int i = 0; i < tabBackgrounds.Length; i++)
+            {
+                Image background = tabBackgrounds[i];
+                if (background == null)
+                    continue;
+
+                bool selected = i == active;
+                background.color = selected ? new Color32(255, 197, 94, 255) : new Color32(72, 103, 126, 255);
+                TMP_Text label = background.GetComponentInChildren<TMP_Text>();
+                if (label != null)
+                {
+                    label.color = selected ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
+                    label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                }
+            }
         }
 
         private void RebuildInventory()

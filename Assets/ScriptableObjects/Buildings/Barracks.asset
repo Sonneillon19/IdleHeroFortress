@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Barracks
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Fortress.BuildingDefinition
   buildingId: barracks
-  displayName: Barracks
+  displayName: Cuartel
   description: Manage heroes and active army.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b7e974db7d0d49318a89dd4c9be830ef, type: 3}
   sortOrder: 0
   targetScreenId: BarracksScreen
   comingSoon: 0

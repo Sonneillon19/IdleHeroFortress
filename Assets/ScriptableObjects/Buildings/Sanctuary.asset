@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: sanctuary
   displayName: Sanctuary
   description: Pray for the weaks.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 44726a9bcab4420494400e4aa01aa4b9, type: 3}
   sortOrder: 5
   targetScreenId: SanctuaryScreen
   comingSoon: 1

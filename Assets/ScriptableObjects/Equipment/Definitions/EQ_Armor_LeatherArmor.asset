@@ -24,4 +24,4 @@ MonoBehaviour:
   minimumAffixes: 0
   maximumAffixes: 0
   affixPool: []
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 53705758cfde4bcb8a5d1e78a3673291, type: 3}

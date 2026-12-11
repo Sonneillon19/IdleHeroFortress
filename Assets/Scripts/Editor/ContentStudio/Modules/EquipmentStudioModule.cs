@@ -52,7 +52,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             statValue = EditorGUILayout.FloatField("Initial Stat Value", statValue);
             minimumAffixes = Mathf.Max(0, EditorGUILayout.IntField("Minimum Affixes", minimumAffixes));
             maximumAffixes = Mathf.Max(minimumAffixes, EditorGUILayout.IntField("Maximum Affixes", maximumAffixes));
-            icon = (Sprite)EditorGUILayout.ObjectField("Icon", icon, typeof(Sprite), false);
+            icon = ContentStudioAssetUtility.DrawSpriteField("Icon", icon);
 
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Generate Id", GUILayout.Width(110f)))

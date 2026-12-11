@@ -13,6 +13,7 @@ namespace IdleHeroFortress.Characters
         [SerializeField] private AutoTargetComponent autoTarget;
 
         private float skillTimer;
+        private HealthComponent selfHealth;
 
         private void Awake()
         {
@@ -21,6 +22,8 @@ namespace IdleHeroFortress.Characters
 
             if (autoTarget == null)
                 autoTarget = GetComponent<AutoTargetComponent>();
+
+            selfHealth = GetComponent<HealthComponent>();
         }
 
         private void Update()
@@ -67,6 +70,7 @@ namespace IdleHeroFortress.Characters
 
             int damage = EncounterCombatModifiers.ScaleOutgoingDamage(gameObject, baseDamage);
 
+            selfHealth?.PlayAttackMotion(target.transform);
             for (int i = 0; i < hitCount && target.IsAlive; i++)
             {
                 target.TakeDamage(new DamageInfo(
@@ -80,10 +84,11 @@ namespace IdleHeroFortress.Characters
 
         private void UseHeal(HeroDefinition definition)
         {
-            HealthComponent selfHealth = GetComponent<HealthComponent>();
-
             if (selfHealth != null && selfHealth.IsAlive)
+            {
+                selfHealth.PlayAttackMotion(null);
                 selfHealth.Heal(definition.SkillPower);
+            }
         }
     }
 }

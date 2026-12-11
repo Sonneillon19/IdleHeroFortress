@@ -15,6 +15,7 @@ MonoBehaviour:
   EnemyId: wolf
   DisplayName: Wolf
   Prefab: {fileID: 6275102745179610025, guid: 9f6bb07955c6fdc4b96134f8a52e661d, type: 3}
+  CombatSprite: {fileID: 21300000, guid: 6f4312c5cd764157834ef67390693cad, type: 3}
   MaxHealth: 50
   AttackDamage: 5
   AttackRange: 1.5
