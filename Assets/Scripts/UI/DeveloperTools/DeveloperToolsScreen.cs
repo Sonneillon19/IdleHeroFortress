@@ -522,7 +522,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
         {
             DeveloperToolsService service = DeveloperToolsService.Instance;
             string result = service != null ? service.ValidateEnemy(definition) : "DeveloperToolsService unavailable";
-            if (targetText != null) targetText.text = result;
+            if (targetText != null) targetText.text = result == "VALID" ? "Valid" : "See feedback";
             Execute(result == "VALID"
                 ? DeveloperToolResult.Ok($"{definition.DisplayName}: VALID")
                 : DeveloperToolResult.Fail($"{definition.DisplayName}: {result}"));

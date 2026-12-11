@@ -55,8 +55,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             {
                 nameText.text =
                     $"{definition.DisplayName}\n" +
-                    $"<size=70%>{definition.EnemyId} · Base HP {definition.MaxHealth:N0} · " +
-                    $"{(definition.IsBoss ? "BOSS" : "NORMAL")}</size>";
+                    $"<size=75%>{(definition.IsBoss ? "Boss" : "Normal")} · Wave {definition.MinWave}+ · {definition.MaxHealth:N0} base HP</size>";
             }
         }
 
