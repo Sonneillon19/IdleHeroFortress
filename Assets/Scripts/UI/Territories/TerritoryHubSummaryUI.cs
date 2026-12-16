@@ -15,11 +15,18 @@ namespace IdleHeroFortress.UI.Territories
         [SerializeField] private TMP_Text currentWaveText;
         [SerializeField] private TMP_Text highestWaveText;
         [SerializeField] private Button travelButton;
+        [SerializeField] private bool showQuickExpedition;
         [SerializeField] private string territorySelectionScreenId = "territory_selection";
+        private QuickExpeditionView quickExpedition;
 
         private void Awake()
         {
             travelButton?.onClick.AddListener(OpenTerritorySelection);
+            if (showQuickExpedition && travelButton != null && territoryNameText != null)
+            {
+                quickExpedition = gameObject.AddComponent<QuickExpeditionView>();
+                quickExpedition.Initialize(travelButton, territoryNameText);
+            }
         }
 
         private void OnEnable()
@@ -53,6 +60,7 @@ namespace IdleHeroFortress.UI.Territories
 
             if (travelButton != null)
                 travelButton.interactable = manager != null && manager.IsReady;
+            quickExpedition?.Refresh();
         }
 
         private void OpenTerritorySelection()

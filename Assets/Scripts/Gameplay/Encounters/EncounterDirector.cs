@@ -258,22 +258,24 @@ namespace IdleHeroFortress.Gameplay.Encounters
         internal static EncounterContext CreateContextForProgress(
             TerritoryDefinition territory, int waveNumber, TerritoryProgressData progress, bool offlineSimulation)
         {
+            TerritoryProgressData snapshot = offlineSimulation ? progress : null;
             if (territory.IsBossWave(waveNumber))
-                return CreateContext(territory, waveNumber, progress?.BossRetryCount ?? 0, offlineSimulation);
+                return CreateContext(territory, waveNumber, progress?.BossRetryCount ?? 0, offlineSimulation, snapshot);
 
             int farmSeed = progress?.IsFarming == true
                 ? unchecked(progress.BossRetryCount * 397 ^ progress.FarmVictoriesSinceBossFailure)
                 : 0;
             return new EncounterContext(territory, waveNumber, ResolveEncounterType(territory, waveNumber),
-                BuildDeterministicSeed(territory.TerritoryId, waveNumber, farmSeed), 0, offlineSimulation);
+                BuildDeterministicSeed(territory.TerritoryId, waveNumber, farmSeed), 0, offlineSimulation, snapshot);
         }
 
         private static EncounterContext CreateContext(
-            TerritoryDefinition territory, int waveNumber, int retryCount, bool offlineSimulation)
+            TerritoryDefinition territory, int waveNumber, int retryCount, bool offlineSimulation,
+            TerritoryProgressData progressSnapshot = null)
         {
             int wave = Mathf.Max(1, waveNumber);
             return new EncounterContext(territory, wave, ResolveEncounterType(territory, wave),
-                BuildDeterministicSeed(territory.TerritoryId, wave, retryCount), retryCount, offlineSimulation);
+                BuildDeterministicSeed(territory.TerritoryId, wave, retryCount), retryCount, offlineSimulation, progressSnapshot);
         }
 
         private static EncounterType ResolveEncounterType(

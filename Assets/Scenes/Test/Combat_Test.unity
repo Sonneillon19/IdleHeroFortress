@@ -2878,6 +2878,7 @@ MonoBehaviour:
   currentWaveText: {fileID: 417714884}
   highestWaveText: {fileID: 209340457}
   travelButton: {fileID: 1924916668}
+  showQuickExpedition: 1
   territorySelectionScreenId: territory_selection
 --- !u!114 &106662773
 MonoBehaviour:

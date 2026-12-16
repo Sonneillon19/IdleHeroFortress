@@ -11,16 +11,19 @@ namespace IdleHeroFortress.Equipment.Runtime
     {
         public static EquipmentStatTotals Resolve(string heroId)
         {
+            return Resolve(heroId, SaveManager.Instance?.CurrentSave);
+        }
+
+        internal static EquipmentStatTotals Resolve(string heroId, SaveData save)
+        {
             if (string.IsNullOrWhiteSpace(heroId) ||
-                SaveManager.Instance == null ||
-                SaveManager.Instance.CurrentSave == null ||
+                save == null ||
                 EquipmentService.Instance == null ||
                 EquipmentService.Instance.Database == null)
             {
                 return EquipmentStatTotals.Empty;
             }
 
-            SaveData save = SaveManager.Instance.CurrentSave;
             save.EnsureDefaults();
             HeroEquipmentData loadout = save.Equipment.GetHeroLoadout(heroId);
             if (loadout == null)

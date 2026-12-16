@@ -111,7 +111,9 @@ namespace IdleHeroFortress.Offline
                         pending.AddReward(entry);
                 }
 
-                expeditionChanged = new OfflineExpeditionSimulator().Simulate(save, TerritoryManager.Instance,
+                TerritoryManager territoryManager = TerritoryManager.Instance;
+                expeditionChanged = new OfflineExpeditionSimulator().Simulate(save, territoryManager?.ActiveTerritory,
+                    territoryManager?.ActiveProgress,
                     FindAnyObjectByType<HeroSpawner>(), FindAnyObjectByType<EnemySpawner>(), rewardedSeconds, pending);
 
                 pending.ActualSeconds += actualSeconds;

@@ -25,6 +25,8 @@ MonoBehaviour:
   CombatSprite: {fileID: 21300000, guid: bdc2540a42064d3da4ba75627fcafae3, type: 3}
   Rarity: 0
   HeroMaterial: {fileID: 2100000, guid: 00243726c94181342bf218a2aa410c2b, type: 2}
-  SkillType: 1
+  SkillType: 2
   SkillCooldown: 4
   SkillPower: 18
+  SkillPowerPerLevel: 2
+  SkillPowerPerRank: 0

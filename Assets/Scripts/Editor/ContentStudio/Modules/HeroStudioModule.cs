@@ -20,6 +20,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private HeroSkillType skillType;
         private float skillCooldown = 5f;
         private int skillPower = 20;
+        private int skillPowerPerLevel;
+        private int skillPowerPerRank;
         private GameObject prefabTemplateOverride;
         private Sprite portrait;
         private Sprite combatSprite;
@@ -60,6 +62,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             skillType = (HeroSkillType)EditorGUILayout.EnumPopup("Skill Type", skillType);
             skillCooldown = Mathf.Max(0.05f, EditorGUILayout.FloatField("Skill Cooldown", skillCooldown));
             skillPower = Mathf.Max(0, EditorGUILayout.IntField("Skill Power", skillPower));
+            skillPowerPerLevel = Mathf.Max(0, EditorGUILayout.IntField("Skill Power per Hero Level", skillPowerPerLevel));
+            skillPowerPerRank = Mathf.Max(0, EditorGUILayout.IntField("Skill Power per Rank", skillPowerPerRank));
             prefabTemplateOverride = (GameObject)EditorGUILayout.ObjectField("Prefab Template", prefabTemplateOverride, typeof(GameObject), false);
             portrait = ContentStudioAssetUtility.DrawSpriteField("Portrait", portrait);
             combatSprite = ContentStudioAssetUtility.DrawSpriteField("Combat Sprite", combatSprite);
@@ -137,6 +141,8 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                 definition.SkillType = skillType;
                 definition.SkillCooldown = skillCooldown;
                 definition.SkillPower = skillPower;
+                definition.SkillPowerPerLevel = skillPowerPerLevel;
+                definition.SkillPowerPerRank = skillPowerPerRank;
                 definition.HeroPrefab = prefab;
                 definition.Portrait = portrait;
                 definition.CombatSprite = combatSprite;

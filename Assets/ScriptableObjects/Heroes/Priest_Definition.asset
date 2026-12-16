@@ -28,3 +28,5 @@ MonoBehaviour:
   SkillType: 3
   SkillCooldown: 6
   SkillPower: 20
+  SkillPowerPerLevel: 4
+  SkillPowerPerRank: 0

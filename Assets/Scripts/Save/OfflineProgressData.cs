@@ -14,6 +14,7 @@ namespace IdleHeroFortress.Save
         public bool WasCapped;
         public int ExpeditionStartWave;
         public int ExpeditionCurrentWave;
+        public int ExpeditionHighestClearedWave;
         public int WavesCleared;
         public int FarmVictories;
         public int BlockedBossWave;

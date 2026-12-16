@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using IdleHeroFortress.DeveloperTools;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Progression.Prestige;
@@ -131,6 +132,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
         private readonly List<DeveloperForgeRecipeRowUI> forgeRecipeRows = new();
         private readonly List<DeveloperMissionRowUI> missionRows = new();
         private Action pendingConfirmedAction;
+        private TMP_InputField quickExpeditionHoursInput;
 
         protected override void OnInitialize()
         {
@@ -152,6 +154,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             clearEnemySandboxButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ClearEnemySandbox() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             resumeExpeditionButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ResumeExpeditionAfterSandbox() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             refreshRuntimeButton?.onClick.AddListener(RefreshAll);
+            CreateQuickExpeditionControls();
             presentMaterialButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.PresentDebugLoot(LootType.Material) ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             presentRareEquipmentButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.PresentDebugEquipment(IdleHeroFortress.Equipment.EquipmentRarity.Rare) ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             skipLootPresentationButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.SkipAllLootPresentation() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
@@ -183,6 +186,67 @@ namespace IdleHeroFortress.UI.DeveloperTools
         protected override void OnRefresh()
         {
             RefreshAll();
+        }
+
+        private void CreateQuickExpeditionControls()
+        {
+            if (runtimePanel == null || runtimeInspectorText == null || refreshRuntimeButton == null ||
+                prestigeAmountInput == null)
+                return;
+
+            Transform parent = runtimePanel.transform;
+            TMP_Text hoursLabel = Instantiate(runtimeInspectorText, parent);
+            hoursLabel.name = "QuickExpeditionHoursLabel";
+            hoursLabel.text = "Horas a simular";
+            hoursLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            PlaceQuickExpeditionControl(hoursLabel.rectTransform, 0f, 24f, 180f);
+
+            quickExpeditionHoursInput = Instantiate(prestigeAmountInput, parent);
+            quickExpeditionHoursInput.name = "QuickExpeditionHours";
+            quickExpeditionHoursInput.contentType = TMP_InputField.ContentType.Standard;
+            quickExpeditionHoursInput.lineType = TMP_InputField.LineType.SingleLine;
+            quickExpeditionHoursInput.keyboardType = TouchScreenKeyboardType.DecimalPad;
+            quickExpeditionHoursInput.characterLimit = 10;
+            quickExpeditionHoursInput.SetTextWithoutNotify(
+                DeveloperToolsService.DefaultQuickExpeditionHours.ToString(CultureInfo.InvariantCulture));
+            if (quickExpeditionHoursInput.placeholder is TMP_Text placeholder)
+                placeholder.text = "8";
+            PlaceQuickExpeditionControl((RectTransform)quickExpeditionHoursInput.transform, 0f, 205f, 120f);
+
+            Button preview = Instantiate(refreshRuntimeButton, parent);
+            preview.name = "QuickExpeditionPreviewButton";
+            preview.onClick = new Button.ButtonClickedEvent();
+            preview.onClick.AddListener(ShowQuickExpeditionPreview);
+            TMP_Text previewLabel = preview.GetComponentInChildren<TMP_Text>(true);
+            if (previewLabel != null)
+                previewLabel.text = "Simular exploración";
+            PlaceQuickExpeditionControl((RectTransform)preview.transform, 1f, -24f, 270f);
+
+            RectTransform details = runtimeInspectorText.rectTransform;
+            details.offsetMax -= new Vector2(0f, 72f);
+        }
+
+        private static void PlaceQuickExpeditionControl(RectTransform rect, float edge, float offset, float width)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(edge, 1f);
+            rect.pivot = new Vector2(edge, 0.5f);
+            rect.anchoredPosition = new Vector2(offset, -128f);
+            rect.sizeDelta = new Vector2(width, 52f);
+        }
+
+        private void ShowQuickExpeditionPreview()
+        {
+            string input = quickExpeditionHoursInput.text.Trim();
+            if (!float.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out float hours) &&
+                !float.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out hours))
+            {
+                runtimeInspectorText.text = "Introduce una duración válida en horas.";
+                return;
+            }
+
+            DeveloperToolResult result = DeveloperToolsService.Instance?.PreviewQuickExpedition(hours)
+                ?? DeveloperToolResult.Fail("Dev Tools no está disponible.");
+            runtimeInspectorText.text = result.Message;
         }
 
         private void BuildRows()

@@ -8,13 +8,19 @@ namespace IdleHeroFortress.Progression.Meta
     {
         public static float Resolve(TerritoryDefinition territory, MetaModifierType modifierType, float baseMultiplier = 1f)
         {
-            float result = Mathf.Max(0f, baseMultiplier);
             if (territory == null || territory.LegacyTree == null)
-                return result;
+                return Mathf.Max(0f, baseMultiplier);
 
             TerritoryProgressData progress = TerritoryManager.Instance?.GetProgress(territory.TerritoryId);
             progress?.EnsureDefaults();
-            if (progress == null)
+            return ResolveSnapshot(territory, progress, modifierType, baseMultiplier);
+        }
+
+        internal static float ResolveSnapshot(TerritoryDefinition territory, TerritoryProgressData progress,
+            MetaModifierType modifierType, float baseMultiplier = 1f)
+        {
+            float result = Mathf.Max(0f, baseMultiplier);
+            if (progress == null || territory == null || territory.LegacyTree == null)
                 return result;
 
             TerritoryMetaTreeDefinition tree = territory.LegacyTree;

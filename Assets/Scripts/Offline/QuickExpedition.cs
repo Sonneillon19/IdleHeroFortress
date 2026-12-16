@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Combat;
+using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Enemies;
+using IdleHeroFortress.Gameplay.Expedition;
+using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Save;
+using UnityEngine;
+
+namespace IdleHeroFortress.Offline
+{
+    internal static class QuickExpedition
+    {
+        internal const float PlayerHours = 8f;
+        private static readonly TimeSpan Cooldown = TimeSpan.FromHours(24);
+
+        internal sealed class Preview
+        {
+            public SaveData Source;
+            public string Inputs;
+            public string TerritoryId;
+            public string TerritoryName;
+            public int StartingWave;
+            public float Hours;
+            public TerritoryProgressData Progress;
+            public OfflineProgressData Report;
+        }
+
+        internal static TimeSpan Remaining(SaveData save)
+        {
+            long ready = save?.QuickExpeditionReadyAtUtcTicks ?? 0L;
+            return TimeSpan.FromTicks(Math.Max(0L, ready - DateTime.UtcNow.Ticks));
+        }
+
+        internal static bool TryPreview(float hours, out Preview preview, out string error)
+        {
+            preview = null;
+            TerritoryManager manager = TerritoryManager.Instance;
+            TerritoryDefinition territory = manager?.ActiveTerritory;
+            SaveData current = SaveManager.Instance?.CurrentSave;
+            TerritoryProgressData original = manager?.ActiveProgress;
+            if (current == null || original == null)
+                return Fail("La partida todavía no está lista.", out error);
+            if (territory == null || territory.TerritoryId != OfflineExpeditionSimulator.SupportedTerritoryId)
+                return Fail("Exploración rápida está disponible en Forgotten Forest.", out error);
+
+            HeroSpawner heroes = UnityEngine.Object.FindAnyObjectByType<HeroSpawner>();
+            EnemySpawner enemies = UnityEngine.Object.FindAnyObjectByType<EnemySpawner>();
+            if (heroes == null || heroes.Database == null || heroes.Board == null || !heroes.Board.IsReady ||
+                enemies == null || !enemies.SupportsOfflineSimulation)
+                return Fail("La escena de combate todavía no está lista para simular.", out error);
+
+            SaveData snapshot = Clone(current);
+            TerritoryProgressData progress = snapshot.GetTerritoryProgress(territory.TerritoryId);
+            if (progress == null)
+                return Fail("La partida no tiene progreso guardado para Forgotten Forest.", out error);
+            if (snapshot.Army.SelectedHeroIds.Count == 0)
+                return Fail("Añade al menos un héroe al ejército.", out error);
+
+            preview = new Preview
+            {
+                Source = current,
+                Inputs = CaptureInputs(current, original),
+                TerritoryId = territory.TerritoryId,
+                TerritoryName = territory.DisplayName,
+                StartingWave = progress.CurrentWave,
+                Hours = hours,
+                Progress = progress,
+                Report = new OfflineProgressData()
+            };
+            new OfflineExpeditionSimulator().Simulate(snapshot, territory, progress, heroes, enemies,
+                hours * 3600f, preview.Report);
+            error = null;
+            return true;
+        }
+
+        internal static bool TryApply(Preview preview, out string error)
+        {
+            SaveManager saveManager = SaveManager.Instance;
+            SaveData live = saveManager?.CurrentSave;
+            TerritoryManager manager = TerritoryManager.Instance;
+            TerritoryProgressData liveProgress = manager?.ActiveProgress;
+            ExpeditionRuntimeManager runtime = ExpeditionRuntimeManager.Instance;
+            EnemySpawner enemies = UnityEngine.Object.FindAnyObjectByType<EnemySpawner>();
+            if (live == null || liveProgress == null || runtime == null || enemies == null ||
+                runtime.IsTransitioning || enemies.IsDeveloperSandboxActive ||
+                UnityEngine.Object.FindAnyObjectByType<WaveManager>() == null)
+                return Fail("La expedición no está lista. Vuelve a intentarlo.", out error);
+            if (Remaining(live) > TimeSpan.Zero)
+                return Fail("Exploración rápida sigue en recarga.", out error);
+            if (preview == null || !ReferenceEquals(live, preview.Source) ||
+                manager.ActiveTerritory?.TerritoryId != preview.TerritoryId ||
+                !string.Equals(preview.Inputs, CaptureInputs(live, liveProgress), StringComparison.Ordinal))
+                return Fail("La expedición o la formación cambió. Vuelve a calcular la vista previa.", out error);
+            if (preview.Report.WavesCleared == 0 && preview.Report.FarmVictories == 0)
+                return Fail("La formación no ganó ningún combate. La recarga sigue disponible.", out error);
+
+            SaveData candidate = Clone(live);
+            TerritoryProgressData candidateProgress = candidate.GetTerritoryProgress(preview.TerritoryId);
+            if (candidateProgress == null)
+                return Fail("El progreso guardado del territorio no está disponible.", out error);
+
+            CopyWaveState(preview.Progress, candidateProgress);
+            MirrorWaveState(candidate, candidateProgress);
+            candidate.QuickExpeditionReadyAtUtcTicks = DateTime.UtcNow.Add(Cooldown).Ticks;
+            var balances = new Dictionary<ResourceType, (int Previous, int Updated)>();
+            foreach (var entry in preview.Report.Rewards)
+            {
+                ResourceType type = entry.ResourceType;
+                int previous = candidate.GetResourceAmount(type);
+                int updated = (int)Math.Min(int.MaxValue, (long)previous + entry.AmountProduced);
+                balances[type] = (previous, updated);
+                candidate.SetResourceAmount(type, updated);
+            }
+
+            if (!saveManager.TrySaveSnapshot(candidate))
+                return Fail("No se pudo guardar la exploración. Puedes volver a intentarlo.", out error);
+
+            CopyWaveState(candidateProgress, liveProgress);
+            MirrorWaveState(live, liveProgress);
+            live.QuickExpeditionReadyAtUtcTicks = candidate.QuickExpeditionReadyAtUtcTicks;
+            foreach (var balance in balances)
+                live.SetResourceAmount(balance.Key, balance.Value.Updated);
+
+            runtime.RestartActiveTerritory("Exploración rápida aplicada.");
+            manager.PersistActiveProgress(false);
+            foreach (var balance in balances)
+                ResourceSystem.Instance?.PublishResourceChanged(balance.Key, balance.Value.Previous, balance.Value.Updated);
+
+            error = null;
+            return true;
+        }
+
+        internal static string Describe(Preview preview, bool applied = false)
+        {
+            var lines = new List<string>
+            {
+                $"<b>{preview.TerritoryName} · {preview.Hours:0.##} h simuladas</b>",
+                $"Oleada {preview.StartingWave:N0} → {preview.Progress.CurrentWave:N0}",
+                $"Oleadas superadas: {preview.Report.WavesCleared:N0} · Farmeo: {preview.Report.FarmVictories:N0}",
+                preview.Report.ExpeditionHighestClearedWave > 0
+                    ? $"Mayor oleada vencida: {preview.Report.ExpeditionHighestClearedWave:N0}"
+                    : "Sin oleadas vencidas."
+            };
+            if (preview.Progress.IsFarming)
+                lines.Add($"Jefe pendiente: {preview.Progress.BlockedBossWave:N0} · Farmeo: {preview.Progress.FarmWave:N0}");
+
+            lines.Add(string.Empty);
+            lines.Add(applied ? "<b>Recursos recibidos</b>" : "<b>Recursos previstos</b>");
+            if (preview.Report.Rewards.Count == 0)
+                lines.Add("Sin recursos.");
+            else
+                lines.Add(string.Join(" · ", preview.Report.Rewards.ConvertAll(entry =>
+                    $"+{entry.AmountProduced:N0} {ResourceName(entry.ResourceType)}")));
+            return string.Join("\n", lines);
+        }
+
+        private static string ResourceName(ResourceType type) => type switch
+        {
+            ResourceType.Gold => "oro",
+            ResourceType.Wood => "madera",
+            ResourceType.Stone => "piedra",
+            ResourceType.Food => "comida",
+            ResourceType.Crystal => "cristal",
+            ResourceType.ForgeDust => "Polvo de Forja",
+            _ => type.ToString()
+        };
+
+        private static SaveData Clone(SaveData source)
+        {
+            SaveData copy = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(source));
+            copy.EnsureDefaults();
+            return copy;
+        }
+
+        private static string CaptureInputs(SaveData save, TerritoryProgressData progress) =>
+            JsonUtility.ToJson(new SaveData
+            {
+                Army = save.Army,
+                HeroProgress = save.HeroProgress,
+                Equipment = save.Equipment,
+                TerritoryProgress = new List<TerritoryProgressData> { progress }
+            });
+
+        private static void CopyWaveState(TerritoryProgressData from, TerritoryProgressData to)
+        {
+            to.CurrentWave = from.CurrentWave;
+            to.HighestWaveReached = from.HighestWaveReached;
+            to.HighestWaveThisPrestigeCycle = from.HighestWaveThisPrestigeCycle;
+            to.IsFarming = from.IsFarming;
+            to.FarmWave = from.FarmWave;
+            to.BlockedBossWave = from.BlockedBossWave;
+            to.BossRetryCount = from.BossRetryCount;
+            to.FarmVictoriesSinceBossFailure = from.FarmVictoriesSinceBossFailure;
+        }
+
+        private static void MirrorWaveState(SaveData save, TerritoryProgressData progress)
+        {
+            save.CombatProgress.SetCurrentWave(progress.CurrentWave);
+            save.CombatProgress.BestWaveReached = Math.Max(save.CombatProgress.BestWaveReached, progress.HighestWaveReached);
+            save.CurrentStage = progress.CurrentWave;
+        }
+
+        private static bool Fail(string message, out string error)
+        {
+            error = message;
+            return false;
+        }
+    }
+}

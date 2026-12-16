@@ -92,11 +92,16 @@ namespace IdleHeroFortress.Managers
                 CurrentSave = new SaveData();
             }
 
-            CurrentSave.EnsureDefaults();
+            return TrySaveSnapshot(CurrentSave, logSuccess);
+        }
+
+        internal bool TrySaveSnapshot(SaveData snapshot, bool logSuccess = true)
+        {
+            snapshot.EnsureDefaults();
 
             try
             {
-                string json = JsonUtility.ToJson(CurrentSave, true);
+                string json = JsonUtility.ToJson(snapshot, true);
                 string temporaryPath = SavePath + ".tmp";
                 File.WriteAllText(temporaryPath, json);
                 if (File.Exists(SavePath))

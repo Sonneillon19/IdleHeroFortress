@@ -1,4 +1,5 @@
 using IdleHeroFortress.Combat;
+using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Gameplay.Encounters;
@@ -28,37 +29,31 @@ namespace IdleHeroFortress.Characters
 
         private void Update()
         {
-            if (heroUnit == null || heroUnit.Definition == null)
+            if (heroUnit == null || selfHealth == null || !selfHealth.IsAlive)
+                return;
+
+            HeroSkillStats skill = heroUnit.RuntimeSkill;
+            if (skill.Type == HeroSkillType.None)
                 return;
 
             float deltaTime = TimeManager.Instance != null ? TimeManager.Instance.DeltaTime : Time.deltaTime;
             skillTimer += deltaTime;
 
-            if (skillTimer < heroUnit.Definition.SkillCooldown)
+            if (skillTimer < skill.Cooldown)
                 return;
 
             skillTimer = 0f;
-            UseSkill();
+            UseSkill(skill);
         }
 
-        private void UseSkill()
+        private void UseSkill(HeroSkillStats skill)
         {
-            HeroDefinition definition = heroUnit.Definition;
+            if (skill.DamageHits > 0)
+                DamageCurrentTarget(skill.Power, skill.DamageHits);
+            else if (skill.Type == HeroSkillType.Heal)
+                UseHeal(skill.Healing);
 
-            switch (definition.SkillType)
-            {
-                case HeroSkillType.PowerStrike:
-                    DamageCurrentTarget(definition.SkillPower, 1);
-                    break;
-                case HeroSkillType.QuickShot:
-                    DamageCurrentTarget(definition.SkillPower, 2);
-                    break;
-                case HeroSkillType.Heal:
-                    UseHeal(definition);
-                    break;
-            }
-
-            EventBus.Publish(new SkillUsedEvent(definition.SkillType.ToString(), gameObject));
+            EventBus.Publish(new SkillUsedEvent(skill.Type.ToString(), gameObject));
         }
 
         private void DamageCurrentTarget(int baseDamage, int hitCount)
@@ -82,12 +77,12 @@ namespace IdleHeroFortress.Characters
             }
         }
 
-        private void UseHeal(HeroDefinition definition)
+        private void UseHeal(int amount)
         {
             if (selfHealth != null && selfHealth.IsAlive)
             {
                 selfHealth.PlayAttackMotion(null);
-                selfHealth.Heal(definition.SkillPower);
+                selfHealth.Heal(amount);
             }
         }
     }

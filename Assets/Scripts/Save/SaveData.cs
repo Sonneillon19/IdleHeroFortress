@@ -16,6 +16,7 @@ namespace IdleHeroFortress.Save
         public int HighestFortressRating;
         public long LastOnlineUtcTicks;
         public OfflineProgressData PendingOfflineProgress;
+        public long QuickExpeditionReadyAtUtcTicks;
 
         public List<ResourceAmountData> Resources = new();
 
@@ -59,6 +60,11 @@ namespace IdleHeroFortress.Save
 
             UnlockedHeroes ??= new List<string>();
             HeroProgress ??= new List<HeroProgressData>();
+            foreach (HeroProgressData hero in HeroProgress)
+            {
+                if (hero != null)
+                    hero.SkillRank = Math.Max(1, hero.SkillRank);
+            }
             Equipment ??= new EquipmentSaveData();
             Army ??= new ArmySaveData();
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
@@ -457,6 +463,7 @@ namespace IdleHeroFortress.Save
     {
         public string HeroId;
         public int Level;
+        public int SkillRank = 1;
         public int MergeTier;
         public int Experience;
     }

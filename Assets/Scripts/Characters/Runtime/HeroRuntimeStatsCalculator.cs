@@ -1,5 +1,7 @@
 using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.Save;
 using UnityEngine;
 
 namespace IdleHeroFortress.Characters.Runtime
@@ -27,6 +29,24 @@ namespace IdleHeroFortress.Characters.Runtime
             int level,
             string heroId)
         {
+            return Calculate(definition, level, EquipmentStatResolver.Resolve(heroId),
+                TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroHealthMultiplier),
+                TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroAttackSpeedMultiplier),
+                TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier));
+        }
+
+        internal static HeroRuntimeStats CalculateSnapshot(HeroDefinition definition, int level, SaveData save,
+            TerritoryDefinition territory, TerritoryProgressData progress)
+        {
+            return Calculate(definition, level, EquipmentStatResolver.Resolve(definition?.HeroId, save),
+                TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progress, MetaModifierType.HeroHealthMultiplier),
+                TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progress, MetaModifierType.HeroAttackSpeedMultiplier),
+                TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progress, MetaModifierType.HeroUpgradeCostMultiplier));
+        }
+
+        private static HeroRuntimeStats Calculate(HeroDefinition definition, int level, EquipmentStatTotals equipmentStats,
+            float healthMultiplier, float attackSpeedMultiplier, float upgradeCostMultiplier)
+        {
             int safeLevel = Mathf.Max(1, level);
 
             if (definition == null)
@@ -41,14 +61,8 @@ namespace IdleHeroFortress.Characters.Runtime
                 );
             }
 
-            EquipmentStatTotals equipmentStats = EquipmentStatResolver.Resolve(heroId);
-
             int baseHealth = definition.BaseHealth + ((safeLevel - 1) * HealthPerLevel);
             int baseDamage = definition.BaseDamage + ((safeLevel - 1) * DamagePerLevel);
-
-            float healthMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroHealthMultiplier);
-            float attackSpeedMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroAttackSpeedMultiplier);
-            float upgradeCostMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
 
             return new HeroRuntimeStats(
                 safeLevel,

@@ -1,6 +1,7 @@
 using System;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Save;
 using UnityEngine;
 
 namespace IdleHeroFortress.Gameplay.Encounters
@@ -53,7 +54,8 @@ namespace IdleHeroFortress.Gameplay.Encounters
             EncounterType type,
             int seed,
             int currentRetryCount = 0,
-            bool isOfflineSimulation = false)
+            bool isOfflineSimulation = false,
+            TerritoryProgressData progressSnapshot = null)
         {
             territoryId = territory != null ? territory.TerritoryId : string.Empty;
             waveNumber = Mathf.Max(1, wave);
@@ -68,30 +70,30 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (IsBoss)
                 bossRotationHealthBonus = territory.GetBossRotationHealthBonus(waveNumber);
 
-            heroDamageMultiplier = TerritoryRuntimeModifierResolver.Resolve(
-                territory,
+            float ResolveModifier(MetaModifierType modifier, float multiplier) =>
+                progressSnapshot == null
+                    ? TerritoryRuntimeModifierResolver.Resolve(territory, modifier, multiplier)
+                    : TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progressSnapshot, modifier, multiplier);
+
+            heroDamageMultiplier = ResolveModifier(
                 MetaModifierType.HeroDamageMultiplier,
                 territory.GetModifier(TerritoryModifierType.HeroDamageMultiplier, 1f));
-            enemyHealthMultiplier = TerritoryRuntimeModifierResolver.Resolve(
-                territory,
+            enemyHealthMultiplier = ResolveModifier(
                 MetaModifierType.EnemyHealthMultiplier,
                 territory.GetModifier(TerritoryModifierType.EnemyHealthMultiplier, 1f));
             enemyDefenseMultiplier = territory.GetModifier(
                 TerritoryModifierType.EnemyDefenseMultiplier,
                 1f);
-            bossHealthMultiplier = TerritoryRuntimeModifierResolver.Resolve(
-                territory,
+            bossHealthMultiplier = ResolveModifier(
                 MetaModifierType.BossHealthMultiplier,
                 territory.GetModifier(TerritoryModifierType.BossHealthMultiplier, 1f));
             bossTimerMultiplier = territory.GetModifier(
                 TerritoryModifierType.BossTimerMultiplier,
                 1f);
-            goldRewardMultiplier = TerritoryRuntimeModifierResolver.Resolve(
-                territory,
+            goldRewardMultiplier = ResolveModifier(
                 MetaModifierType.GoldRewardMultiplier,
                 territory.GetModifier(TerritoryModifierType.GoldRewardMultiplier, 1f));
-            resourceDropMultiplier = TerritoryRuntimeModifierResolver.Resolve(
-                territory,
+            resourceDropMultiplier = ResolveModifier(
                 MetaModifierType.ResourceDropMultiplier,
                 territory.GetModifier(TerritoryModifierType.ResourceDropMultiplier, 1f));
         }

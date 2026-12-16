@@ -24,6 +24,7 @@ namespace IdleHeroFortress.Characters
         public string HeroName => heroDefinition != null ? heroDefinition.HeroName : "Unknown Hero";
         public int Level => level;
         public HeroRuntimeStats RuntimeStats { get; private set; }
+        public HeroSkillStats RuntimeSkill { get; private set; }
         public int CurrentUpgradeCost => RuntimeStats.UpgradeCost > 0
             ? RuntimeStats.UpgradeCost
             : HeroRuntimeStatsCalculator.CalculateUpgradeCost(level);
@@ -81,6 +82,8 @@ namespace IdleHeroFortress.Characters
                 level,
                 HeroId
             );
+            int rank = SaveManager.Instance?.CurrentSave?.GetHeroProgress(HeroId)?.SkillRank ?? 1;
+            RuntimeSkill = HeroSkillStats.Calculate(heroDefinition, level, rank);
 
             CombatStats combatStats = healthComponent.GetStats();
 

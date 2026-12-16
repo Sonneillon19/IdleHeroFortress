@@ -17,6 +17,7 @@ using IdleHeroFortress.Gameplay.Expedition;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Loot.Presentation;
 using IdleHeroFortress.Loot;
+using IdleHeroFortress.Offline;
 using IdleHeroFortress.Progression.Prestige;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
@@ -27,6 +28,9 @@ namespace IdleHeroFortress.DeveloperTools
     /// <summary>Development-only facade over real game systems.</summary>
     public sealed class DeveloperToolsService : MonoBehaviour
     {
+        internal const float DefaultQuickExpeditionHours = 8f;
+        internal const float MaximumQuickExpeditionHours = 168f;
+
         public static DeveloperToolsService Instance { get; private set; }
 
         [Header("Availability")]
@@ -325,6 +329,18 @@ namespace IdleHeroFortress.DeveloperTools
         public IReadOnlyList<MissionDefinition> GetMissions()
         {
             return MissionSystem.Instance?.Database?.Missions ?? (IReadOnlyList<MissionDefinition>)Array.Empty<MissionDefinition>();
+        }
+
+        public DeveloperToolResult PreviewQuickExpedition(float hours)
+        {
+            if (!TryBegin(out DeveloperToolResult failure))
+                return failure;
+            if (float.IsNaN(hours) || hours <= 0f || hours > MaximumQuickExpeditionHours)
+                return DeveloperToolResult.Fail($"Introduce una duración mayor que 0 y de hasta {MaximumQuickExpeditionHours:0} horas.");
+
+            return QuickExpedition.TryPreview(hours, out var preview, out string error)
+                ? DeveloperToolResult.Ok(QuickExpedition.Describe(preview) + "\nVista previa. La partida permanece intacta.")
+                : DeveloperToolResult.Fail(error);
         }
 
         public DeveloperToolResult RunLootTable(LootTable table, int simulations, int? seed, bool grant)

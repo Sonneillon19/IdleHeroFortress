@@ -36,5 +36,7 @@ namespace IdleHeroFortress.Characters
         public HeroSkillType SkillType;
         public float SkillCooldown = 5f;
         public int SkillPower = 20;
+        [Min(0)] public int SkillPowerPerLevel;
+        [Min(0)] public int SkillPowerPerRank;
     }
 }

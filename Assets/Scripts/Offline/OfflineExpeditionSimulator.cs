@@ -15,20 +15,18 @@ namespace IdleHeroFortress.Offline
 {
     internal sealed class OfflineExpeditionSimulator
     {
-        private const string SupportedTerritoryId = "forgotten_forest";
+        internal const string SupportedTerritoryId = "forgotten_forest";
         private readonly LootResolver lootResolver = new();
 
-        internal bool Simulate(SaveData save, TerritoryManager manager, HeroSpawner heroes, EnemySpawner enemies,
-            float availableSeconds, OfflineProgressData report)
+        internal bool Simulate(SaveData save, TerritoryDefinition territory, TerritoryProgressData progress,
+            HeroSpawner heroes, EnemySpawner enemies, float availableSeconds, OfflineProgressData report)
         {
-            TerritoryDefinition territory = manager?.ActiveTerritory;
-            TerritoryProgressData progress = manager?.ActiveProgress;
             if (territory == null || territory.TerritoryId != SupportedTerritoryId || progress == null ||
                 heroes == null || heroes.Database == null || heroes.Board == null ||
                 enemies == null || !enemies.SupportsOfflineSimulation)
                 return false;
 
-            var party = BuildParty(save, heroes);
+            var party = BuildParty(save, heroes, territory, progress);
             if (party.Count == 0)
                 return false;
 
@@ -71,6 +69,7 @@ namespace IdleHeroFortress.Offline
                 }
 
                 CollectRewards(territory, context, lineup, rewards);
+                report.ExpeditionHighestClearedWave = Mathf.Max(report.ExpeditionHighestClearedWave, wave);
                 if (progress.IsFarming && !context.IsBoss)
                 {
                     report.FarmVictories++;
@@ -99,10 +98,10 @@ namespace IdleHeroFortress.Offline
             return true;
         }
 
-        private static List<(HeroDefinition Definition, HeroRuntimeStats Stats, Vector3 Position)> BuildParty(
-            SaveData save, HeroSpawner spawner)
+        private static List<(HeroSkillStats Skill, HeroRuntimeStats Stats, Vector3 Position)> BuildParty(
+            SaveData save, HeroSpawner spawner, TerritoryDefinition territory, TerritoryProgressData progressSnapshot)
         {
-            var party = new List<(HeroDefinition, HeroRuntimeStats, Vector3)>();
+            var party = new List<(HeroSkillStats, HeroRuntimeStats, Vector3)>();
             int index = 0;
             foreach (ArmySlot assignment in ArmyData.FromSaveData(save.Army).Slots)
             {
@@ -117,8 +116,11 @@ namespace IdleHeroFortress.Offline
                 if (hero == null || hero.HeroPrefab == null)
                     continue;
 
-                int level = save.GetHeroProgress(hero.HeroId)?.Level ?? 1;
-                party.Add((hero, HeroRuntimeStatsCalculator.Calculate(hero, level, hero.HeroId), slot.transform.position));
+                HeroProgressData progress = save.GetHeroProgress(hero.HeroId);
+                int level = progress?.Level ?? 1;
+                var skill = HeroSkillStats.Calculate(hero, level, progress?.SkillRank ?? 1);
+                party.Add((skill, HeroRuntimeStatsCalculator.CalculateSnapshot(hero, level, save, territory, progressSnapshot),
+                    slot.transform.position));
             }
             return party;
         }
@@ -126,7 +128,7 @@ namespace IdleHeroFortress.Offline
         // The current expedition has stationary enemies with offense disabled. Estimate
         // time to defeat each target from the reachable party's sustained attack rate.
         private static float EstimateFight(
-            List<(HeroDefinition Definition, HeroRuntimeStats Stats, Vector3 Position)> party,
+            List<(HeroSkillStats Skill, HeroRuntimeStats Stats, Vector3 Position)> party,
             EnemySpawner spawner, EncounterContext context, List<EnemyDefinition> lineup)
         {
             float seconds = 0f;
@@ -148,14 +150,14 @@ namespace IdleHeroFortress.Offline
                         damagePerSecond += damage / cooldown;
                     }
 
-                    int hits = hero.Definition.SkillType == HeroSkillType.QuickShot ? 2 :
-                        hero.Definition.SkillType == HeroSkillType.PowerStrike ? 1 : 0;
-                    int skillDamage = ScaleDamage(hero.Definition.SkillPower, context);
-                    if (hits > 0 && skillDamage > 0)
+                    // The party takes no damage in this simulation, so healing
+                    // has no effect on time to defeat the target.
+                    int skillDamage = ScaleDamage(hero.Skill.Power, context);
+                    if (hero.Skill.DamageHits > 0 && skillDamage > 0)
                     {
-                        float skillCooldown = Mathf.Max(0.05f, hero.Definition.SkillCooldown);
+                        float skillCooldown = hero.Skill.Cooldown;
                         firstAttack = Mathf.Min(firstAttack, skillCooldown);
-                        damagePerSecond += hits * skillDamage / skillCooldown;
+                        damagePerSecond += (float)hero.Skill.DamageHits * skillDamage / skillCooldown;
                     }
                 }
 
