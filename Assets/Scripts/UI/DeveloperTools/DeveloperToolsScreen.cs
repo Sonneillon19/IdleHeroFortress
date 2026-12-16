@@ -164,6 +164,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             saveNowButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.SaveNow() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             reloadButton?.onClick.AddListener(() => AskConfirmation("Reload the save from disk? Unsaved runtime changes will be lost.", () => Execute(DeveloperToolsService.Instance?.ReloadFromDisk() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable."))));
             freshSaveButton?.onClick.AddListener(() => AskConfirmation("DELETE the current local save and create a fresh one? This cannot be undone.", () => Execute(DeveloperToolsService.Instance?.CreateFreshSave() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable."))));
+            AddReplayTutorialButton();
             confirmationAcceptButton?.onClick.AddListener(AcceptConfirmation);
             confirmationCancelButton?.onClick.AddListener(CancelConfirmation);
             if (prestigeAmountInput != null && string.IsNullOrWhiteSpace(prestigeAmountInput.text)) prestigeAmountInput.text = "10";
@@ -247,6 +248,24 @@ namespace IdleHeroFortress.UI.DeveloperTools
             DeveloperToolResult result = DeveloperToolsService.Instance?.PreviewQuickExpedition(hours)
                 ?? DeveloperToolResult.Fail("Dev Tools no está disponible.");
             runtimeInspectorText.text = result.Message;
+        }
+
+        private void AddReplayTutorialButton()
+        {
+            if (freshSaveButton == null || reloadButton == null)
+                return;
+
+            Button replay = Instantiate(reloadButton, freshSaveButton.transform.parent);
+            replay.name = "ReplayFirstRunTutorialButton";
+            var rect = (RectTransform)replay.transform;
+            var freshRect = (RectTransform)freshSaveButton.transform;
+            rect.anchoredPosition = freshRect.anchoredPosition - new Vector2(0f, freshRect.rect.height + 6f);
+            TMP_Text label = replay.GetComponentInChildren<TMP_Text>(true);
+            if (label != null)
+                label.text = "Repetir tutorial";
+            replay.onClick = new Button.ButtonClickedEvent();
+            replay.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ReplayFirstRunTutorial()
+                ?? DeveloperToolResult.Fail("Dev Tools no está disponible.")));
         }
 
         private void BuildRows()

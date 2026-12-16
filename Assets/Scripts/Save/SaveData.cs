@@ -17,6 +17,7 @@ namespace IdleHeroFortress.Save
         public long LastOnlineUtcTicks;
         public OfflineProgressData PendingOfflineProgress;
         public long QuickExpeditionReadyAtUtcTicks;
+        public bool FirstRunTutorialPending;
 
         public List<ResourceAmountData> Resources = new();
 

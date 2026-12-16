@@ -66,7 +66,7 @@ namespace IdleHeroFortress.Managers
         /// </summary>
         public void CreateNewSave()
         {
-            CurrentSave = new SaveData();
+            CurrentSave = new SaveData { FirstRunTutorialPending = true };
             CurrentSave.EnsureDefaults();
         }
 

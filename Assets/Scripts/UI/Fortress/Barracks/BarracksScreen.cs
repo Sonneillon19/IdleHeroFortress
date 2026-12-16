@@ -27,6 +27,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [SerializeField] private BarracksArmyTabUI armyTab;
         [SerializeField] private BarracksHeroesTabUI heroesTab;
 
+        public bool ShowingArmy { get; private set; }
+
         protected override void OnOpen()
         {
             if (openArmyTabByDefault)
@@ -46,6 +48,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
 
         public void ShowArmyTab()
         {
+            ShowingArmy = true;
             UpdateTabStyle(armyTabBackground, true);
             UpdateTabStyle(heroesTabBackground, false);
             if (armyTabRoot != null)
@@ -60,6 +63,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
 
         public void ShowHeroesTab()
         {
+            ShowingArmy = false;
             UpdateTabStyle(armyTabBackground, false);
             UpdateTabStyle(heroesTabBackground, true);
             if (armyTabRoot != null)

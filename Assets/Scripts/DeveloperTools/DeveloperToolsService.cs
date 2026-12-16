@@ -21,6 +21,8 @@ using IdleHeroFortress.Offline;
 using IdleHeroFortress.Progression.Prestige;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Fortress;
+using IdleHeroFortress.UI.Framework;
 using UnityEngine;
 
 namespace IdleHeroFortress.DeveloperTools
@@ -543,7 +545,24 @@ namespace IdleHeroFortress.DeveloperTools
             SaveManager.Instance.DeleteSave(); ResourceSystem.Instance?.EnsureResourceSaveData();
             ExpeditionRuntimeManager runtime = ExpeditionRuntimeManager.Instance;
             if (runtime == null) return DeveloperToolResult.Fail("Fresh save created, but ExpeditionRuntimeManager is unavailable.");
-            return runtime.RebuildAfterFreshSave() ? Success("Fresh save created. Active territory and waves are restarting.") : DeveloperToolResult.Fail(runtime.LastFailureReason);
+            return runtime.RebuildAfterFreshSave()
+                ? Success("Fresh save created. Waves are restarting and the first-run tutorial is pending.")
+                : DeveloperToolResult.Fail(runtime.LastFailureReason);
+        }
+
+        public DeveloperToolResult ReplayFirstRunTutorial()
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            SaveData save = SaveManager.Instance?.CurrentSave;
+            ScreenManager screens = ScreenManager.Instance;
+            if (save == null || screens == null ||
+                !screens.IsScreenRegistered(FortressHubScreen.DefaultScreenId) ||
+                !screens.IsScreenRegistered(FortressHubScreen.BarracksScreenId))
+                return DeveloperToolResult.Fail("Abre Combat_Test con una partida activa para probar la guía.");
+
+            save.FirstRunTutorialPending = true;
+            screens.OpenScreen(FortressHubScreen.DefaultScreenId, false);
+            return Success("Guía de primera partida activada. La formación, las oleadas y los recursos se conservan.");
         }
 
         private EnemyDefinition FindEnemyById(string enemyId)
