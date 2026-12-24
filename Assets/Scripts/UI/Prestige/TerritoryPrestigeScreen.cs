@@ -63,17 +63,19 @@ namespace IdleHeroFortress.UI.Prestige
             TerritoryPrestigeSystem system = TerritoryPrestigeSystem.Instance;
             TerritoryPrestigePreview preview = system != null ? system.GetActivePreview() : default;
 
-            if (territoryNameText != null) territoryNameText.text = string.IsNullOrWhiteSpace(preview.TerritoryName) ? "Territory Prestige" : preview.TerritoryName;
-            if (currentWaveText != null) currentWaveText.text = $"Current Wave: {preview.CurrentWave:N0}";
-            if (cycleBestWaveText != null) cycleBestWaveText.text = $"Cycle Best: {preview.CycleBestWave:N0}";
-            if (historicalBestWaveText != null) historicalBestWaveText.text = $"Historical Best: {preview.HistoricalBestWave:N0}";
-            if (prestigeCountText != null) prestigeCountText.text = $"Prestiges: {preview.PrestigeCount:N0}";
+            TerritoryPrestigeSettings settings = system?.Settings;
+            if (territoryNameText != null) territoryNameText.text = string.IsNullOrWhiteSpace(preview.TerritoryName) ? "Prestigio" : preview.TerritoryName;
+            if (currentWaveText != null) currentWaveText.text = $"Oleada actual: {preview.CurrentWave:N0}";
+            if (cycleBestWaveText != null) cycleBestWaveText.text = $"Récord del ciclo: {preview.CycleBestWave:N0}";
+            if (historicalBestWaveText != null) historicalBestWaveText.text = $"Récord histórico: {preview.HistoricalBestWave:N0}";
+            if (prestigeCountText != null) prestigeCountText.text = $"Prestigios: {preview.PrestigeCount:N0}";
             if (currencyBalanceText != null) currencyBalanceText.text = $"{preview.CurrencyName}: {preview.CurrentCurrency:N0}";
-            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"Reward: +{preview.Reward:N0} {preview.CurrencyName}" : "Prestige unavailable";
-            if (nextRewardHintText != null) nextRewardHintText.text = preview.CanPrestige ? $"Next reward increase at wave {preview.NextRewardWave:N0}" : $"Reach the required cycle wave to Prestige.";
+            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"+{preview.Reward:N0} {preview.CurrencyName}" : "Prestigio bloqueado";
+            if (nextRewardHintText != null) nextRewardHintText.text = preview.CanPrestige
+                ? $"La recompensa aumenta en la oleada {preview.NextRewardWave:N0}."
+                : settings != null ? $"Alcanza la oleada {settings.SafeMinimumCycleWave:N0} en este ciclo." : string.Empty;
             if (prestigeButton != null) prestigeButton.interactable = preview.CanPrestige && system != null && !system.IsProcessing;
 
-            TerritoryPrestigeSettings settings = system?.Settings;
             if (currencyIcon != null)
             {
                 currencyIcon.sprite = settings != null ? settings.DefaultCurrencyIcon : null;
@@ -81,9 +83,9 @@ namespace IdleHeroFortress.UI.Prestige
             }
 
             if (willResetText != null)
-                willResetText.text = "WILL RESET\n• Current territory wave\n• Boss farming and retry state\n• Configured normal resources";
+                willResetText.text = "<b>Se reinicia</b>\n• Oleada y reintentos del jefe\n• Recursos indicados al confirmar";
             if (willKeepText != null)
-                willKeepText.text = "WILL KEEP\n• Historical wave record\n• Heroes and hero levels\n• Army and equipment\n• Forge progress\n• Gems\n• Other territories\n• Territory Prestige currency";
+                willKeepText.text = "<b>Se conserva</b>\n• Héroes, niveles y equipo\n• Forja, gemas y esencia\n• Récord histórico y otros territorios";
         }
 
         private void OpenConfirmation()

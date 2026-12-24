@@ -2,6 +2,7 @@ using System;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Offline;
 using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.UI.Framework;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -44,7 +45,7 @@ namespace IdleHeroFortress.UI.Territories
             launchRect.anchoredPosition = travelRect.anchoredPosition - new Vector2(0f, 52f);
             launchRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 82f);
 
-            overlay = CreateImage("QuickExpeditionDialog", canvas.transform, new Color32(8, 17, 25, 212));
+            overlay = CreateImage("QuickExpeditionDialog", ResponsiveCombatLayout.ContentParent(canvas), new Color32(8, 17, 25, 212));
             Place(overlay, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var dialogCanvas = overlay.gameObject.AddComponent<Canvas>();
             dialogCanvas.overrideSorting = true;

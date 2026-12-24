@@ -7,6 +7,7 @@ using IdleHeroFortress.Equipment.Forge;
 using IdleHeroFortress.Equipment.Forge.Recipes;
 using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Equipment;
 using IdleHeroFortress.UI.Framework;
 using TMPro;
 using UnityEngine;
@@ -69,6 +70,7 @@ namespace IdleHeroFortress.UI.Forge
         private readonly List<ForgeRecipeEntryUI> recipeEntries = new();
         private readonly List<ForgeAffixEntryUI> affixEntries = new();
         private readonly ForgeViewModel viewModel = new();
+        private ScrollRect affixScroll;
 
         protected override void OnInitialize()
         {
@@ -79,6 +81,22 @@ namespace IdleHeroFortress.UI.Forge
             if (salvageButton != null) salvageButton.onClick.AddListener(HandleSalvageClicked);
             if (craftButton != null) craftButton.onClick.AddListener(HandleCraftClicked);
             if (refinementButton != null) refinementButton.onClick.AddListener(HandleRefinementClicked);
+
+            if (affixContent != null)
+            {
+                affixScroll = affixContent.GetComponentInParent<ScrollRect>(true);
+                var layout = affixContent.GetComponent<VerticalLayoutGroup>() ??
+                    affixContent.gameObject.AddComponent<VerticalLayoutGroup>();
+                layout.spacing = 8f;
+                layout.childControlWidth = true;
+                layout.childControlHeight = true;
+                layout.childForceExpandWidth = true;
+                layout.childForceExpandHeight = false;
+
+                var fitter = affixContent.GetComponent<ContentSizeFitter>() ??
+                    affixContent.gameObject.AddComponent<ContentSizeFitter>();
+                fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            }
         }
 
         protected override void OnOpen()
@@ -174,13 +192,34 @@ namespace IdleHeroFortress.UI.Forge
 
         private void RebuildAffixes(EquipmentInstanceData item)
         {
+            foreach (ForgeAffixEntryUI entry in affixEntries)
+                if (entry != null) entry.gameObject.SetActive(false);
             ClearEntries(affixEntries);
-            if (affixContent == null || affixEntryPrefab == null || item?.Affixes == null) return;
+
+            bool refining = viewModel.ActiveOperation == ForgeOperationType.Refinement;
+            GameObject tab = refining ? refinementTabRoot
+                : viewModel.ActiveOperation == ForgeOperationType.Upgrade ? upgradeTabRoot : null;
+            bool show = tab != null && affixEntryPrefab != null && item?.Affixes?.Count > 0;
+            if (affixScroll == null)
+                return;
+
+            affixScroll.gameObject.SetActive(show);
+            if (!show)
+                return;
+
+            if (affixScroll.transform.parent != tab.transform)
+            {
+                affixScroll.transform.SetParent(tab.transform, false);
+                affixScroll.transform.SetSiblingIndex(1);
+            }
+
+            System.Action<int> selectAffix = refining ? HandleAffixSelected : null;
             for (int index = 0; index < item.Affixes.Count; index++)
             {
+                if (item.Affixes[index] == null) continue;
                 ForgeAffixEntryUI entry = Instantiate(affixEntryPrefab, affixContent);
                 entry.gameObject.SetActive(true);
-                entry.Bind(item.Affixes[index], index, index == viewModel.SelectedAffixIndex, HandleAffixSelected);
+                entry.Bind(item.Affixes[index], index, refining && index == viewModel.SelectedAffixIndex, selectAffix);
                 affixEntries.Add(entry);
             }
         }
@@ -256,9 +295,12 @@ namespace IdleHeroFortress.UI.Forge
             float bonus = ForgeSystem.Instance?.Settings != null ? ForgeSystem.Instance.Settings.BaseStatBonusPerLevel : 0.08f;
             float multiplier = 1f + Mathf.Max(0, item.Level - 1) * bonus;
             List<string> lines = new();
-            foreach (EquipmentStatValue stat in definition.BaseStats) if (stat != null) lines.Add($"{stat.StatType}: {stat.Value * multiplier:0.##}");
-            if (item.Affixes != null) foreach (EquipmentAffixData affix in item.Affixes) if (affix != null) lines.Add($"{affix.StatType}: +{affix.Value:0.##}");
-            return string.Join("\n", lines);
+            foreach (EquipmentStatValue stat in definition.BaseStats)
+                if (stat != null) lines.Add(EquipmentUIFormatter.FormatStat(stat.StatType, stat.Value * multiplier));
+
+            string stats = string.Join("  ·  ", lines);
+            int affixCount = item.Affixes?.Count ?? 0;
+            return $"{stats}\n" + (affixCount > 0 ? $"Afijos: {affixCount}" : "Sin afijos");
         }
 
         private void HandleUpgradeClicked() => ForgeSystem.Instance?.Upgrade(viewModel.SelectedInstanceId);

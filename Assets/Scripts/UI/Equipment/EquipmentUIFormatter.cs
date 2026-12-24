@@ -151,7 +151,7 @@ namespace IdleHeroFortress.UI.Equipment
             return $"<color={color}>{GetStatLabel(type)} {sign}{difference:0.##}{suffix}</color>";
         }
 
-        private static string FormatStat(EquipmentStatType type, float value) => type switch
+        internal static string FormatStat(EquipmentStatType type, float value) => type switch
         {
             EquipmentStatType.HealthFlat => $"HP +{value:0.#}",
             EquipmentStatType.DamageFlat => $"DMG +{value:0.#}",

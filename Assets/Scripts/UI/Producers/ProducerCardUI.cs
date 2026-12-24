@@ -118,13 +118,13 @@ namespace IdleHeroFortress.UI.Producers
                 iconImage.enabled = spriteToShow != null;
             }
 
-            RefreshProduction(isUnlocked, level);
+            RefreshProduction(isUnlocked, level, isMaxLevel);
             RefreshCosts(isUnlocked, level, isMaxLevel);
             RefreshInteractableState(isUnlocked, isMaxLevel);
             RefreshStateRoots(isUnlocked, isMaxLevel);
         }
 
-        private void RefreshProduction(bool isUnlocked, int level)
+        private void RefreshProduction(bool isUnlocked, int level, bool isMaxLevel)
         {
             if (productionText == null)
                 return;
@@ -132,12 +132,15 @@ namespace IdleHeroFortress.UI.Producers
             if (!isUnlocked)
             {
                 float baseProduction = ProducerCalculator.GetProductionPerSecond(definition, 1);
-                productionText.text = $"Produces: {ResourceAmountFormatter.FormatRate(baseProduction)} {definition.ResourceType}/s";
+                productionText.text = $"{ResourceAmountFormatter.FormatRate(baseProduction)} {definition.ResourceType}/s al desbloquear";
                 return;
             }
 
             float currentProduction = ProducerCalculator.GetProductionPerSecond(definition, level);
-            productionText.text = $"Produces: {ResourceAmountFormatter.FormatRate(currentProduction)} {definition.ResourceType}/s";
+            string current = ResourceAmountFormatter.FormatRate(currentProduction);
+            float nextProduction = isMaxLevel ? currentProduction : ProducerCalculator.GetProductionPerSecond(definition, level + 1);
+            string rate = isMaxLevel ? current : $"{current} → {ResourceAmountFormatter.FormatRate(nextProduction)}";
+            productionText.text = $"{rate} {definition.ResourceType}/s";
         }
 
         private void RefreshCosts(bool isUnlocked, int level, bool isMaxLevel)
@@ -170,10 +173,16 @@ namespace IdleHeroFortress.UI.Producers
                 unlockButtonText.text = unlockLabel;
 
             if (upgradeButton != null)
+            {
+                upgradeButton.gameObject.SetActive(isUnlocked);
                 upgradeButton.interactable = isUnlocked && !isMaxLevel && CanAffordUpgrade();
+            }
 
             if (unlockButton != null)
+            {
+                unlockButton.gameObject.SetActive(!isUnlocked);
                 unlockButton.interactable = !isUnlocked && CanAffordUnlock();
+            }
 
             if (statusText != null)
             {

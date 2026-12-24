@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Equipment;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,13 +20,13 @@ namespace IdleHeroFortress.UI.Forge
             index = affixIndex;
             onSelected = selectedCallback;
             if (affixText != null)
-                affixText.text = affix != null ? $"{affix.StatType}: {affix.Value:0.##}" : "Invalid affix";
+                affixText.text = affix != null ? EquipmentUIFormatter.FormatStat(affix.StatType, affix.Value) : "Afijo no válido";
             if (selectedIndicator != null) selectedIndicator.SetActive(selected);
             if (selectButton != null)
             {
                 selectButton.onClick.RemoveListener(HandleClicked);
                 selectButton.onClick.AddListener(HandleClicked);
-                selectButton.interactable = affix != null && affix.IsValid;
+                selectButton.interactable = selectedCallback != null && affix != null && affix.IsValid;
             }
         }
 

@@ -81,6 +81,9 @@ namespace IdleHeroFortress.Progression.Meta
                 return MetaPurchaseResult.Failed("The selected node does not belong to this territory tree.", territory.TerritoryId);
 
             progress.EnsureDefaults();
+            if (progress.Prestige.PrestigeCount == 0)
+                return MetaPurchaseResult.Failed("Haz Prestigio por primera vez para desbloquear las mejoras.", territory.TerritoryId);
+
             int currentLevel = GetNodeLevel(territory.TerritoryId, node.NodeId);
             if (currentLevel >= node.MaxLevel)
                 return MetaPurchaseResult.Failed("This node is already at maximum level.", territory.TerritoryId, node.NodeId);

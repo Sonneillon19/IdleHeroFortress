@@ -823,7 +823,7 @@ MonoBehaviour:
   unlockedRoot: {fileID: 0}
   lockedRoot: {fileID: 0}
   maxLevelRoot: {fileID: 0}
-  upgradeLabel: Mejorar
+  upgradeLabel: Subir nivel
   unlockLabel: Desbloquear
   lockedLabel: Locked
   maxLevelLabel: MAX

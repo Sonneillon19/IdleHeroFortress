@@ -2,6 +2,7 @@ using IdleHeroFortress.Army;
 using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,6 +39,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         private void OnEnable()
         {
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
+            EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
 
             if (barracksController != null)
                 barracksController.SelectedSlotChanged += HandleSelectedSlotChanged;
@@ -48,6 +50,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         private void OnDisable()
         {
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
+            EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
 
             if (barracksController != null)
                 barracksController.SelectedSlotChanged -= HandleSelectedSlotChanged;
@@ -133,7 +136,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                     }
                 }
 
-                teamSummaryText.text = $"Active Army: {filled}/{total}";
+                int power = CombatPowerCalculator.CalculateArmyPower(armyData, heroDatabase);
+                teamSummaryText.text = $"Ejército: {filled}/{total} · Poder: {power:N0}";
             }
         }
 
@@ -174,6 +178,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         {
             Refresh();
         }
+
+        private void HandleHeroLevelChanged(HeroLevelChangedEvent _) => RefreshLabels();
 
         private void HandleSelectedSlotChanged(int slotIndex)
         {

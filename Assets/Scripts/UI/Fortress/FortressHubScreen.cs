@@ -22,6 +22,7 @@ namespace IdleHeroFortress.UI.Fortress
     {
         internal const string DefaultScreenId = "FortressHubScreen";
         internal const string BarracksScreenId = "BarracksScreen";
+        private const string MineScreenId = "mine";
 
         [Header("Buildings Source")]
         [SerializeField] private BuildingDatabase buildingDatabase;
@@ -33,12 +34,20 @@ namespace IdleHeroFortress.UI.Fortress
         [SerializeField] private Transform buildingButtonParent;
         [SerializeField] private BuildingButtonUI buildingButtonPrefab;
         [SerializeField] private BuildingPanelHostUI panelHost;
+        [SerializeField] private BottomNavigationUI bottomNavigation;
 
         [Header("Behavior")]
         [SerializeField] private bool rebuildOnOpen = true;
         [SerializeField] private bool clearPlaceholderOnOpen = true;
 
         private FirstRunTutorial tutorial;
+
+        protected override void OnInitialize()
+        {
+            Canvas canvas = GetComponentInParent<Canvas>(true);
+            if (canvas != null)
+                tutorial = new FirstRunTutorial(this, canvas.rootCanvas, BarracksScreenId, MineScreenId);
+        }
 
         protected override void OnOpen()
         {
@@ -49,15 +58,6 @@ namespace IdleHeroFortress.UI.Fortress
 
             if (rebuildOnOpen)
                 BuildBuildingButtons();
-
-            if (tutorial == null && ScreenManager.Instance?.IsScreenRegistered(BarracksScreenId) == true)
-            {
-                Canvas canvas = GetComponentInParent<Canvas>();
-                if (canvas != null)
-                {
-                    tutorial = new FirstRunTutorial(this, canvas.rootCanvas, BarracksScreenId);
-                }
-            }
         }
 
         protected override void OnClose()
@@ -105,7 +105,8 @@ namespace IdleHeroFortress.UI.Fortress
 
             foreach (BuildingDefinition building in orderedBuildings)
             {
-                if (!CanOpenBuilding(building))
+                if (!CanOpenBuilding(building) || building.TargetScreenId == BarracksScreenId ||
+                    bottomNavigation?.HasShortcut(building.TargetScreenId) == true)
                     continue;
 
                 BuildingButtonUI button = Instantiate(buildingButtonPrefab, buildingButtonParent);
@@ -165,23 +166,27 @@ namespace IdleHeroFortress.UI.Fortress
     {
         private readonly FortressHubScreen fortress;
         private readonly string barracksScreenId;
+        private readonly string mineScreenId;
         private readonly GameObject panel;
         private readonly TMP_Text instruction;
         private readonly TMP_Text actionLabel;
         private bool showSaveError;
 
-        public FirstRunTutorial(FortressHubScreen hub, Canvas canvas, string barracksScreenId)
+        public FirstRunTutorial(FortressHubScreen hub, Canvas canvas, string barracksScreenId, string mineScreenId)
         {
             fortress = hub;
             this.barracksScreenId = barracksScreenId;
-            var background = CreateImage("Guía de primera partida", canvas.transform, new Color32(28, 49, 65, 255));
+            this.mineScreenId = mineScreenId;
+            var background = CreateImage("Guía de primera partida", ResponsiveCombatLayout.ContentParent(canvas), new Color32(28, 49, 65, 255));
             panel = background.gameObject;
             Canvas guideCanvas = panel.AddComponent<Canvas>();
             guideCanvas.overrideSorting = true;
             guideCanvas.sortingOrder = canvas.sortingOrder + 10;
             panel.AddComponent<GraphicRaycaster>();
             background.raycastTarget = false;
-            Place(background.rectTransform, new Vector2(.035f, .61f), new Vector2(.965f, .73f));
+            Place(background.rectTransform, new Vector2(.035f, 1f), new Vector2(.965f, 1f));
+            background.rectTransform.offsetMin = new Vector2(0f, -ResponsiveCombatLayout.CombatHeight + 18f);
+            background.rectTransform.offsetMax = new Vector2(0f, -ResponsiveCombatLayout.CombatHeight + 220f);
 
             instruction = CreateLabel(background.transform, new Color32(255, 240, 212, 255),
                 new Vector2(.035f, .08f), new Vector2(.64f, .92f));
@@ -212,7 +217,7 @@ namespace IdleHeroFortress.UI.Fortress
             UIScreen current = ScreenManager.Instance?.CurrentScreen;
             var barracks = current as BarracksScreen;
             bool visible = SaveManager.Instance?.CurrentSave?.FirstRunTutorialPending == true &&
-                (current == fortress || barracks != null);
+                (IsHome(current) || barracks != null);
             panel.SetActive(visible);
             if (!visible)
             {
@@ -220,7 +225,7 @@ namespace IdleHeroFortress.UI.Fortress
                 return;
             }
 
-            if (current == fortress)
+            if (IsHome(current))
             {
                 instruction.text = "Abre Cuartel para preparar a tus héroes para la expedición.";
                 actionLabel.text = "Ir a Cuartel";
@@ -247,7 +252,7 @@ namespace IdleHeroFortress.UI.Fortress
         private void Advance()
         {
             ScreenManager screens = ScreenManager.Instance;
-            if (screens.CurrentScreen == fortress)
+            if (IsHome(screens.CurrentScreen))
             {
                 screens.OpenScreen(barracksScreenId, false);
                 return;
@@ -278,8 +283,10 @@ namespace IdleHeroFortress.UI.Fortress
                 return;
             }
 
-            screens.OpenScreen(fortress.ScreenId, false);
+            screens.OpenScreen(screens.IsScreenRegistered(mineScreenId) ? mineScreenId : fortress.ScreenId, false);
         }
+
+        private bool IsHome(UIScreen screen) => screen == fortress || screen?.ScreenId == mineScreenId;
 
         private static bool HasHeroes() => (ArmyManager.Instance?.GetSelectedHeroIds().Count ?? 0) > 0;
 
@@ -300,7 +307,7 @@ namespace IdleHeroFortress.UI.Fortress
             label.alignment = TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
             label.fontSizeMin = 10;
-            label.fontSizeMax = 32;
+            label.fontSizeMax = 38;
             label.raycastTarget = false;
             return label;
         }

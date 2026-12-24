@@ -1,3 +1,5 @@
+using IdleHeroFortress.UI.Meta;
+using IdleHeroFortress.UI.Notifications;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -36,6 +38,14 @@ namespace IdleHeroFortress.UI.Framework
             if (ScreenManager.Instance == null)
             {
                 Debug.LogWarning("[OpenScreenButtonUI] ScreenManager is missing.");
+                return;
+            }
+
+            if (targetScreenId == TerritoryLegacyTreeScreen.Id && !TerritoryLegacyTreeScreen.HasFirstPrestige)
+            {
+                NotificationQueue.Instance?.Enqueue(new NotificationRequest(
+                    "legacy_tree_locked", "Mejoras bloqueadas",
+                    TerritoryLegacyTreeScreen.UnlockMessage, NotificationCategory.Warning));
                 return;
             }
 

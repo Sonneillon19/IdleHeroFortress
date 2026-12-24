@@ -11,6 +11,10 @@ namespace IdleHeroFortress.UI.Meta
 {
     public sealed class TerritoryLegacyTreeScreen : UIScreen
     {
+        internal const string Id = "territory_legacy_tree";
+        internal const string UnlockMessage = "Haz Prestigio por primera vez en este territorio para desbloquear sus mejoras.";
+        internal static bool HasFirstPrestige => TerritoryManager.Instance?.ActiveProgress?.Prestige?.PrestigeCount > 0;
+
         [Header("Header")]
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text currencyText;
@@ -38,6 +42,7 @@ namespace IdleHeroFortress.UI.Meta
             if (purchaseButton != null) purchaseButton.onClick.AddListener(PurchaseSelected);
             EventBus.Subscribe<TerritoryChangedEvent>(HandleTerritoryChanged);
             EventBus.Subscribe<TerritoryPrestigeCurrencyChangedEvent>(HandleCurrencyChanged);
+            EventBus.Subscribe<TerritoryPrestigeCompletedEvent>(HandlePrestigeCompleted);
             EventBus.Subscribe<TerritoryMetaNodePurchasedEvent>(HandleNodePurchased);
         }
 
@@ -57,7 +62,17 @@ namespace IdleHeroFortress.UI.Meta
             long currency = TerritoryManager.Instance?.ActiveProgress?.Prestige?.UnspentCurrency ?? 0L;
             if (currencyText != null) currencyText.text = $"{(tree != null ? tree.CurrencyDisplayName : "Legacy Essence")}: {currency:N0}";
 
-            RebuildNodes(territory, tree, system);
+            bool unlocked = HasFirstPrestige;
+            RebuildNodes(territory, unlocked ? tree : null, system);
+            if (!unlocked)
+            {
+                selectedNode = null;
+                RefreshDetails(territory, tree, system);
+                if (nodeNameText != null) nodeNameText.text = "Mejoras bloqueadas";
+                if (nodeDescriptionText != null) nodeDescriptionText.text = UnlockMessage;
+                if (emptyText != null) emptyText.gameObject.SetActive(false);
+                return;
+            }
             RefreshDetails(territory, tree, system);
         }
 
@@ -128,6 +143,7 @@ namespace IdleHeroFortress.UI.Meta
 
         private void HandleTerritoryChanged(TerritoryChangedEvent _) { selectedNode = null; Refresh(); }
         private void HandleCurrencyChanged(TerritoryPrestigeCurrencyChangedEvent _) => Refresh();
+        private void HandlePrestigeCompleted(TerritoryPrestigeCompletedEvent _) => Refresh();
         private void HandleNodePurchased(TerritoryMetaNodePurchasedEvent _) => Refresh();
 
         private void HandleBack()
@@ -140,6 +156,7 @@ namespace IdleHeroFortress.UI.Meta
         {
             EventBus.Unsubscribe<TerritoryChangedEvent>(HandleTerritoryChanged);
             EventBus.Unsubscribe<TerritoryPrestigeCurrencyChangedEvent>(HandleCurrencyChanged);
+            EventBus.Unsubscribe<TerritoryPrestigeCompletedEvent>(HandlePrestigeCompleted);
             EventBus.Unsubscribe<TerritoryMetaNodePurchasedEvent>(HandleNodePurchased);
         }
     }
