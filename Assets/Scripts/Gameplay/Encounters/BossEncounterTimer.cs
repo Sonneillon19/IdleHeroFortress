@@ -93,18 +93,19 @@ namespace IdleHeroFortress.Gameplay.Encounters
             if (encounter == null || !encounter.Context.IsBoss)
                 return;
 
+            string bossName = encounter.PlannedEnemies.Count > 0 ? encounter.PlannedEnemies[0]?.DisplayName : null;
             EncounterDirector.Instance.EscapeCurrentEncounter(
                 0,
                 "Boss encounter time expired."
             );
 
+            waveManager?.HandleBossEscape(encounter.Context.WaveNumber);
             EventBus.Publish(new BossEscapedEvent(
                 encounter.Context.TerritoryId,
                 encounter.Context.WaveNumber,
-                encounter.Context.RetryCount
+                encounter.Context.RetryCount,
+                bossName
             ));
-
-            waveManager?.HandleBossEscape(encounter.Context.WaveNumber);
 
             if (logTimeout)
             {

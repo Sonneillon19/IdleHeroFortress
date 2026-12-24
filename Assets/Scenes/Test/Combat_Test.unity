@@ -30229,6 +30229,7 @@ GameObject:
   m_Component:
   - component: {fileID: 935276815}
   - component: {fileID: 935276816}
+  - component: {fileID: 935276817}
   m_Layer: 5
   m_Name: CombatHUD
   m_TagString: Untagged
@@ -30257,6 +30258,23 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &935276817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 935276814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42a54c898f9149ce9a038b293c2153bc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.BossEscapeHintUI
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  equipmentScreen: {fileID: 1559286094}
+  buttonTemplate: {fileID: 1924916668}
+  textTemplate: {fileID: 2091400520}
+  displaySeconds: 18
 --- !u!114 &935276816
 MonoBehaviour:
   m_ObjectHideFlags: 0
