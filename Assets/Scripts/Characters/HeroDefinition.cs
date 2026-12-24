@@ -25,6 +25,7 @@ namespace IdleHeroFortress.Characters
         public GameObject HeroPrefab;
         public Sprite Portrait;
         public Sprite CombatSprite;
+        public Color VisualTint = Color.white;
 
         [Header("Progression")]
         public HeroRarity Rarity;

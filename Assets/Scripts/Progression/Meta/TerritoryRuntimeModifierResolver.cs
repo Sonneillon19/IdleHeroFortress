@@ -8,7 +8,7 @@ namespace IdleHeroFortress.Progression.Meta
     {
         public static float Resolve(TerritoryDefinition territory, MetaModifierType modifierType, float baseMultiplier = 1f)
         {
-            if (territory == null || territory.LegacyTree == null)
+            if (territory == null)
                 return Mathf.Max(0f, baseMultiplier);
 
             TerritoryProgressData progress = TerritoryManager.Instance?.GetProgress(territory.TerritoryId);
@@ -20,10 +20,18 @@ namespace IdleHeroFortress.Progression.Meta
             MetaModifierType modifierType, float baseMultiplier = 1f)
         {
             float result = Mathf.Max(0f, baseMultiplier);
-            if (progress == null || territory == null || territory.LegacyTree == null)
+            if (progress == null || territory == null)
                 return result;
 
+            int cycles = progress.Prestige?.PrestigeCount ?? 0;
+            if (modifierType == MetaModifierType.HeroDamageMultiplier || modifierType == MetaModifierType.HeroHealthMultiplier)
+                result *= TerritoryPrestigeProgressData.HeroMultiplier(cycles);
+            else if (modifierType == MetaModifierType.EnemyHealthMultiplier)
+                result *= TerritoryPrestigeProgressData.EnemyMultiplier(cycles);
+
             TerritoryMetaTreeDefinition tree = territory.LegacyTree;
+            if (tree == null)
+                return result;
             for (int i = 0; i < tree.Nodes.Count; i++)
             {
                 TerritoryMetaNodeDefinition node = tree.Nodes[i];

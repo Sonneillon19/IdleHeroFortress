@@ -9,6 +9,9 @@ namespace IdleHeroFortress.Save
         public long UnspentCurrency;
         public long LifetimeCurrencyEarned;
         public int PrestigeCount;
+        public static float HeroMultiplier(int cycles) => 1f + Math.Max(0, cycles) * 0.25f;
+        public static float EnemyMultiplier(int cycles) => 1f + Math.Max(0, cycles) * 0.10f;
+        public static float ProductionMultiplier(int cycles) => 1f + Math.Max(0, cycles) * 0.20f;
         public int HighestWaveBeforePrestige;
         public long LastRewardEarned;
         public long LastPrestigeUtcTicks;

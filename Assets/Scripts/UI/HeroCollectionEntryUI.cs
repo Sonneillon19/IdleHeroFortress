@@ -67,6 +67,7 @@ namespace IdleHeroFortress.UI
             if (portraitImage != null)
             {
                 portraitImage.sprite = definition != null ? definition.Portrait : null;
+                portraitImage.color = definition != null ? definition.VisualTint : Color.white;
                 portraitImage.enabled = portraitImage.sprite != null;
             }
 

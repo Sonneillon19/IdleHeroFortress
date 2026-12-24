@@ -3,6 +3,7 @@ using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Economy.Producers;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Territories;
@@ -67,6 +68,7 @@ namespace IdleHeroFortress.Progression.Prestige
                     progress.HighestWaveThisPrestigeCycle,
                     settings),
                 reward > 0L && progress.HighestWaveThisPrestigeCycle >= settings.SafeMinimumCycleWave,
+                territory.LegacyTree != null ? territory.LegacyTree.CurrencyDisplayName :
                 string.IsNullOrWhiteSpace(settings.DefaultCurrencyName)
                     ? "Legacy Essence"
                     : settings.DefaultCurrencyName);
@@ -193,6 +195,7 @@ namespace IdleHeroFortress.Progression.Prestige
                 long previousCurrency = progress.Prestige.UnspentCurrency;
                 progress.Prestige.RegisterPrestige(cycleBestWave, reward, DateTime.UtcNow.Ticks);
                 progress.ResetExpeditionForPrestige();
+                ResetLevels(saveData);
 
                 ResetConfiguredResources();
                 territoryManager.PersistActiveProgress(saveToDisk: false);
@@ -212,7 +215,7 @@ namespace IdleHeroFortress.Progression.Prestige
                     cycleBestWave,
                     reward,
                     progress.Prestige.UnspentCurrency,
-                    $"Prestige complete. Earned {reward:N0} {settings.DefaultCurrencyName}.");
+                    $"Renacer completado. Recibiste {reward:N0} {territory.LegacyTree?.CurrencyDisplayName ?? settings.DefaultCurrencyName}.");
 
                 EventBus.Publish(new TerritoryPrestigeCompletedEvent(result));
 
@@ -227,6 +230,31 @@ namespace IdleHeroFortress.Progression.Prestige
             }
         }
 
+
+        private static void ResetLevels(SaveData save)
+        {
+            var miners = ProducerSystem.Instance?.GetProducersByBuildingId("mine");
+            if (miners != null)
+            {
+                foreach (ProducerDefinition miner in miners)
+                {
+                    if (miner == null) continue;
+                    ProducerProgressData producer = save.GetProducerProgress(miner.ProducerId);
+                    if (producer == null) continue;
+                    producer.Level = 1;
+                    producer.ProductionRemainder = 0;
+                }
+            }
+
+            foreach (HeroProgressData hero in save.HeroProgress.ToArray())
+            {
+                if (hero == null) continue;
+                int previous = hero.Level;
+                hero.Level = 1;
+                hero.Experience = 0;
+                EventBus.Publish(new HeroLevelChangedEvent(hero.HeroId, previous, 1, HeroProgressChangeReason.Prestige));
+            }
+        }
 
         private static long ApplyRewardMultiplier(TerritoryDefinition territory, long baseReward)
         {

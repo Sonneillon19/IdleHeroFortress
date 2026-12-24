@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40fcb8915fe5e9946ad1e0476c95947f, type: 3}
+  m_Name: Liria_Definition
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroDefinition
+  HeroId: liria
+  Role: 1
+  HeroName: Liria
+  Description: Exploradora del bosque que dispara dos flechas rápidas.
+  BaseHealth: 75
+  BaseDamage: 19
+  AttackCooldown: 0.7
+  AttackRange: 10
+  HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
+  Portrait: {fileID: 21300000, guid: 5a87e09b80c446959ba56dfb3aab49fd, type: 3}
+  CombatSprite: {fileID: 21300000, guid: bdc2540a42064d3da4ba75627fcafae3, type: 3}
+  VisualTint: {r: 0.83, g: 0.68, b: 1, a: 1}
+  Rarity: 1
+  HeroMaterial: {fileID: 2100000, guid: 00243726c94181342bf218a2aa410c2b, type: 2}
+  SkillType: 2
+  SkillCooldown: 3
+  SkillPower: 24
+  SkillPowerPerLevel: 3
+  SkillPowerPerRank: 0

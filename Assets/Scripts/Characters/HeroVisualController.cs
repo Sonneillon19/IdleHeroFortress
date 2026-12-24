@@ -83,6 +83,7 @@ namespace IdleHeroFortress.Characters
             float localHeight = transform.InverseTransformVector(Vector3.up * originalBounds.size.y).magnitude;
             visualTransform.localScale = Vector3.one * (localHeight / sprite.bounds.size.y);
             combatSpriteRenderer.sprite = sprite;
+            combatSpriteRenderer.color = definition.VisualTint;
             AttackMotionStyle style = definition.Role switch
             {
                 HeroRole.DPS => AttackMotionStyle.HeroShot,

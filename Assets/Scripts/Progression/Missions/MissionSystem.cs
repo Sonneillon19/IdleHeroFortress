@@ -20,7 +20,7 @@ public sealed class MissionSystem : MonoBehaviour
     [SerializeField] private bool logProgress;
 
     private readonly Dictionary<string, MissionProgressData> progressByMissionId = new();
-    private bool initialized;
+    private SaveData initializedSave;
 
     public event Action<MissionProgressChangedEvent> ProgressChanged;
     public event Action<MissionCompletedEvent> MissionCompleted;
@@ -54,7 +54,7 @@ public sealed class MissionSystem : MonoBehaviour
     public void SetDatabase(MissionDatabase database)
     {
         missionDatabase = database;
-        initialized = false;
+        initializedSave = null;
         progressByMissionId.Clear();
         InitializeProgressIfNeeded();
         MissionsRefreshed?.Invoke();
@@ -158,6 +158,13 @@ public sealed class MissionSystem : MonoBehaviour
             return false;
 
         progress.IsClaimed = true;
+        if (mission.HeroReward != null)
+        {
+            SaveData save = GetSaveData();
+            string heroId = mission.HeroReward.HeroId;
+            save.AddUnlockedHeroIfMissing(heroId);
+            save.GetOrCreateHeroProgress(heroId);
+        }
 
         PublishProgressChanged(mission, progress, MissionClaimState.Claimed);
         PublishMissionClaimed(mission.MissionId);
@@ -245,7 +252,7 @@ public sealed class MissionSystem : MonoBehaviour
 
     private void InitializeProgressIfNeeded()
     {
-        if (initialized || missionDatabase == null)
+        if (missionDatabase == null || (initializedSave != null && initializedSave == SaveManager.Instance?.CurrentSave))
             return;
 
         SaveData saveData = GetSaveData();
@@ -284,6 +291,17 @@ public sealed class MissionSystem : MonoBehaviour
                 continue;
 
             MissionProgressData progress = GetOrCreateProgressInternal(mission, saveData);
+            if (mission.ResetType == MissionResetType.None && mission.ObjectiveType == MissionObjectiveType.ReachWave)
+            {
+                foreach (TerritoryProgressData territory in saveData.TerritoryProgress)
+                {
+                    if (territory == null) continue;
+                    double best = Math.Min(mission.RequiredAmount, territory.HighestWaveReached);
+                    if (best <= progress.CurrentAmount) continue;
+                    progress.CurrentAmount = best;
+                    changed = true;
+                }
+            }
             string expectedResetKey = mission.ResetType switch
             {
                 MissionResetType.Daily => dailyKey,
@@ -300,7 +318,7 @@ public sealed class MissionSystem : MonoBehaviour
             }
         }
 
-        initialized = true;
+        initializedSave = saveData;
 
         if (changed)
             SaveProgress(force: true);
@@ -374,6 +392,12 @@ public sealed class MissionSystem : MonoBehaviour
 
     private static bool TryApplyRewards(MissionDefinition mission)
     {
+        if (mission.HeroReward != null && (string.IsNullOrWhiteSpace(mission.HeroReward.HeroId) || GetSaveData() == null))
+            return false;
+
+        if (mission.HeroReward != null && mission.Rewards.Count == 0)
+            return true;
+
         if (RewardSystem.Instance == null)
         {
             Debug.LogError("[MissionSystem] RewardSystem.Instance is null. Mission was not claimed.");

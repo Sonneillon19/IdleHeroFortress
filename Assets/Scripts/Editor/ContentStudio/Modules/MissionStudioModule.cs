@@ -298,7 +298,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                         mission);
                 }
 
-                if (mission.Rewards == null || mission.Rewards.Count == 0)
+                if (mission.HeroReward == null && (mission.Rewards == null || mission.Rewards.Count == 0))
                 {
                     yield return new ContentStudioValidationIssue(
                         ContentStudioValidationSeverity.Warning,

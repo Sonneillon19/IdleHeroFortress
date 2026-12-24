@@ -64,13 +64,13 @@ namespace IdleHeroFortress.UI.Prestige
             TerritoryPrestigePreview preview = system != null ? system.GetActivePreview() : default;
 
             TerritoryPrestigeSettings settings = system?.Settings;
-            if (territoryNameText != null) territoryNameText.text = string.IsNullOrWhiteSpace(preview.TerritoryName) ? "Prestigio" : preview.TerritoryName;
+            if (territoryNameText != null) territoryNameText.text = $"Renacer · {preview.TerritoryName}";
             if (currentWaveText != null) currentWaveText.text = $"Oleada actual: {preview.CurrentWave:N0}";
             if (cycleBestWaveText != null) cycleBestWaveText.text = $"Récord del ciclo: {preview.CycleBestWave:N0}";
             if (historicalBestWaveText != null) historicalBestWaveText.text = $"Récord histórico: {preview.HistoricalBestWave:N0}";
-            if (prestigeCountText != null) prestigeCountText.text = $"Prestigios: {preview.PrestigeCount:N0}";
+            if (prestigeCountText != null) prestigeCountText.text = $"Renacimientos: {preview.PrestigeCount:N0}";
             if (currencyBalanceText != null) currencyBalanceText.text = $"{preview.CurrencyName}: {preview.CurrentCurrency:N0}";
-            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"+{preview.Reward:N0} {preview.CurrencyName}" : "Prestigio bloqueado";
+            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"+{preview.Reward:N0} {preview.CurrencyName}" : "Renacer bloqueado";
             if (nextRewardHintText != null) nextRewardHintText.text = preview.CanPrestige
                 ? $"La recompensa aumenta en la oleada {preview.NextRewardWave:N0}."
                 : settings != null ? $"Alcanza la oleada {settings.SafeMinimumCycleWave:N0} en este ciclo." : string.Empty;
@@ -83,9 +83,9 @@ namespace IdleHeroFortress.UI.Prestige
             }
 
             if (willResetText != null)
-                willResetText.text = "<b>Se reinicia</b>\n• Oleada y reintentos del jefe\n• Recursos indicados al confirmar";
+                willResetText.text = "<b>Vuelve al nivel 1</b>\nOleada, héroes y mineros.\nEl oro vuelve a cero.\nConservas equipo y desbloqueos.";
             if (willKeepText != null)
-                willKeepText.text = "<b>Se conserva</b>\n• Héroes, niveles y equipo\n• Forja, gemas y esencia\n• Récord histórico y otros territorios";
+                willKeepText.text = "<b>Por cada Renacer</b>\nHéroes: +25 % daño, vida y cura\nMineros: +20 % de producción\nEnemigos: +10 % de vida\nUsa la esencia en Mejoras.";
         }
 
         private void OpenConfirmation()
@@ -98,7 +98,7 @@ namespace IdleHeroFortress.UI.Prestige
                 return;
 
             if (confirmationText != null)
-                confirmationText.text = $"Reset {preview.TerritoryName} to wave 1 and receive {preview.Reward:N0} {preview.CurrencyName}?";
+                confirmationText.text = $"¿Renacer por +{preview.Reward:N0} {preview.CurrencyName}?\nLa oleada, los héroes y los mineros vuelven a 1. Pierdes el oro.";
             if (confirmationPanel != null) confirmationPanel.SetActive(true);
         }
 

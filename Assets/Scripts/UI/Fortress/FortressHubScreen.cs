@@ -171,6 +171,8 @@ namespace IdleHeroFortress.UI.Fortress
         private readonly TMP_Text instruction;
         private readonly TMP_Text actionLabel;
         private bool showSaveError;
+        private int overviewStep;
+        private IdleHeroFortress.Save.SaveData tutorialSave;
 
         public FirstRunTutorial(FortressHubScreen hub, Canvas canvas, string barracksScreenId, string mineScreenId)
         {
@@ -216,7 +218,13 @@ namespace IdleHeroFortress.UI.Fortress
 
             UIScreen current = ScreenManager.Instance?.CurrentScreen;
             var barracks = current as BarracksScreen;
-            bool visible = SaveManager.Instance?.CurrentSave?.FirstRunTutorialPending == true &&
+            var save = SaveManager.Instance?.CurrentSave;
+            if (save != tutorialSave || save?.FirstRunTutorialPending != true)
+            {
+                tutorialSave = save;
+                overviewStep = 0;
+            }
+            bool visible = save?.FirstRunTutorialPending == true &&
                 (IsHome(current) || barracks != null);
             panel.SetActive(visible);
             if (!visible)
@@ -225,16 +233,25 @@ namespace IdleHeroFortress.UI.Fortress
                 return;
             }
 
-            if (IsHome(current))
+            if (IsHome(current) && overviewStep == 1)
+            {
+                instruction.text = "La Mina genera oro. Sube de nivel a tus mineros y reclama nuevos héroes en Misiones → Hitos.";
+                actionLabel.text = "Siguiente";
+            }
+            else if (IsHome(current) && overviewStep == 2)
+            {
+                instruction.text = showSaveError ? "No se pudo guardar. Inténtalo de nuevo."
+                    : "Mejora tu equipo en Forja. Con Renacer vuelves a la oleada 1, ganas poder y desbloqueas Mejoras.";
+                actionLabel.text = "Empezar";
+            }
+            else if (IsHome(current))
             {
                 instruction.text = "Abre Cuartel para preparar a tus héroes para la expedición.";
                 actionLabel.text = "Ir a Cuartel";
             }
             else if (barracks.ShowingArmy && HasHeroes())
             {
-                instruction.text = showSaveError
-                    ? "No se pudo guardar la guía. Intenta volver al combate de nuevo."
-                    : "Revisa tu formación en Ejército. Puedes volver a Héroes para cambiarla.";
+                instruction.text = "Revisa tu formación en Ejército. Puedes volver a Héroes para cambiarla.";
                 actionLabel.text = "Volver al combate";
             }
             else if (barracks.ShowingArmy)
@@ -254,7 +271,12 @@ namespace IdleHeroFortress.UI.Fortress
             ScreenManager screens = ScreenManager.Instance;
             if (IsHome(screens.CurrentScreen))
             {
-                screens.OpenScreen(barracksScreenId, false);
+                if (overviewStep == 0)
+                    screens.OpenScreen(barracksScreenId, false);
+                else if (overviewStep == 1)
+                    overviewStep = 2;
+                else
+                    Complete();
                 return;
             }
 
@@ -273,6 +295,12 @@ namespace IdleHeroFortress.UI.Fortress
                 return;
             }
 
+            overviewStep = 1;
+            screens.OpenScreen(screens.IsScreenRegistered(mineScreenId) ? mineScreenId : fortress.ScreenId, false);
+        }
+
+        private void Complete()
+        {
             SaveManager manager = SaveManager.Instance;
             var save = manager.CurrentSave;
             save.FirstRunTutorialPending = false;
@@ -280,10 +308,9 @@ namespace IdleHeroFortress.UI.Fortress
             if (showSaveError)
             {
                 save.FirstRunTutorialPending = true;
-                return;
             }
-
-            screens.OpenScreen(screens.IsScreenRegistered(mineScreenId) ? mineScreenId : fortress.ScreenId, false);
+            else
+                overviewStep = 0;
         }
 
         private bool IsHome(UIScreen screen) => screen == fortress || screen?.ScreenId == mineScreenId;

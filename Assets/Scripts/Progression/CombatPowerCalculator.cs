@@ -47,7 +47,9 @@ namespace IdleHeroFortress.Progression
             float levelMultiplier = 1f + ((safeLevel - 1) * 0.15f);
             float rarityMultiplier = GetRarityMultiplier(definition.Rarity);
 
-            return Mathf.RoundToInt(basePower * levelMultiplier * rarityMultiplier);
+            int cycles = Territories.TerritoryManager.Instance?.ActiveProgress?.Prestige?.PrestigeCount ?? 0;
+            return Mathf.RoundToInt(basePower * levelMultiplier * rarityMultiplier *
+                TerritoryPrestigeProgressData.HeroMultiplier(cycles));
         }
 
         private static int GetHeroLevel(string heroId)

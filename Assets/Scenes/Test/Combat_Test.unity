@@ -9067,7 +9067,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Prestigio
+  m_text: Renacer
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -67621,7 +67621,7 @@ MonoBehaviour:
   - building: {fileID: 11400000, guid: 84688eb5a9003154da09547aa326054d, type: 2}
     label: Forja
   - building: {fileID: 11400000, guid: b3420ba8febdd7a41a4fe95e820aeaa5, type: 2}
-    label: Prestigio
+    label: Renacer
   inactiveBackground: {r: 0.282353, g: 0.403922, b: 0.494118, a: 1}
   inactiveText: {r: 1, g: 0.941176, b: 0.831373, a: 1}
   activeBackground: {r: 1, g: 0.772549, b: 0.368627, a: 1}

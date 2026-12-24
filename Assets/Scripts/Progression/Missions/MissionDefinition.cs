@@ -25,6 +25,7 @@ public class MissionDefinition : ScriptableObject
     public int RequiredFortressRating = 0;
 
     [Header("Rewards")]
+    public IdleHeroFortress.Characters.HeroDefinition HeroReward;
     public List<MissionRewardEntry> Rewards = new List<MissionRewardEntry>();
 
     public bool IsValid()

@@ -82,7 +82,7 @@ namespace IdleHeroFortress.Progression.Meta
 
             progress.EnsureDefaults();
             if (progress.Prestige.PrestigeCount == 0)
-                return MetaPurchaseResult.Failed("Haz Prestigio por primera vez para desbloquear las mejoras.", territory.TerritoryId);
+                return MetaPurchaseResult.Failed("Usa Renacer por primera vez para desbloquear las mejoras.", territory.TerritoryId);
 
             int currentLevel = GetNodeLevel(territory.TerritoryId, node.NodeId);
             if (currentLevel >= node.MaxLevel)

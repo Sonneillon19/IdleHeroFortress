@@ -12,7 +12,7 @@ namespace IdleHeroFortress.UI.Meta
     public sealed class TerritoryLegacyTreeScreen : UIScreen
     {
         internal const string Id = "territory_legacy_tree";
-        internal const string UnlockMessage = "Haz Prestigio por primera vez en este territorio para desbloquear sus mejoras.";
+        internal const string UnlockMessage = "Usa Renacer por primera vez en este territorio para desbloquear sus mejoras.";
         internal static bool HasFirstPrestige => TerritoryManager.Instance?.ActiveProgress?.Prestige?.PrestigeCount > 0;
 
         [Header("Header")]
@@ -82,7 +82,11 @@ namespace IdleHeroFortress.UI.Meta
                 return;
 
             for (int i = nodeContent.childCount - 1; i >= 0; i--)
-                Destroy(nodeContent.GetChild(i).gameObject);
+            {
+                GameObject previous = nodeContent.GetChild(i).gameObject;
+                previous.SetActive(false);
+                Destroy(previous);
+            }
 
             bool hasNodes = tree != null && tree.Nodes != null && tree.Nodes.Count > 0;
             if (emptyText != null) emptyText.gameObject.SetActive(!hasNodes);
@@ -103,7 +107,7 @@ namespace IdleHeroFortress.UI.Meta
         {
             if (selectedNode == null || territory == null || tree == null || system == null)
             {
-                if (nodeNameText != null) nodeNameText.text = "Select a node";
+                if (nodeNameText != null) nodeNameText.text = "Elige una mejora";
                 if (nodeDescriptionText != null) nodeDescriptionText.text = string.Empty;
                 if (nodeEffectText != null) nodeEffectText.text = string.Empty;
                 if (prerequisiteText != null) prerequisiteText.text = string.Empty;
@@ -121,8 +125,9 @@ namespace IdleHeroFortress.UI.Meta
             if (nodeNameText != null) nodeNameText.text = $"{selectedNode.DisplayName}  Lv. {level}/{selectedNode.MaxLevel}";
             if (nodeDescriptionText != null) nodeDescriptionText.text = selectedNode.Description;
             if (nodeEffectText != null) nodeEffectText.text = $"Current multiplier: {selectedNode.GetMultiplierAtLevel(level):0.###}x\nNext level: {selectedNode.GetMultiplierAtLevel(Mathf.Min(level + 1, selectedNode.MaxLevel)):0.###}x";
-            if (prerequisiteText != null) prerequisiteText.text = prerequisitesMet ? "Prerequisites completed" : "Complete the required nodes first";
-            if (purchaseCostText != null) purchaseCostText.text = maxed ? "MAX LEVEL" : $"Cost: {cost:N0} {tree.CurrencyDisplayName}";
+            if (prerequisiteText != null) prerequisiteText.text = !prerequisitesMet ? "Completa las mejoras previas" :
+                !maxed && currency < cost ? $"Te faltan {cost - currency:N0} de esencia" : "Requisitos cumplidos";
+            if (purchaseCostText != null) purchaseCostText.text = maxed ? "Nivel máximo" : $"Costo: {cost:N0} {tree.CurrencyDisplayName}";
             if (purchaseButton != null) purchaseButton.interactable = !maxed && prerequisitesMet && currency >= cost;
         }
 

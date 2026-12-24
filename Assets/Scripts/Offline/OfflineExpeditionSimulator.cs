@@ -118,7 +118,8 @@ namespace IdleHeroFortress.Offline
 
                 HeroProgressData progress = save.GetHeroProgress(hero.HeroId);
                 int level = progress?.Level ?? 1;
-                var skill = HeroSkillStats.Calculate(hero, level, progress?.SkillRank ?? 1);
+                var skill = HeroSkillStats.Calculate(hero, level, progress?.SkillRank ?? 1,
+                    TerritoryPrestigeProgressData.HeroMultiplier(progressSnapshot?.Prestige?.PrestigeCount ?? 0));
                 party.Add((skill, HeroRuntimeStatsCalculator.CalculateSnapshot(hero, level, save, territory, progressSnapshot),
                     slot.transform.position));
             }

@@ -9,6 +9,7 @@ namespace IdleHeroFortress.Core.Events
         Equipment = 4,
         Developer = 5,
         Restore = 6,
-        Sync = 7
+        Sync = 7,
+        Prestige = 8
     }
 }

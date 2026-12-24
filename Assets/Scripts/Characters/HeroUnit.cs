@@ -83,7 +83,8 @@ namespace IdleHeroFortress.Characters
                 HeroId
             );
             int rank = SaveManager.Instance?.CurrentSave?.GetHeroProgress(HeroId)?.SkillRank ?? 1;
-            RuntimeSkill = HeroSkillStats.Calculate(heroDefinition, level, rank);
+            int cycles = IdleHeroFortress.Progression.Territories.TerritoryManager.Instance?.ActiveProgress?.Prestige?.PrestigeCount ?? 0;
+            RuntimeSkill = HeroSkillStats.Calculate(heroDefinition, level, rank, TerritoryPrestigeProgressData.HeroMultiplier(cycles));
 
             CombatStats combatStats = healthComponent.GetStats();
 

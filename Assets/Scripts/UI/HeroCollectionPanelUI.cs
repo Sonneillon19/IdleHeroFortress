@@ -52,6 +52,7 @@ namespace IdleHeroFortress.UI
             foreach (HeroDefinition hero in heroDatabase.Heroes)
             {
                 if (hero == null) continue;
+                if (saveData?.UnlockedHeroes.Contains(hero.HeroId) != true) continue;
                 bool selected = army != null && army.IsHeroInActiveArmy(hero.HeroId);
                 HeroCollectionEntryUI entry = Instantiate(entryPrefab, contentParent);
                 entry.Initialize(

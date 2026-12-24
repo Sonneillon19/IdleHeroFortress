@@ -2,6 +2,8 @@ using IdleHeroFortress.Characters;
 using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using TMPro;
 using UnityEngine;
@@ -60,7 +62,7 @@ namespace IdleHeroFortress.UI
             heroNameText.text = hero.HeroName;
             roleText.text = hero.Definition.Role.ToString();
             levelText.text = $"Lv. {hero.Level}";
-            damageText.text = $"Damage: {(stats != null ? stats.AttackDamage : 0)}";
+            damageText.text = $"Daño: {DisplayedDamage(stats?.AttackDamage ?? 0)}";
             healthText.text = $"HP: {(stats != null ? stats.MaxHealth : 0)}";
             upgradeCostText.text = $"Upgrade: {hero.CurrentUpgradeCost} gold";
             skillText.text = $"Skill: {hero.Definition.SkillType}";
@@ -69,15 +71,23 @@ namespace IdleHeroFortress.UI
         private void RefreshFromHeroDefinition(HeroDefinition definition)
         {
             int level = GetSavedHeroLevel(definition.HeroId);
-            HeroRuntimeStats runtimeStats = HeroRuntimeStatsCalculator.Calculate(definition, level);
+            HeroRuntimeStats runtimeStats = HeroRuntimeStatsCalculator.Calculate(definition, level, definition.HeroId);
 
             heroNameText.text = definition.HeroName;
             roleText.text = definition.Role.ToString();
             levelText.text = $"Lv. {level}";
-            damageText.text = $"Damage: {runtimeStats.AttackDamage}";
+            damageText.text = $"Daño: {DisplayedDamage(runtimeStats.AttackDamage)}";
             healthText.text = $"HP: {runtimeStats.MaxHealth}";
             upgradeCostText.text = $"Upgrade: {runtimeStats.UpgradeCost} gold";
             skillText.text = $"Skill: {definition.SkillType}";
+        }
+
+        private static int DisplayedDamage(int damage)
+        {
+            TerritoryDefinition territory = TerritoryManager.Instance?.ActiveTerritory;
+            float modifier = territory?.GetModifier(TerritoryModifierType.HeroDamageMultiplier, 1f) ?? 1f;
+            return Mathf.RoundToInt(damage * TerritoryRuntimeModifierResolver.Resolve(
+                territory, MetaModifierType.HeroDamageMultiplier, modifier));
         }
 
         private int GetSavedHeroLevel(string heroId)

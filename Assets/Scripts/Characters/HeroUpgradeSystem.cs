@@ -64,6 +64,9 @@ namespace IdleHeroFortress.Characters
                 return false;
             }
 
+            if (!SaveManager.Instance.CurrentSave.UnlockedHeroes.Contains(heroId))
+                return false;
+
             HeroProgressData progress = SaveManager.Instance.CurrentSave
                 .GetOrCreateHeroProgress(heroId);
 
