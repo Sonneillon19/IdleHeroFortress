@@ -127,6 +127,32 @@ namespace IdleHeroFortress.Equipment.Services
         public bool Contains(string instanceId) => EquipmentSave?.GetInstance(instanceId) != null;
         public bool IsEquipped(string instanceId) => EquipmentSave != null && EquipmentSave.IsEquipped(instanceId);
 
+        internal bool TryCommitFusion(IReadOnlyList<EquipmentInstanceData> inputs, EquipmentInstanceData output)
+        {
+            EquipmentSaveData data = EquipmentSave;
+            if (data == null || inputs.Count != 3 || output == null || data.GetInstance(output.InstanceId) != null)
+                return false;
+
+            var next = new List<EquipmentInstanceData>(data.Inventory);
+            foreach (EquipmentInstanceData item in inputs)
+            {
+                if (item == null || item.IsLocked || data.IsEquipped(item.InstanceId) || !next.Remove(item))
+                    return false;
+            }
+            next.Add(output);
+
+            var previous = data.Inventory;
+            data.Inventory = next;
+            if (SaveManager.Instance?.TrySave() != true)
+            {
+                data.Inventory = previous;
+                return false;
+            }
+
+            EventBus.Publish(new InventoryChangedEvent(output.InstanceId, "ForgeFusion", next.Count));
+            return true;
+        }
+
         private void PersistAndNotify(string instanceId, string reason)
         {
             SaveManager.Instance?.TrySave();

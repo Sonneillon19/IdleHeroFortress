@@ -15,6 +15,7 @@ namespace IdleHeroFortress.Equipment.Forge
         FeatureNotImplemented = 10,
         InvalidRecipe = 11,
         InvalidAffix = 12,
-        NoAffixes = 13
+        NoAffixes = 13,
+        InsufficientCopies = 14
     }
 }

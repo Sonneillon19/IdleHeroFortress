@@ -52,7 +52,7 @@ namespace IdleHeroFortress.Equipment.Runtime
                 foreach (EquipmentStatValue stat in definition.BaseStats)
                 {
                     if (stat != null)
-                        Add(stat.StatType, GetScaledBaseStatValue(stat.Value, instanceData.Level), ref healthFlat, ref damageFlat, ref attackCooldownPercent, ref attackRangeFlat);
+                        Add(stat.StatType, stat.Value * BaseStatMultiplier(instanceData), ref healthFlat, ref damageFlat, ref attackCooldownPercent, ref attackRangeFlat);
                 }
 
                 if (instanceData.Affixes != null)
@@ -69,13 +69,14 @@ namespace IdleHeroFortress.Equipment.Runtime
         }
 
 
-        private static float GetScaledBaseStatValue(float baseValue, int level)
+        internal static float BaseStatMultiplier(EquipmentInstanceData item)
         {
+            if (item == null) return 1f;
             float bonusPerLevel = ForgeSystem.Instance != null && ForgeSystem.Instance.Settings != null
                 ? ForgeSystem.Instance.Settings.BaseStatBonusPerLevel
                 : 0.08f;
-            int levelOffset = Mathf.Max(0, level - 1);
-            return baseValue * (1f + bonusPerLevel * levelOffset);
+            int levelOffset = Mathf.Max(0, item.Level - 1);
+            return (1f + bonusPerLevel * levelOffset) * item.FusionMultiplier;
         }
 
         private static void Add(

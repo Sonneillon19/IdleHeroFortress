@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
   NodeId: t01_boss_health
   DisplayName: Boss Breaker
-  Description: 
+  Description: Reduce aún más la vida de los jefes de este territorio.
   Icon: {fileID: 0}
   Category: 5
   MaxLevel: 5

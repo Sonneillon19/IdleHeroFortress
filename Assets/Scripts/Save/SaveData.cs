@@ -36,6 +36,18 @@ namespace IdleHeroFortress.Save
         public List<TerritoryProgressData> TerritoryProgress = new();
         public List<string> ProgressFlags = new();
 
+        public int TotalPrestigeCount
+        {
+            get
+            {
+                int total = 0;
+                if (TerritoryProgress != null)
+                    foreach (var territory in TerritoryProgress)
+                        total += territory?.Prestige?.PrestigeCount ?? 0;
+                return total;
+            }
+        }
+
         public float MasterVolume = 1f;
         public float MusicVolume = 1f;
         public float SfxVolume = 1f;

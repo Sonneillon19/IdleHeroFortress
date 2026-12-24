@@ -1,5 +1,6 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Framework;
@@ -18,6 +19,7 @@ namespace IdleHeroFortress.UI.Territories
         [SerializeField] private bool showQuickExpedition;
         [SerializeField] private string territorySelectionScreenId = "territory_selection";
         private QuickExpeditionView quickExpedition;
+        private TMP_Text prestigeSummary;
 
         private void Awake()
         {
@@ -26,6 +28,20 @@ namespace IdleHeroFortress.UI.Territories
             {
                 quickExpedition = gameObject.AddComponent<QuickExpeditionView>();
                 quickExpedition.Initialize(travelButton, territoryNameText);
+                if (highestWaveText != null)
+                {
+                    prestigeSummary = Instantiate(highestWaveText, transform);
+                    prestigeSummary.name = "Renacer";
+                    var rect = prestigeSummary.rectTransform;
+                    rect.anchorMin = new Vector2(0f, 0.5f);
+                    rect.anchorMax = new Vector2(1f, 0.5f);
+                    rect.anchoredPosition = new Vector2(0f, -172f);
+                    rect.sizeDelta = new Vector2(-112f, 138f);
+                    prestigeSummary.enableAutoSizing = true;
+                    prestigeSummary.fontSizeMin = 20f;
+                    prestigeSummary.fontSizeMax = 29f;
+                    prestigeSummary.raycastTarget = false;
+                }
             }
         }
 
@@ -33,6 +49,7 @@ namespace IdleHeroFortress.UI.Territories
         {
             EventBus.Subscribe<TerritoryChangedEvent>(OnTerritoryChanged);
             EventBus.Subscribe<TerritoryProgressChangedEvent>(OnTerritoryProgressChanged);
+            EventBus.Subscribe<TerritoryPrestigeCompletedEvent>(OnPrestigeCompleted);
             Refresh();
         }
 
@@ -40,6 +57,7 @@ namespace IdleHeroFortress.UI.Territories
         {
             EventBus.Unsubscribe<TerritoryChangedEvent>(OnTerritoryChanged);
             EventBus.Unsubscribe<TerritoryProgressChangedEvent>(OnTerritoryProgressChanged);
+            EventBus.Unsubscribe<TerritoryPrestigeCompletedEvent>(OnPrestigeCompleted);
         }
 
         public void Refresh()
@@ -53,10 +71,22 @@ namespace IdleHeroFortress.UI.Territories
                     : "No Territory";
 
             if (currentWaveText != null)
-                currentWaveText.text = $"Current Wave: {(progress?.CurrentWave ?? 0):N0}";
+                currentWaveText.text = $"Oleada actual: {(progress?.CurrentWave ?? 0):N0}";
 
             if (highestWaveText != null)
-                highestWaveText.text = $"Highest Wave: {(progress?.HighestWaveReached ?? 0):N0}";
+                highestWaveText.text = $"Récord: {(progress?.HighestWaveReached ?? 0):N0}";
+
+            if (prestigeSummary != null)
+            {
+                int count = progress?.Prestige?.PrestigeCount ?? 0;
+                int total = SaveManager.Instance?.CurrentSave?.TotalPrestigeCount ?? 0;
+                float hero = TerritoryPrestigeProgressData.HeroMultiplier(count) - 1f;
+                float enemy = TerritoryPrestigeProgressData.EnemyMultiplier(count) - 1f;
+                float production = TerritoryPrestigeProgressData.ProductionMultiplier(total) - 1f;
+                prestigeSummary.text = $"<b>Renacer: {count:N0}</b> · Este territorio\n" +
+                    $"Héroes: +{hero:P0} daño, vida y curación · Enemigos: +{enemy:P0} vida\n" +
+                    $"Mina: +{production:P0} producción · {total:N0} renacimientos en total";
+            }
 
             if (travelButton != null)
                 travelButton.interactable = manager != null && manager.IsReady;
@@ -70,5 +100,6 @@ namespace IdleHeroFortress.UI.Territories
 
         private void OnTerritoryChanged(TerritoryChangedEvent eventData) => Refresh();
         private void OnTerritoryProgressChanged(TerritoryProgressChangedEvent eventData) => Refresh();
+        private void OnPrestigeCompleted(TerritoryPrestigeCompletedEvent eventData) => Refresh();
     }
 }

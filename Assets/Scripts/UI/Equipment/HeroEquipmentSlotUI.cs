@@ -1,6 +1,7 @@
 using System;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -54,7 +55,10 @@ namespace IdleHeroFortress.UI.Equipment
             }
 
             if (itemNameText != null)
+            {
                 itemNameText.text = hasItem ? EquipmentUIFormatter.FormatItemName(definition, item) : "Empty";
+                itemNameText.color = hasItem ? RarityPalette.Text(item.Rarity) : Color.white;
+            }
 
             if (statsText != null)
                 statsText.text = hasItem ? EquipmentUIFormatter.FormatStats(definition, item) : "No equipment";

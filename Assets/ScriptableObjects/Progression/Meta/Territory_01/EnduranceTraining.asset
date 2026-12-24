@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
   NodeId: t01_hero_heatlh
   DisplayName: Endurance Training
-  Description: 
+  Description: Aumenta la vida máxima de todos tus héroes.
   Icon: {fileID: 0}
   Category: 0
   MaxLevel: 10

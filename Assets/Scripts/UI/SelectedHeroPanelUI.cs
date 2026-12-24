@@ -5,6 +5,7 @@ using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Meta;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 
@@ -60,6 +61,7 @@ namespace IdleHeroFortress.UI
             CombatStats stats = health != null ? health.GetStats() : null;
 
             heroNameText.text = hero.HeroName;
+            heroNameText.color = RarityPalette.Text(hero.Definition.Rarity);
             roleText.text = hero.Definition.Role.ToString();
             levelText.text = $"Lv. {hero.Level}";
             damageText.text = $"Daño: {DisplayedDamage(stats?.AttackDamage ?? 0)}";
@@ -74,6 +76,7 @@ namespace IdleHeroFortress.UI
             HeroRuntimeStats runtimeStats = HeroRuntimeStatsCalculator.Calculate(definition, level, definition.HeroId);
 
             heroNameText.text = definition.HeroName;
+            heroNameText.color = RarityPalette.Text(definition.Rarity);
             roleText.text = definition.Role.ToString();
             levelText.text = $"Lv. {level}";
             damageText.text = $"Daño: {DisplayedDamage(runtimeStats.AttackDamage)}";
@@ -104,6 +107,7 @@ namespace IdleHeroFortress.UI
         private void SetEmpty()
         {
             heroNameText.text = "No hero selected";
+            heroNameText.color = Color.white;
             roleText.text = "-";
             levelText.text = "-";
             damageText.text = "-";

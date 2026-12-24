@@ -2,6 +2,7 @@ using System;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Recommendations;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -77,7 +78,7 @@ namespace IdleHeroFortress.UI.Equipment
                 iconImage.enabled = iconImage.sprite != null;
             }
 
-            Color rarityColor = EquipmentUIFormatter.GetRarityColor(instance != null ? instance.Rarity : EquipmentRarity.Common);
+            Color rarityColor = RarityPalette.Accent(instance != null ? instance.Rarity : EquipmentRarity.Common);
             if (rarityFrameImage != null) rarityFrameImage.color = rarityColor;
             if (selectionHighlightImage != null)
             {
@@ -88,7 +89,7 @@ namespace IdleHeroFortress.UI.Equipment
             if (nameText != null)
             {
                 nameText.text = EquipmentUIFormatter.FormatItemName(definition, instance);
-                nameText.color = rarityColor;
+                nameText.color = RarityPalette.Text(instance?.Rarity ?? EquipmentRarity.Common);
             }
 
             if (slotAndRarityText != null) slotAndRarityText.text = EquipmentUIFormatter.FormatClassification(definition, instance);

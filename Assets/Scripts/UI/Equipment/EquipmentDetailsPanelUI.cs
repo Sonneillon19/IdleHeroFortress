@@ -1,6 +1,7 @@
 using System;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -97,7 +98,7 @@ namespace IdleHeroFortress.UI.Equipment
             if (!hasItem)
                 return;
 
-            Color rarityColor = EquipmentUIFormatter.GetRarityColor(item.Rarity);
+            Color rarityColor = RarityPalette.Accent(item.Rarity);
             if (iconImage != null)
             {
                 iconImage.sprite = definition != null ? definition.Icon : null;
@@ -108,7 +109,7 @@ namespace IdleHeroFortress.UI.Equipment
             if (itemNameText != null)
             {
                 itemNameText.text = EquipmentUIFormatter.FormatItemName(definition, item);
-                itemNameText.color = rarityColor;
+                itemNameText.color = RarityPalette.Text(item.Rarity);
             }
             if (classificationText != null)
                 classificationText.text = EquipmentUIFormatter.FormatClassification(definition, item);
@@ -129,7 +130,10 @@ namespace IdleHeroFortress.UI.Equipment
             if (hasDifferentEquippedItem)
             {
                 if (equippedItemNameText != null)
+                {
                     equippedItemNameText.text = EquipmentUIFormatter.FormatItemName(equippedDefinition, equippedItem);
+                    equippedItemNameText.color = RarityPalette.Text(equippedItem.Rarity);
+                }
                 if (equippedStatsText != null)
                     equippedStatsText.text = EquipmentUIFormatter.FormatStatsMultiline(equippedDefinition, equippedItem);
                 if (differenceText != null)

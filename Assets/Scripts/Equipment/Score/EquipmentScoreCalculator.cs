@@ -33,7 +33,7 @@ namespace IdleHeroFortress.Equipment.Score
 
             float baseScore = settings != null ? settings.BaseScore : DefaultBaseScore;
             float levelScore = Mathf.Max(0, item.Level - 1) * (settings != null ? settings.ScorePerLevel : DefaultScorePerLevel);
-            float baseStatsScore = CalculateBaseStatsScore(definition.BaseStats, settings);
+            float baseStatsScore = CalculateBaseStatsScore(definition.BaseStats, settings) * item.FusionMultiplier;
             float affixStatsScore = 0f;
             float affixQualityTotal = 0f;
             int affixCount = 0;

@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Equipment.Forge.Recipes;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +23,13 @@ namespace IdleHeroFortress.UI.Forge
             recipeId = recipe != null ? recipe.RecipeId : string.Empty;
             onSelected = selectedCallback;
             if (iconImage != null) { iconImage.sprite = recipe?.Icon; iconImage.enabled = iconImage.sprite != null; }
-            if (nameText != null) nameText.text = recipe != null ? recipe.DisplayName : "Missing recipe";
+            if (nameText != null)
+            {
+                nameText.text = recipe != null ? recipe.DisplayName : "Missing recipe";
+                nameText.color = recipe != null && recipe.IsValid
+                    ? RarityPalette.Text(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)
+                    : Color.white;
+            }
             if (costText != null) costText.text = recipe != null ? $"{recipe.GoldCost:N0} Gold · {recipe.ForgeDustCost:N0} Dust" : string.Empty;
             if (selectedIndicator != null) selectedIndicator.SetActive(selected);
             if (selectButton != null)

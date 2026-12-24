@@ -1,4 +1,5 @@
 using TMPro;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -104,14 +105,11 @@ public class MissionEntryUI : MonoBehaviour
 
     private static string FormatRewards(MissionDefinition definition)
     {
-        if (definition.HeroReward != null && definition.Rewards.Count == 0)
-            return $"Héroe: {definition.HeroReward.HeroName}";
-        if (definition.Rewards == null || definition.Rewards.Count == 0)
-            return "No reward";
-
         System.Text.StringBuilder builder = new System.Text.StringBuilder();
         if (definition.HeroReward != null)
-            builder.Append($"Héroe: {definition.HeroReward.HeroName}");
+            builder.Append($"Héroe: {RarityPalette.HeroName(definition.HeroReward)}");
+        if (definition.Rewards == null || definition.Rewards.Count == 0)
+            return builder.Length == 0 ? "No reward" : builder.ToString();
         for (int i = 0; i < definition.Rewards.Count; i++)
         {
             MissionRewardEntry reward = definition.Rewards[i];

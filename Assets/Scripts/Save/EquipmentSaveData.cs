@@ -151,6 +151,9 @@ namespace IdleHeroFortress.Save
         public EquipmentRarity Rarity = EquipmentRarity.Common;
         public bool IsLocked;
         public int RefinementCount;
+        public int FusionRank;
+        public float FusionMultiplier => 1f + FusionBonus(FusionRank);
+        public static float FusionBonus(int rank) => 0.15f * rank;
         public List<EquipmentAffixData> Affixes = new();
 
         public bool IsValid =>
@@ -163,6 +166,7 @@ namespace IdleHeroFortress.Save
             DefinitionId = DefinitionId?.Trim();
             Level = Math.Max(1, Level);
             RefinementCount = Math.Max(0, RefinementCount);
+            FusionRank = Math.Clamp(FusionRank, 0, 5);
             Affixes ??= new List<EquipmentAffixData>();
 
             for (int index = Affixes.Count - 1; index >= 0; index--)

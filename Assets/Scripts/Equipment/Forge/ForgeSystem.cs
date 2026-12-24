@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
@@ -29,6 +30,107 @@ namespace IdleHeroFortress.Equipment.Forge
 
         public ForgeSettings Settings => settings;
         public ForgeRecipeDatabase RecipeDatabase => recipeDatabase;
+
+        internal sealed class FusionPreview
+        {
+            internal EquipmentDefinition Definition;
+            internal EquipmentInstanceData[] Inputs;
+            internal EquipmentRarity ResultRarity;
+            internal int ResultLevel;
+            internal int ResultRank;
+        }
+
+        internal bool TryPreviewFusion(string instanceId, out FusionPreview preview, out string message)
+        {
+            preview = null;
+            if (!TryGetContext(instanceId, out var selected, out var definition))
+            {
+                message = "Elige una pieza del inventario.";
+                return false;
+            }
+
+            InventoryService inventory = InventoryService.Instance;
+            if (selected.IsLocked || inventory.IsEquipped(instanceId))
+            {
+                message = "Elige una pieza libre y desbloqueada.";
+                return false;
+            }
+
+            EquipmentRarity next = selected.Rarity switch
+            {
+                EquipmentRarity.Common => EquipmentRarity.Uncommon,
+                EquipmentRarity.Uncommon => EquipmentRarity.Rare,
+                EquipmentRarity.Rare => EquipmentRarity.Epic,
+                EquipmentRarity.Epic => EquipmentRarity.Legendary,
+                EquipmentRarity.Legendary => EquipmentRarity.Mythic,
+                _ => selected.Rarity
+            };
+            if (next == selected.Rarity)
+            {
+                message = "Esta pieza ya tiene la rareza máxima.";
+                return false;
+            }
+
+            var copies = new List<EquipmentInstanceData>();
+            foreach (var item in inventory.GetAllItems())
+            {
+                if (item == null || item.InstanceId == instanceId || item.DefinitionId != selected.DefinitionId ||
+                    item.Rarity != selected.Rarity || item.IsLocked || inventory.IsEquipped(item.InstanceId))
+                    continue;
+                copies.Add(item);
+            }
+
+            if (copies.Count < 2)
+            {
+                message = $"Piezas disponibles: {copies.Count + 1}/3.\nNecesitas el mismo modelo y rareza.";
+                return false;
+            }
+
+            copies.Sort((a, b) =>
+            {
+                int byLevel = a.Level.CompareTo(b.Level);
+                if (byLevel != 0) return byLevel;
+                int byRefinement = a.RefinementCount.CompareTo(b.RefinementCount);
+                return byRefinement != 0 ? byRefinement : string.CompareOrdinal(a.InstanceId, b.InstanceId);
+            });
+            var inputs = new[] { selected, copies[0], copies[1] };
+            int level = Mathf.Max(selected.Level, copies[0].Level, copies[1].Level);
+            int rank = Mathf.Max(selected.FusionRank, copies[0].FusionRank, copies[1].FusionRank);
+            preview = new FusionPreview
+            {
+                Definition = definition,
+                Inputs = inputs,
+                ResultRarity = next,
+                ResultLevel = Mathf.Min(level, definition.MaxLevel),
+                ResultRank = Mathf.Min(5, rank + 1)
+            };
+            message = string.Empty;
+            return true;
+        }
+
+        internal ForgeOperationResult Fuse(FusionPreview confirmed)
+        {
+            string id = confirmed?.Inputs[0].InstanceId;
+            if (!TryPreviewFusion(id, out var current, out string message))
+                return Publish(ForgeOperationResult.Failed(ForgeOperationType.Fusion, ForgeFailureReason.InsufficientCopies, id, message));
+
+            if (current.ResultLevel != confirmed.ResultLevel || current.ResultRarity != confirmed.ResultRarity ||
+                current.ResultRank != confirmed.ResultRank || !current.Inputs[1].Equals(confirmed.Inputs[1]) ||
+                !current.Inputs[2].Equals(confirmed.Inputs[2]))
+                return Publish(ForgeOperationResult.Failed(ForgeOperationType.Fusion, ForgeFailureReason.InvalidInstance, id,
+                    "El inventario cambió. Revisa las piezas y vuelve a confirmar."));
+
+            InventoryService inventory = InventoryService.Instance;
+            var result = new EquipmentFactory(inventory.RarityRuleSet)
+                .Create(current.Definition, current.ResultRarity, current.ResultLevel).ToSaveData();
+            result.FusionRank = current.ResultRank;
+            if (!inventory.TryCommitFusion(current.Inputs, result))
+                return Publish(ForgeOperationResult.Failed(ForgeOperationType.Fusion, ForgeFailureReason.PersistenceFailed, id,
+                    "No se pudo guardar la fusión. Conservas tus tres piezas."));
+
+            return Publish(ForgeOperationResult.Succeeded(ForgeOperationType.Fusion, result.InstanceId,
+                current.Inputs[0].Level, result.Level, 0, 0, $"Fusión completada: {current.Definition.DisplayName} · {result.Rarity}."));
+        }
 
         private void Awake()
         {

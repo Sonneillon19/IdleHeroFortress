@@ -14,11 +14,7 @@ namespace IdleHeroFortress.Economy.Producers
             float multiplier = 1f + ((level - 1) * definition.ProductionGrowthPerLevel);
             if (definition.BuildingId == "mine")
             {
-                var territories = SaveManager.Instance?.CurrentSave?.TerritoryProgress;
-                int cycles = 0;
-                if (territories != null)
-                    foreach (var territory in territories)
-                        cycles += territory?.Prestige?.PrestigeCount ?? 0;
+                int cycles = SaveManager.Instance?.CurrentSave?.TotalPrestigeCount ?? 0;
                 multiplier *= TerritoryPrestigeProgressData.ProductionMultiplier(cycles);
             }
             return definition.BaseProductionPerSecond * multiplier;

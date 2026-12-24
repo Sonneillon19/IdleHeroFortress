@@ -6,6 +6,7 @@ namespace IdleHeroFortress.Equipment.Forge
         Upgrade = 1,
         Salvage = 2,
         Craft = 3,
-        Refinement = 4
+        Refinement = 4,
+        Fusion = 5
     }
 }

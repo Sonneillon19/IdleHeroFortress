@@ -6,9 +6,11 @@ using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Forge;
 using IdleHeroFortress.Equipment.Forge.Recipes;
 using IdleHeroFortress.Equipment.Services;
+using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Equipment;
 using IdleHeroFortress.UI.Framework;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -71,6 +73,13 @@ namespace IdleHeroFortress.UI.Forge
         private readonly List<ForgeAffixEntryUI> affixEntries = new();
         private readonly ForgeViewModel viewModel = new();
         private ScrollRect affixScroll;
+        private GameObject fusionTabRoot;
+        private Image fusionTab;
+        private TMP_Text fusionInfo;
+        private Button fusionButton;
+        private Button cancelFusion;
+        private TMP_Text fusionButtonLabel;
+        private ForgeSystem.FusionPreview pendingFusion;
 
         protected override void OnInitialize()
         {
@@ -81,6 +90,7 @@ namespace IdleHeroFortress.UI.Forge
             if (salvageButton != null) salvageButton.onClick.AddListener(HandleSalvageClicked);
             if (craftButton != null) craftButton.onClick.AddListener(HandleCraftClicked);
             if (refinementButton != null) refinementButton.onClick.AddListener(HandleRefinementClicked);
+            CreateFusionControls();
 
             if (affixContent != null)
             {
@@ -117,37 +127,130 @@ namespace IdleHeroFortress.UI.Forge
             RefreshRefinementPanel();
         }
 
-        public void ShowUpgradeTab() { viewModel.SelectOperation(ForgeOperationType.Upgrade); SetTabRoots(true, false, false, false); Refresh(); }
-        public void ShowSalvageTab() { viewModel.SelectOperation(ForgeOperationType.Salvage); SetTabRoots(false, true, false, false); Refresh(); }
-        public void ShowCraftTab() { viewModel.SelectOperation(ForgeOperationType.Craft); SetTabRoots(false, false, true, false); Refresh(); }
-        public void ShowRefinementTab() { viewModel.SelectOperation(ForgeOperationType.Refinement); SetTabRoots(false, false, false, true); Refresh(); }
+        public void ShowUpgradeTab() => ShowTab(ForgeOperationType.Upgrade);
+        public void ShowSalvageTab() => ShowTab(ForgeOperationType.Salvage);
+        public void ShowCraftTab() => ShowTab(ForgeOperationType.Craft);
+        public void ShowRefinementTab() => ShowTab(ForgeOperationType.Refinement);
 
-        private void SetTabRoots(bool upgrade, bool salvage, bool craft, bool refinement)
+        private void ShowTab(ForgeOperationType operation)
         {
-            if (upgradeTabRoot != null) upgradeTabRoot.SetActive(upgrade);
-            if (salvageTabRoot != null) salvageTabRoot.SetActive(salvage);
-            if (craftTabRoot != null) craftTabRoot.SetActive(craft);
-            if (refinementTabRoot != null) refinementTabRoot.SetActive(refinement);
+            pendingFusion = null;
+            viewModel.SelectOperation(operation);
+            if (upgradeTabRoot != null) upgradeTabRoot.SetActive(operation == ForgeOperationType.Upgrade);
+            if (salvageTabRoot != null) salvageTabRoot.SetActive(operation == ForgeOperationType.Salvage);
+            if (craftTabRoot != null) craftTabRoot.SetActive(operation == ForgeOperationType.Craft);
+            if (refinementTabRoot != null) refinementTabRoot.SetActive(operation == ForgeOperationType.Refinement);
+            if (fusionTabRoot != null) fusionTabRoot.SetActive(operation == ForgeOperationType.Fusion);
+            SetResult(string.Empty);
+            Refresh();
 
             if (tabBackgrounds == null)
                 return;
 
-            int active = upgrade ? 0 : salvage ? 1 : craft ? 2 : 3;
             for (int i = 0; i < tabBackgrounds.Length; i++)
-            {
-                Image background = tabBackgrounds[i];
-                if (background == null)
-                    continue;
+                StyleTab(tabBackgrounds[i], i == (int)operation - 1);
+            StyleTab(fusionTab, operation == ForgeOperationType.Fusion);
+        }
 
-                bool selected = i == active;
-                background.color = selected ? new Color32(255, 197, 94, 255) : new Color32(72, 103, 126, 255);
-                TMP_Text label = background.GetComponentInChildren<TMP_Text>();
-                if (label != null)
-                {
-                    label.color = selected ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
-                    label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
-                }
+        private static void StyleTab(Image background, bool selected)
+        {
+            if (background == null) return;
+            background.color = selected ? new Color32(255, 197, 94, 255) : new Color32(72, 103, 126, 255);
+            TMP_Text label = background.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+            {
+                label.color = selected ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
+                label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
             }
+        }
+
+        private void CreateFusionControls()
+        {
+            if (tabBackgrounds == null || tabBackgrounds.Length == 0 || tabBackgrounds[0] == null || upgradeTabRoot == null ||
+                upgradeButton == null || upgradeCostText == null) return;
+            Button source = tabBackgrounds[0].GetComponent<Button>();
+            if (source == null) return;
+            Button tab = CloneButton(source, source.transform.parent, "Fusionar", () => ShowTab(ForgeOperationType.Fusion));
+            fusionTab = tab.image;
+            fusionTabRoot = new GameObject("Fusion", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            fusionTabRoot.layer = gameObject.layer;
+            var rect = (RectTransform)fusionTabRoot.transform;
+            rect.SetParent(upgradeTabRoot.transform.parent, false);
+            rect.sizeDelta = new Vector2(0, 406);
+            var layout = fusionTabRoot.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = 10;
+            layout.childControlWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandHeight = false;
+
+            fusionInfo = Instantiate(upgradeCostText, rect);
+            fusionInfo.rectTransform.sizeDelta = new Vector2(0, 240);
+            fusionInfo.alignment = TextAlignmentOptions.Center;
+            fusionInfo.richText = true;
+            fusionInfo.overrideColorTags = false;
+            fusionInfo.enableAutoSizing = true;
+            fusionInfo.fontSizeMin = 20;
+            fusionInfo.fontSizeMax = 28;
+            fusionButton = CloneButton(upgradeButton, rect, "Fusionar", HandleFusion);
+            fusionButtonLabel = fusionButton.GetComponentInChildren<TMP_Text>(true);
+            cancelFusion = CloneButton(upgradeButton, rect, "Cancelar", () =>
+            {
+                pendingFusion = null;
+                Refresh();
+            });
+            fusionTabRoot.SetActive(false);
+        }
+
+        private static Button CloneButton(Button source, Transform parent, string text, UnityEngine.Events.UnityAction action)
+        {
+            Button button = Instantiate(source, parent);
+            button.name = text;
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(action);
+            button.GetComponentInChildren<TMP_Text>(true).text = text;
+            return button;
+        }
+
+        private void RefreshFusion()
+        {
+            if (fusionTabRoot == null || viewModel.ActiveOperation != ForgeOperationType.Fusion) return;
+            var forge = ForgeSystem.Instance;
+            string message = "Forja no disponible.";
+            ForgeSystem.FusionPreview preview = null;
+            bool available = forge != null && forge.TryPreviewFusion(viewModel.SelectedInstanceId, out preview, out message);
+            bool confirming = available && pendingFusion != null;
+            fusionButton.interactable = available;
+            cancelFusion.gameObject.SetActive(confirming);
+            fusionButtonLabel.text = confirming ? "Confirmar 3 → 1" : "Fusionar";
+            if (!available)
+            {
+                fusionInfo.text = message;
+                return;
+            }
+
+            foreach (var entry in entries)
+                entry.ShowFusionInput(System.Array.FindIndex(preview.Inputs, item => item.InstanceId == entry.InstanceId));
+
+            string inputs = string.Join(" + ", System.Array.ConvertAll(preview.Inputs, item => $"Lv. {item.Level}"));
+            string source = EquipmentUIFormatter.FormatRarity(preview.Inputs[0].Rarity);
+            string target = EquipmentUIFormatter.FormatRarity(preview.ResultRarity);
+            string result = $"<b>{source} → {target}</b> · Lv. {preview.ResultLevel}";
+            string affixes = preview.Definition.AffixPool.Count == 0 ? "Sin afijos" : "Se generan nuevos afijos";
+            fusionInfo.text = $"{inputs}\n{result}\nBase +{EquipmentInstanceData.FusionBonus(preview.ResultRank):P0}\n{affixes}\n" +
+                (confirming ? "Se consumirán las tres piezas marcadas." : "3 piezas iguales de la misma rareza.");
+        }
+
+        private void HandleFusion()
+        {
+            if (pendingFusion == null)
+            {
+                ForgeSystem.Instance?.TryPreviewFusion(viewModel.SelectedInstanceId, out pendingFusion, out _);
+                RefreshFusion();
+                return;
+            }
+            var confirmed = pendingFusion;
+            pendingFusion = null;
+            ForgeSystem.Instance?.Fuse(confirmed);
         }
 
         private void RebuildInventory()
@@ -230,7 +333,7 @@ namespace IdleHeroFortress.UI.Forge
             list.Clear();
         }
 
-        private void HandleItemSelected(string instanceId) { viewModel.SelectItem(instanceId); Refresh(); }
+        private void HandleItemSelected(string instanceId) { pendingFusion = null; viewModel.SelectItem(instanceId); Refresh(); }
         private void HandleRecipeSelected(string recipeId) { viewModel.SelectRecipe(recipeId); Refresh(); }
         private void HandleAffixSelected(int index) { viewModel.SelectAffix(index); RefreshRefinementPanel(); RebuildAffixes(viewModel.GetSelectedItem()); }
 
@@ -240,12 +343,17 @@ namespace IdleHeroFortress.UI.Forge
             EquipmentDefinition definition = item != null ? EquipmentService.Instance?.Database?.GetById(item.DefinitionId) : null;
             bool hasSelection = item != null && definition != null;
             if (selectedIcon != null) { selectedIcon.sprite = hasSelection ? definition.Icon : null; selectedIcon.enabled = selectedIcon.sprite != null; }
-            if (selectedNameText != null) selectedNameText.text = hasSelection ? definition.DisplayName : "Select an item";
-            if (selectedDetailsText != null) selectedDetailsText.text = hasSelection ? $"{item.Rarity} · {definition.Slot} · Level {item.Level}/{definition.MaxLevel}" : string.Empty;
+            if (selectedNameText != null)
+            {
+                selectedNameText.text = hasSelection ? definition.DisplayName : "Select an item";
+                selectedNameText.color = hasSelection ? RarityPalette.Text(item.Rarity) : Color.white;
+            }
+            if (selectedDetailsText != null) selectedDetailsText.text = hasSelection ? $"{EquipmentUIFormatter.FormatRarity(item.Rarity)} · {definition.Slot} · Level {item.Level}/{definition.MaxLevel}" : string.Empty;
             if (selectedStatsText != null) selectedStatsText.text = hasSelection ? BuildStatsText(definition, item) : string.Empty;
             RefreshUpgradePanel(item, definition);
             RefreshSalvagePanel(item);
             RebuildAffixes(item);
+            RefreshFusion();
         }
 
         private void RefreshUpgradePanel(EquipmentInstanceData item, EquipmentDefinition definition)
@@ -273,7 +381,9 @@ namespace IdleHeroFortress.UI.Forge
         {
             ForgeRecipeDefinition recipe = viewModel.GetSelectedRecipe();
             if (craftPreviewText != null)
-                craftPreviewText.text = recipe != null ? $"{recipe.DisplayName}\n{recipe.ResultDefinition.Slot} · {(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)} · Lv. {recipe.ResultLevel}" : "Select a recipe";
+                craftPreviewText.text = recipe != null && recipe.IsValid
+                    ? $"{recipe.DisplayName}\n{recipe.ResultDefinition.Slot} · {EquipmentUIFormatter.FormatRarity(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)} · Lv. {recipe.ResultLevel}"
+                    : "Select a recipe";
             if (craftCostText != null)
                 craftCostText.text = recipe != null ? $"Cost: {recipe.GoldCost:N0} Gold + {recipe.ForgeDustCost:N0} Forge Dust" : string.Empty;
             if (craftButton != null) craftButton.interactable = recipe != null && recipe.IsValid;
@@ -292,8 +402,7 @@ namespace IdleHeroFortress.UI.Forge
 
         private static string BuildStatsText(EquipmentDefinition definition, EquipmentInstanceData item)
         {
-            float bonus = ForgeSystem.Instance?.Settings != null ? ForgeSystem.Instance.Settings.BaseStatBonusPerLevel : 0.08f;
-            float multiplier = 1f + Mathf.Max(0, item.Level - 1) * bonus;
+            float multiplier = EquipmentStatResolver.BaseStatMultiplier(item);
             List<string> lines = new();
             foreach (EquipmentStatValue stat in definition.BaseStats)
                 if (stat != null) lines.Add(EquipmentUIFormatter.FormatStat(stat.StatType, stat.Value * multiplier));
@@ -322,13 +431,14 @@ namespace IdleHeroFortress.UI.Forge
             if (!string.IsNullOrWhiteSpace(viewModel.SelectedRecipeId) && ForgeSystem.Instance?.RecipeDatabase?.GetById(viewModel.SelectedRecipeId) == null) viewModel.SelectRecipe(string.Empty);
         }
 
-        private void HandleInventoryChanged(InventoryChangedEvent _) { if (IsOpen) Refresh(); }
+        private void HandleInventoryChanged(InventoryChangedEvent _) { pendingFusion = null; if (IsOpen) Refresh(); }
         private void HandleResourceChanged(ResourceChangedEvent _) { if (IsOpen) RefreshResources(); }
         private void HandleForgeOperationCompleted(ForgeOperationCompletedEvent eventData)
         {
             SetResult(eventData.Result.Message);
             if (eventData.Result.Success && eventData.Result.Operation == ForgeOperationType.Salvage) viewModel.ClearItem();
-            if (eventData.Result.Success && eventData.Result.Operation == ForgeOperationType.Craft) viewModel.SelectItem(eventData.Result.InstanceId);
+            if (eventData.Result.Success && (eventData.Result.Operation == ForgeOperationType.Craft ||
+                eventData.Result.Operation == ForgeOperationType.Fusion)) viewModel.SelectItem(eventData.Result.InstanceId);
             if (IsOpen) Refresh();
         }
 

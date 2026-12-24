@@ -4,6 +4,8 @@ using System.Text;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.Equipment.Services;
+using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 
 namespace IdleHeroFortress.UI.Equipment
@@ -14,10 +16,10 @@ namespace IdleHeroFortress.UI.Equipment
         public static string FormatStatsMultiline(IReadOnlyList<EquipmentStatValue> stats) => FormatMap(BuildStatMap(stats, null), true);
 
         public static string FormatStats(EquipmentDefinition definition, EquipmentInstanceData item) =>
-            FormatMap(BuildStatMap(definition != null ? definition.BaseStats : null, item?.Affixes), false);
+            FormatMap(BuildStatMap(definition?.BaseStats, item?.Affixes, EquipmentStatResolver.BaseStatMultiplier(item)), false);
 
         public static string FormatStatsMultiline(EquipmentDefinition definition, EquipmentInstanceData item) =>
-            FormatMap(BuildStatMap(definition != null ? definition.BaseStats : null, item?.Affixes), true);
+            FormatMap(BuildStatMap(definition?.BaseStats, item?.Affixes, EquipmentStatResolver.BaseStatMultiplier(item)), true);
 
         public static string FormatComparison(
             EquipmentDefinition candidateDefinition,
@@ -25,8 +27,8 @@ namespace IdleHeroFortress.UI.Equipment
             EquipmentDefinition equippedDefinition,
             EquipmentInstanceData equippedItem)
         {
-            Dictionary<EquipmentStatType, float> candidate = BuildStatMap(candidateDefinition?.BaseStats, candidateItem?.Affixes);
-            Dictionary<EquipmentStatType, float> equipped = BuildStatMap(equippedDefinition?.BaseStats, equippedItem?.Affixes);
+            Dictionary<EquipmentStatType, float> candidate = BuildStatMap(candidateDefinition?.BaseStats, candidateItem?.Affixes, EquipmentStatResolver.BaseStatMultiplier(candidateItem));
+            Dictionary<EquipmentStatType, float> equipped = BuildStatMap(equippedDefinition?.BaseStats, equippedItem?.Affixes, EquipmentStatResolver.BaseStatMultiplier(equippedItem));
             HashSet<EquipmentStatType> types = new(candidate.Keys);
             types.UnionWith(equipped.Keys);
             List<EquipmentStatType> ordered = new(types);
@@ -67,7 +69,7 @@ namespace IdleHeroFortress.UI.Equipment
         public static string FormatClassification(EquipmentDefinition definition, EquipmentInstanceData item)
         {
             string slot = definition != null ? definition.Slot.ToString() : "Unknown Slot";
-            string rarity = item != null ? item.Rarity.ToString() : "Unknown";
+            string rarity = item != null ? FormatRarity(item.Rarity) : "Unknown";
             int affixCount = item?.Affixes?.Count ?? 0;
             int score = GetEquipmentScore(definition, item);
             string scoreText = score > 0 ? $"  •  Power {score}" : string.Empty;
@@ -76,25 +78,30 @@ namespace IdleHeroFortress.UI.Equipment
                 : $"{slot}  •  {rarity}" + scoreText;
         }
 
-        public static Color GetRarityColor(EquipmentRarity rarity) => rarity switch
+        public static string FormatRarity(EquipmentRarity rarity)
         {
-            EquipmentRarity.Uncommon => new Color32(74, 201, 98, 255),
-            EquipmentRarity.Rare => new Color32(74, 144, 226, 255),
-            EquipmentRarity.Epic => new Color32(174, 92, 230, 255),
-            EquipmentRarity.Legendary => new Color32(236, 164, 55, 255),
-            EquipmentRarity.Mythic => new Color32(224, 72, 72, 255),
-            _ => new Color32(220, 220, 220, 255)
-        };
+            string label = rarity switch
+            {
+                EquipmentRarity.Common => "Común",
+                EquipmentRarity.Uncommon => "Poco común",
+                EquipmentRarity.Rare => "Rara",
+                EquipmentRarity.Epic => "Épica",
+                EquipmentRarity.Legendary => "Legendaria",
+                EquipmentRarity.Mythic => "Mítica",
+                _ => rarity.ToString()
+            };
+            return RarityPalette.Tint(label, RarityPalette.Text(rarity));
+        }
 
         private static Dictionary<EquipmentStatType, float> BuildStatMap(
             IReadOnlyList<EquipmentStatValue> baseStats,
-            IReadOnlyList<EquipmentAffixData> affixes)
+            IReadOnlyList<EquipmentAffixData> affixes, float baseMultiplier = 1f)
         {
             Dictionary<EquipmentStatType, float> result = new();
             if (baseStats != null)
             {
                 foreach (EquipmentStatValue stat in baseStats)
-                    if (stat != null) Add(result, stat.StatType, stat.Value);
+                    if (stat != null) Add(result, stat.StatType, stat.Value * baseMultiplier);
             }
             if (affixes != null)
             {

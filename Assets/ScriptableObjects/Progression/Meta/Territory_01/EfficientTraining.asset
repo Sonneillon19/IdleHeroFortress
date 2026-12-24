@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
   NodeId: t01_upgrade_cost
   DisplayName: Efficient Training
-  Description: 
+  Description: Reduce el oro necesario para subir de nivel a tus héroes.
   Icon: {fileID: 0}
   Category: 3
   MaxLevel: 5

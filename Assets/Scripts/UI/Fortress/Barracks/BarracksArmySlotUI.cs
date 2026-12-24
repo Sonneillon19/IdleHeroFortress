@@ -3,6 +3,7 @@ using IdleHeroFortress.Army;
 using IdleHeroFortress.Characters;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -70,7 +71,10 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             bool hasHero = heroDefinition != null;
 
             if (heroNameText != null)
+            {
                 heroNameText.text = hasHero ? heroDefinition.HeroName : "Empty";
+                heroNameText.color = hasHero ? RarityPalette.Text(heroDefinition.Rarity) : Color.white;
+            }
 
             if (levelText != null)
                 levelText.text = hasHero ? $"Lv. {GetHeroLevel(heroDefinition.HeroId)}" : "-";
@@ -86,6 +90,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (portraitImage != null)
             {
                 portraitImage.sprite = hasHero ? heroDefinition.Portrait : null;
+                portraitImage.color = hasHero ? heroDefinition.VisualTint : Color.white;
                 portraitImage.enabled = hasHero && heroDefinition.Portrait != null;
             }
 

@@ -124,11 +124,22 @@ namespace IdleHeroFortress.UI.Meta
 
             if (nodeNameText != null) nodeNameText.text = $"{selectedNode.DisplayName}  Lv. {level}/{selectedNode.MaxLevel}";
             if (nodeDescriptionText != null) nodeDescriptionText.text = selectedNode.Description;
-            if (nodeEffectText != null) nodeEffectText.text = $"Current multiplier: {selectedNode.GetMultiplierAtLevel(level):0.###}x\nNext level: {selectedNode.GetMultiplierAtLevel(Mathf.Min(level + 1, selectedNode.MaxLevel)):0.###}x";
+            if (nodeEffectText != null)
+            {
+                string current = FormatEffect(selectedNode, level);
+                nodeEffectText.text = maxed ? $"Efecto final: {current}" :
+                    $"Actual: {current}\nSiguiente: {FormatEffect(selectedNode, level + 1)}";
+            }
             if (prerequisiteText != null) prerequisiteText.text = !prerequisitesMet ? "Completa las mejoras previas" :
                 !maxed && currency < cost ? $"Te faltan {cost - currency:N0} de esencia" : "Requisitos cumplidos";
             if (purchaseCostText != null) purchaseCostText.text = maxed ? "Nivel máximo" : $"Costo: {cost:N0} {tree.CurrencyDisplayName}";
             if (purchaseButton != null) purchaseButton.interactable = !maxed && prerequisitesMet && currency >= cost;
+        }
+
+        private static string FormatEffect(TerritoryMetaNodeDefinition node, int level)
+        {
+            float change = (node.GetMultiplierAtLevel(level) - 1f) * 100f;
+            return $"{change:+0.##;-0.##;0} %";
         }
 
         private void SelectNode(TerritoryMetaNodeDefinition node)

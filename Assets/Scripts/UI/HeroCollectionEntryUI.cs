@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -62,8 +63,17 @@ namespace IdleHeroFortress.UI
             onUpgradeRequested = upgradeCallback;
             onRosterToggleRequested = rosterToggleCallback;
 
-            if (heroNameText != null) heroNameText.text = definition != null ? definition.HeroName : "Unknown Hero";
-            if (levelText != null) levelText.text = $"Lv. {Mathf.Max(1, level)}";
+            if (heroNameText != null)
+            {
+                heroNameText.text = definition != null ? definition.HeroName : "Unknown Hero";
+                heroNameText.color = definition != null ? RarityPalette.Text(definition.Rarity) : Color.white;
+            }
+            if (levelText != null)
+            {
+                levelText.text = $"Lv. {Mathf.Max(1, level)}";
+                if (definition != null)
+                    levelText.text += $" · {RarityPalette.HeroLabel(definition.Rarity)}";
+            }
             if (portraitImage != null)
             {
                 portraitImage.sprite = definition != null ? definition.Portrait : null;

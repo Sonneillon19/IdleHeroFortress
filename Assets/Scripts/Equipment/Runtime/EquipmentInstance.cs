@@ -13,6 +13,7 @@ namespace IdleHeroFortress.Equipment.Runtime
         public int Level { get; }
         public EquipmentRarity Rarity { get; }
         public bool IsLocked { get; }
+        public int FusionRank { get; }
         public IReadOnlyList<EquipmentAffixRoll> Affixes { get; }
 
         public EquipmentInstance(
@@ -21,13 +22,14 @@ namespace IdleHeroFortress.Equipment.Runtime
             int level,
             EquipmentRarity rarity,
             bool isLocked,
-            IReadOnlyList<EquipmentAffixRoll> affixes = null)
+            IReadOnlyList<EquipmentAffixRoll> affixes = null, int fusionRank = 0)
         {
             InstanceId = instanceId?.Trim();
             DefinitionId = definitionId?.Trim();
             Level = Mathf.Max(1, level);
             Rarity = rarity;
             IsLocked = isLocked;
+            FusionRank = Mathf.Clamp(fusionRank, 0, 5);
             Affixes = affixes != null
                 ? new List<EquipmentAffixRoll>(affixes)
                 : Array.Empty<EquipmentAffixRoll>();
@@ -66,6 +68,7 @@ namespace IdleHeroFortress.Equipment.Runtime
                 Level = Level,
                 Rarity = Rarity,
                 IsLocked = IsLocked,
+                FusionRank = FusionRank,
                 Affixes = new List<EquipmentAffixData>()
             };
 
@@ -106,7 +109,7 @@ namespace IdleHeroFortress.Equipment.Runtime
                 data.Level,
                 data.Rarity,
                 data.IsLocked,
-                affixes);
+                affixes, data.FusionRank);
         }
     }
 }

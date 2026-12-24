@@ -3,6 +3,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Loot.Presentation;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -101,13 +102,17 @@ namespace IdleHeroFortress.UI.Loot
             }
 
             Color rarityColor = request.HasEquipmentRarity
-                ? GetRarityColor(request.EquipmentRarity)
+                ? RarityPalette.Accent(request.EquipmentRarity)
                 : new Color32(220, 220, 220, 255);
 
             if (rarityAccentImage != null)
                 rarityAccentImage.color = rarityColor;
+            if (itemNameText != null)
+                itemNameText.color = request.HasEquipmentRarity
+                    ? RarityPalette.Text(request.EquipmentRarity) : new Color32(255, 240, 212, 255);
             if (classificationText != null)
-                classificationText.color = rarityColor;
+                classificationText.color = request.HasEquipmentRarity
+                    ? RarityPalette.Text(request.EquipmentRarity) : rarityColor;
         }
 
         private void SkipAll()
@@ -207,15 +212,6 @@ namespace IdleHeroFortress.UI.Loot
                 target.text = value ?? string.Empty;
         }
 
-        private static Color GetRarityColor(EquipmentRarity rarity) => rarity switch
-        {
-            EquipmentRarity.Uncommon => new Color32(74, 201, 98, 255),
-            EquipmentRarity.Rare => new Color32(74, 144, 226, 255),
-            EquipmentRarity.Epic => new Color32(174, 92, 230, 255),
-            EquipmentRarity.Legendary => new Color32(236, 164, 55, 255),
-            EquipmentRarity.Mythic => new Color32(224, 72, 72, 255),
-            _ => new Color32(220, 220, 220, 255)
-        };
 
         private void OnDestroy()
         {

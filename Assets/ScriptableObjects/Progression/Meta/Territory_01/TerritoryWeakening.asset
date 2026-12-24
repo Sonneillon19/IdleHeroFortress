@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
   NodeId: t01_enemy_health
   DisplayName: Territory Weakening
-  Description: 
+  Description: Reduce la vida de todos los enemigos del territorio, incluidos los jefes.
   Icon: {fileID: 0}
   Category: 5
   MaxLevel: 5

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
   NodeId: t01_attack_speed
   DisplayName: Swift Assault
-  Description: 
+  Description: Tus héroes atacan más rápido. Sus habilidades mantienen su recarga.
   Icon: {fileID: 0}
   Category: 0
   MaxLevel: 5

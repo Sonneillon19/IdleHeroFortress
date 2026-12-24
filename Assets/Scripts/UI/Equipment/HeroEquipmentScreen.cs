@@ -8,6 +8,7 @@ using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Equipment.Recommendations;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Framework;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 
@@ -145,7 +146,7 @@ namespace IdleHeroFortress.UI.Equipment
         private void RefreshHeader()
         {
             string displayName = heroDefinition != null && !string.IsNullOrWhiteSpace(heroDefinition.HeroName)
-                ? heroDefinition.HeroName
+                ? RarityPalette.HeroName(heroDefinition)
                 : !string.IsNullOrWhiteSpace(heroId) ? heroId : "No Hero Selected";
 
             if (titleText != null)
