@@ -19,6 +19,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
 {
     public sealed class DeveloperToolsScreen : UIScreen
     {
+        public const string Id = "developer_tools";
+
         [Header("Navigation")]
         [SerializeField] private Button overviewTabButton;
         [SerializeField] private Button resourcesTabButton;

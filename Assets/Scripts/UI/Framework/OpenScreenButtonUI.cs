@@ -1,3 +1,5 @@
+using IdleHeroFortress.DeveloperTools;
+using IdleHeroFortress.UI.DeveloperTools;
 using IdleHeroFortress.UI.Meta;
 using IdleHeroFortress.UI.Notifications;
 using UnityEngine;
@@ -20,6 +22,13 @@ namespace IdleHeroFortress.UI.Framework
         {
             button = GetComponent<Button>();
             button.onClick.AddListener(OpenTargetScreen);
+        }
+
+        private void Start()
+        {
+            // Bootstrap registers the service in Awake.
+            if (targetScreenId == DeveloperToolsScreen.Id && DeveloperToolsService.Instance?.IsAvailable != true)
+                gameObject.SetActive(false);
         }
 
         private void OnDestroy()

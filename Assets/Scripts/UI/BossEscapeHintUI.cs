@@ -102,7 +102,7 @@ namespace IdleHeroFortress.UI
 
             UIScreen screen = ScreenManager.Instance?.CurrentScreen;
             bool visible = !shownFor.FirstRunTutorialPending && screen != null &&
-                screen.ScreenId != "offline_progress" && screen.ScreenId != "developer_tools";
+                screen.ScreenId != "offline_progress" && screen.ScreenId != DeveloperTools.DeveloperToolsScreen.Id;
             panel.SetActive(visible);
             if (!visible) return;
 
