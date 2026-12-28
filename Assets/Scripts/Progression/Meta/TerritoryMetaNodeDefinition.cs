@@ -35,7 +35,13 @@ namespace IdleHeroFortress.Progression.Meta
                 return 0L;
 
             double raw = Math.Max(0L, BaseCost) * Math.Pow(Math.Max(1f, CostGrowth), safeLevel);
-            return Math.Max(1L, (long)Math.Ceiling(raw));
+            return raw >= long.MaxValue ? long.MaxValue : Math.Max(1L, (long)Math.Ceiling(raw));
+        }
+
+        public long GetBatchCost(int currentLevel, int quantity)
+        {
+            int count = UpgradeBatch.Count(currentLevel, MaxLevel, quantity);
+            return UpgradeBatch.Total(currentLevel, count, GetCostForLevel);
         }
 
         public float GetMultiplierAtLevel(int level)

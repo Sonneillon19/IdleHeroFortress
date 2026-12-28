@@ -193,6 +193,7 @@ namespace IdleHeroFortress.Progression.Prestige
                 EncounterDirector.Instance?.CancelCurrentEncounter("Territory Prestige started.");
 
                 long previousCurrency = progress.Prestige.UnspentCurrency;
+                saveData.Balance.FinishCycle(saveData.TotalPrestigeCount, cycleBestWave);
                 progress.Prestige.RegisterPrestige(cycleBestWave, reward, DateTime.UtcNow.Ticks);
                 progress.ResetExpeditionForPrestige();
                 ResetLevels(saveData);

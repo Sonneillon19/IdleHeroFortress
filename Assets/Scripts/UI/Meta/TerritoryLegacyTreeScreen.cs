@@ -1,6 +1,7 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.UI.Framework;
 using TMPro;
@@ -58,9 +59,9 @@ namespace IdleHeroFortress.UI.Meta
             TerritoryMetaTreeDefinition tree = territory != null ? territory.LegacyTree : null;
             TerritoryMetaProgressionSystem system = TerritoryMetaProgressionSystem.Instance;
 
-            if (titleText != null) titleText.text = tree != null ? tree.DisplayName : "Territory Legacy";
+            if (titleText != null) titleText.text = "Tecnologías";
             long currency = TerritoryManager.Instance?.ActiveProgress?.Prestige?.UnspentCurrency ?? 0L;
-            if (currencyText != null) currencyText.text = $"{(tree != null ? tree.CurrencyDisplayName : "Legacy Essence")}: {currency:N0}";
+            if (currencyText != null) currencyText.text = $"Esencia: {currency:N0}";
 
             bool unlocked = HasFirstPrestige;
             RebuildNodes(territory, unlocked ? tree : null, system);
@@ -99,7 +100,7 @@ namespace IdleHeroFortress.UI.Meta
                 if (node == null) continue;
                 int level = system.GetNodeLevel(territory.TerritoryId, node.NodeId);
                 TerritoryMetaNodeEntryUI entry = Instantiate(nodeEntryPrefab, nodeContent);
-                entry.Bind(node, level, node.GetCostForLevel(level), system.ArePrerequisitesMet(territory.TerritoryId, node), node == selectedNode, SelectNode);
+                entry.Bind(node, level, node.GetBatchCost(level, UpgradeBatch.Quantity), system.ArePrerequisitesMet(territory.TerritoryId, node), node == selectedNode, SelectNode);
             }
         }
 
@@ -119,20 +120,21 @@ namespace IdleHeroFortress.UI.Meta
             int level = system.GetNodeLevel(territory.TerritoryId, selectedNode.NodeId);
             bool maxed = level >= selectedNode.MaxLevel;
             bool prerequisitesMet = system.ArePrerequisitesMet(territory.TerritoryId, selectedNode);
-            long cost = selectedNode.GetCostForLevel(level);
+            int count = UpgradeBatch.Count(level, selectedNode.MaxLevel, UpgradeBatch.Quantity);
+            long cost = selectedNode.GetBatchCost(level, count);
             long currency = TerritoryManager.Instance.ActiveProgress.Prestige.UnspentCurrency;
 
-            if (nodeNameText != null) nodeNameText.text = $"{selectedNode.DisplayName}  Lv. {level}/{selectedNode.MaxLevel}";
+            if (nodeNameText != null) nodeNameText.text = $"{selectedNode.DisplayName}  Nv. {level}/{selectedNode.MaxLevel}";
             if (nodeDescriptionText != null) nodeDescriptionText.text = selectedNode.Description;
             if (nodeEffectText != null)
             {
                 string current = FormatEffect(selectedNode, level);
                 nodeEffectText.text = maxed ? $"Efecto final: {current}" :
-                    $"Actual: {current}\nSiguiente: {FormatEffect(selectedNode, level + 1)}";
+                    $"Actual: {current}\nNv. {level + count}: {FormatEffect(selectedNode, level + count)}";
             }
             if (prerequisiteText != null) prerequisiteText.text = !prerequisitesMet ? "Completa las mejoras previas" :
                 !maxed && currency < cost ? $"Te faltan {cost - currency:N0} de esencia" : "Requisitos cumplidos";
-            if (purchaseCostText != null) purchaseCostText.text = maxed ? "Nivel máximo" : $"Costo: {cost:N0} {tree.CurrencyDisplayName}";
+            if (purchaseCostText != null) purchaseCostText.text = maxed ? "Nivel máximo" : $"x{count} · {cost:N0} de esencia";
             if (purchaseButton != null) purchaseButton.interactable = !maxed && prerequisitesMet && currency >= cost;
         }
 
@@ -151,7 +153,7 @@ namespace IdleHeroFortress.UI.Meta
         private void PurchaseSelected()
         {
             MetaPurchaseResult result = TerritoryMetaProgressionSystem.Instance != null
-                ? TerritoryMetaProgressionSystem.Instance.PurchaseActiveNode(selectedNode)
+                ? TerritoryMetaProgressionSystem.Instance.PurchaseActiveNode(selectedNode, UpgradeBatch.Quantity)
                 : MetaPurchaseResult.Failed("TerritoryMetaProgressionSystem is missing.");
             if (feedbackText != null) feedbackText.text = result.Message;
             Refresh();

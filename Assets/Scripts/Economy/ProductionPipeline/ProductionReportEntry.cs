@@ -11,6 +11,8 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
         public string BuildingId;
         public ResourceType ResourceType;
         public int AmountProduced;
+        public long Overflow;
+        public long GrossAmount => AmountProduced + Overflow;
         public float SecondsWorked;
         public int ProducerLevel;
         public float ProductionPerSecond;
@@ -20,7 +22,7 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
             string producerName,
             string buildingId,
             ResourceType resourceType,
-            int amountProduced,
+            long amountProduced,
             float secondsWorked,
             int producerLevel,
             float productionPerSecond
@@ -30,10 +32,16 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
             ProducerName = producerName;
             BuildingId = buildingId;
             ResourceType = resourceType;
-            AmountProduced = amountProduced;
+            SetGrossAmount(amountProduced);
             SecondsWorked = secondsWorked;
             ProducerLevel = producerLevel;
             ProductionPerSecond = productionPerSecond;
+        }
+
+        internal void SetGrossAmount(long amount)
+        {
+            AmountProduced = (int)Math.Min(int.MaxValue, amount);
+            Overflow = amount - AmountProduced;
         }
     }
 }

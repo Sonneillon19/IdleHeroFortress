@@ -126,6 +126,21 @@ namespace IdleHeroFortress.Army
 
         public bool AssignHeroToFirstEmptySlot(string heroId) => AddHeroToRoster(heroId);
 
+        public bool ReplaceHeroInSlot(string heroId, int slotIndex)
+        {
+            if (!TryGetValidSaveAndHero(heroId, out SaveData save)) return false;
+            List<string> roster = save.Army.SelectedHeroIds;
+            if (slotIndex < 0 || slotIndex >= roster.Count) return false;
+
+            int previousIndex = roster.IndexOf(heroId);
+            if (previousIndex == slotIndex) return true;
+            if (previousIndex >= 0) return SwapSlots(previousIndex, slotIndex);
+
+            roster[slotIndex] = heroId;
+            PersistAndNotify("AssignHeroToSlot");
+            return true;
+        }
+
         public bool RemoveHeroFromSlot(int slotIndex)
         {
             SaveData save = CurrentSave;

@@ -77,6 +77,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [Header("Runtime Inspector")]
         [SerializeField] private TMP_Text runtimeInspectorText;
         [SerializeField] private Button refreshRuntimeButton;
+        private bool showingBalance;
+        private float nextBalanceRefresh;
 
         [Header("Loot Runtime Tools")]
         [SerializeField] private Transform lootContent;
@@ -189,6 +191,19 @@ namespace IdleHeroFortress.UI.DeveloperTools
             RefreshAll();
         }
 
+        private void Update()
+        {
+            if (showingBalance && runtimePanel.activeInHierarchy && Time.unscaledTime >= nextBalanceRefresh)
+                ShowBalance();
+        }
+
+        private void ShowBalance()
+        {
+            showingBalance = true;
+            nextBalanceRefresh = Time.unscaledTime + 1f;
+            runtimeInspectorText.text = DeveloperToolsService.Instance?.GetBalanceSummary() ?? "Dev Tools no disponible.";
+        }
+
         private void CreateQuickExpeditionControls()
         {
             if (runtimePanel == null || runtimeInspectorText == null || refreshRuntimeButton == null ||
@@ -196,6 +211,23 @@ namespace IdleHeroFortress.UI.DeveloperTools
                 return;
 
             Transform parent = runtimePanel.transform;
+            Button balance = Instantiate(refreshRuntimeButton, parent);
+            balance.name = "RenacerBalanceButton";
+            balance.onClick = new Button.ButtonClickedEvent();
+            balance.onClick.AddListener(ShowBalance);
+            TMP_Text balanceLabel = balance.GetComponentInChildren<TMP_Text>(true);
+            if (balanceLabel != null) balanceLabel.text = "Balance Renacer";
+            var balanceRect = (RectTransform)balance.transform;
+            balanceRect.anchorMin = new Vector2(0f, 1f);
+            balanceRect.anchorMax = Vector2.one;
+            balanceRect.pivot = new Vector2(0.5f, 0.5f);
+            balanceRect.anchoredPosition = new Vector2(0f, -190f);
+            balanceRect.sizeDelta = new Vector2(-48f, 52f);
+            runtimeInspectorText.enableAutoSizing = true;
+            runtimeInspectorText.fontSizeMin = 18;
+            runtimeInspectorText.fontSizeMax = 26;
+            runtimeInspectorText.overflowMode = TextOverflowModes.Truncate;
+
             TMP_Text hoursLabel = Instantiate(runtimeInspectorText, parent);
             hoursLabel.name = "QuickExpeditionHoursLabel";
             hoursLabel.text = "Horas a simular";
@@ -224,7 +256,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             PlaceQuickExpeditionControl((RectTransform)preview.transform, 1f, -24f, 270f);
 
             RectTransform details = runtimeInspectorText.rectTransform;
-            details.offsetMax -= new Vector2(0f, 72f);
+            details.offsetMax -= new Vector2(0f, 136f);
         }
 
         private static void PlaceQuickExpeditionControl(RectTransform rect, float edge, float offset, float width)
@@ -237,6 +269,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         private void ShowQuickExpeditionPreview()
         {
+            showingBalance = false;
             string input = quickExpeditionHoursInput.text.Trim();
             if (!float.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out float hours) &&
                 !float.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out hours))
@@ -379,6 +412,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         private void ShowPanel(GameObject target)
         {
+            showingBalance = false;
             SetPanelActive(overviewPanel, overviewTabButton, target);
             SetPanelActive(resourcesPanel, resourcesTabButton, target);
             SetPanelActive(heroesPanel, heroesTabButton, target);
@@ -414,6 +448,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         private void RefreshAll()
         {
+            showingBalance = false;
             TerritoryManager territoryManager = TerritoryManager.Instance;
             TerritoryPrestigePreview preview = TerritoryPrestigeSystem.Instance != null ? TerritoryPrestigeSystem.Instance.GetActivePreview() : default;
             if (overviewRuntimeText != null)

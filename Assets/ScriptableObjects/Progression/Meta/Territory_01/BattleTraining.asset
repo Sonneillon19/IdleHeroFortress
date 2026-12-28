@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BattleTraining
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Meta.TerritoryMetaNodeDefinition
   NodeId: t01_hero_damage
-  DisplayName: Battle Training
+  DisplayName: Entrenamiento
   Description: Aumenta el daño de los ataques y las habilidades de tus héroes.
   Icon: {fileID: 0}
   Category: 0

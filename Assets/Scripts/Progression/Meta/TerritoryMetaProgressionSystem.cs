@@ -64,7 +64,7 @@ namespace IdleHeroFortress.Progression.Meta
             return true;
         }
 
-        public MetaPurchaseResult PurchaseActiveNode(TerritoryMetaNodeDefinition node)
+        public MetaPurchaseResult PurchaseActiveNode(TerritoryMetaNodeDefinition node, int quantity = 1)
         {
             TerritoryManager territoryManager = TerritoryManager.Instance;
             TerritoryDefinition territory = territoryManager?.ActiveTerritory;
@@ -91,14 +91,16 @@ namespace IdleHeroFortress.Progression.Meta
             if (!ArePrerequisitesMet(territory.TerritoryId, node))
                 return MetaPurchaseResult.Failed("The node prerequisites have not been completed.", territory.TerritoryId, node.NodeId);
 
-            long cost = node.GetCostForLevel(currentLevel);
+            int count = UpgradeBatch.Count(currentLevel, node.MaxLevel, quantity);
+            if (count == 0) return MetaPurchaseResult.Failed("Cantidad inválida.");
+            long cost = node.GetBatchCost(currentLevel, count);
             if (progress.Prestige.UnspentCurrency < cost)
                 return MetaPurchaseResult.Failed($"Not enough {tree.CurrencyDisplayName}.", territory.TerritoryId, node.NodeId);
 
             long previousCurrency = progress.Prestige.UnspentCurrency;
             progress.Prestige.UnspentCurrency -= cost;
             TerritoryPrestigeUpgradeProgressData nodeProgress = GetOrCreateNodeProgress(progress, node.NodeId);
-            nodeProgress.Level = currentLevel + 1;
+            nodeProgress.Level = currentLevel + count;
 
             territoryManager.PersistActiveProgress(saveToDisk: false);
             SaveManager.Instance?.TrySave();
@@ -117,7 +119,7 @@ namespace IdleHeroFortress.Progression.Meta
 
             ResolveHeroRefreshService()?.RequestFullRefresh($"Territory node purchased: {node.NodeId}");
 
-            string message = $"{node.DisplayName} upgraded to level {nodeProgress.Level}.";
+            string message = $"{node.DisplayName} · Nivel {nodeProgress.Level}";
             if (logPurchases)
                 Debug.Log($"[TerritoryMetaProgressionSystem] {message} Cost={cost:N0}.", this);
 

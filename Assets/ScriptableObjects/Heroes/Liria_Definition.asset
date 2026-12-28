@@ -21,7 +21,7 @@ MonoBehaviour:
   AttackCooldown: 0.7
   AttackRange: 10
   HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
-  Portrait: {fileID: 21300000, guid: 5a87e09b80c446959ba56dfb3aab49fd, type: 3}
+  Portrait: {fileID: 21300000, guid: 0a8ecca9f62640ec8cef6e8a5247bc77, type: 3}
   CombatSprite: {fileID: 21300000, guid: bdc2540a42064d3da4ba75627fcafae3, type: 3}
   VisualTint: {r: 0.83, g: 0.68, b: 1, a: 1}
   Rarity: 1

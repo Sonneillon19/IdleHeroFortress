@@ -2,6 +2,7 @@ using IdleHeroFortress.Characters;
 using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Meta;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
@@ -62,12 +63,12 @@ namespace IdleHeroFortress.UI
 
             heroNameText.text = hero.HeroName;
             heroNameText.color = RarityPalette.Text(hero.Definition.Rarity);
-            roleText.text = hero.Definition.Role.ToString();
-            levelText.text = $"Lv. {hero.Level}";
+            roleText.text = RoleName(hero.Definition.Role);
+            levelText.text = $"Nv. {hero.Level}";
             damageText.text = $"Daño: {DisplayedDamage(stats?.AttackDamage ?? 0)}";
-            healthText.text = $"HP: {(stats != null ? stats.MaxHealth : 0)}";
-            upgradeCostText.text = $"Upgrade: {hero.CurrentUpgradeCost} gold";
-            skillText.text = $"Skill: {hero.Definition.SkillType}";
+            healthText.text = $"Vida: {(stats != null ? stats.MaxHealth : 0)}";
+            ShowUpgradeCost(hero.Level);
+            skillText.text = SkillName(hero.Definition.SkillType);
         }
 
         private void RefreshFromHeroDefinition(HeroDefinition definition)
@@ -77,13 +78,39 @@ namespace IdleHeroFortress.UI
 
             heroNameText.text = definition.HeroName;
             heroNameText.color = RarityPalette.Text(definition.Rarity);
-            roleText.text = definition.Role.ToString();
-            levelText.text = $"Lv. {level}";
+            roleText.text = RoleName(definition.Role);
+            levelText.text = $"Nv. {level}";
             damageText.text = $"Daño: {DisplayedDamage(runtimeStats.AttackDamage)}";
-            healthText.text = $"HP: {runtimeStats.MaxHealth}";
-            upgradeCostText.text = $"Upgrade: {runtimeStats.UpgradeCost} gold";
-            skillText.text = $"Skill: {definition.SkillType}";
+            healthText.text = $"Vida: {runtimeStats.MaxHealth}";
+            ShowUpgradeCost(level);
+            skillText.text = SkillName(definition.SkillType);
         }
+
+        private int lastCostLevel;
+        private int lastCostQuantity;
+        private void ShowUpgradeCost(int level)
+        {
+            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
+            if (lastCostLevel == level && lastCostQuantity == count) return;
+            lastCostLevel = level;
+            lastCostQuantity = count;
+            upgradeCostText.text = count == 0 ? "Nivel máximo" : $"{HeroRuntimeStatsCalculator.GetBatchCost(level, count):N0} oro";
+        }
+
+        private static string RoleName(HeroRole role) => role switch
+        {
+            HeroRole.Tank => "Tanque",
+            HeroRole.Support => "Apoyo",
+            _ => "DPS"
+        };
+
+        private static string SkillName(HeroSkillType skill) => skill switch
+        {
+            HeroSkillType.PowerStrike => "Golpe potente",
+            HeroSkillType.QuickShot => "Disparo rápido",
+            HeroSkillType.Heal => "Curación",
+            _ => "Sin habilidad"
+        };
 
         private static int DisplayedDamage(int damage)
         {
@@ -106,6 +133,7 @@ namespace IdleHeroFortress.UI
 
         private void SetEmpty()
         {
+            lastCostLevel = 0;
             heroNameText.text = "No hero selected";
             heroNameText.color = Color.white;
             roleText.text = "-";

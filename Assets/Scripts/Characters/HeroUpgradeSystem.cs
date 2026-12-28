@@ -3,7 +3,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy;
 using IdleHeroFortress.Managers;
-using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Save;
 using UnityEngine;
 
@@ -40,17 +40,17 @@ namespace IdleHeroFortress.Characters
             TryUpgradeHero(selectedDefinition);
         }
 
-        public bool TryUpgradeHero(HeroDefinition definition)
+        public bool TryUpgradeHero(HeroDefinition definition, int quantity = 1)
         {
-            return definition != null && TryUpgradeHero(definition.HeroId, definition.HeroName);
+            return definition != null && TryUpgradeHero(definition.HeroId, definition.HeroName, quantity);
         }
 
         public bool TryUpgradeHero(string heroId)
         {
-            return TryUpgradeHero(heroId, heroId);
+            return TryUpgradeHero(heroId, heroId, 1);
         }
 
-        private bool TryUpgradeHero(string heroId, string displayName)
+        private bool TryUpgradeHero(string heroId, string displayName, int quantity)
         {
             if (string.IsNullOrWhiteSpace(heroId))
             {
@@ -74,9 +74,9 @@ namespace IdleHeroFortress.Characters
                 return false;
 
             int previousLevel = Mathf.Max(1, progress.Level);
-            float upgradeCostMultiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
-            int upgradeCost = Mathf.Max(1, Mathf.RoundToInt(
-                HeroRuntimeStatsCalculator.CalculateUpgradeCost(previousLevel) * upgradeCostMultiplier));
+            int count = UpgradeBatch.Count(previousLevel, UpgradeBatch.MaxCharacterLevel, quantity);
+            if (count == 0) return false;
+            long upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(previousLevel, count);
 
             if (GoldSystem.Instance == null)
             {
@@ -84,7 +84,7 @@ namespace IdleHeroFortress.Characters
                 return false;
             }
 
-            if (!GoldSystem.Instance.TrySpendGold(upgradeCost))
+            if (upgradeCost > int.MaxValue || !GoldSystem.Instance.TrySpendGold((int)upgradeCost))
             {
                 Debug.LogWarning(
                     $"[HeroUpgradeSystem] Not enough gold. Required: {upgradeCost}"
@@ -92,7 +92,7 @@ namespace IdleHeroFortress.Characters
                 return false;
             }
 
-            progress.Level = previousLevel + 1;
+            progress.Level = previousLevel + count;
             SaveManager.Instance.Save();
 
             EventBus.Publish(new HeroLevelChangedEvent(

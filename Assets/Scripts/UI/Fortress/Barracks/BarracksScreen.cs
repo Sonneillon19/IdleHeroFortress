@@ -28,6 +28,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [SerializeField] private BarracksHeroesTabUI heroesTab;
 
         public bool ShowingArmy { get; private set; }
+        public int? ChoosingSlot { get; private set; }
 
         protected override void OnOpen()
         {
@@ -48,32 +49,38 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
 
         public void ShowArmyTab()
         {
+            ChoosingSlot = null;
             ShowingArmy = true;
             UpdateTabStyle(armyTabBackground, true);
             UpdateTabStyle(heroesTabBackground, false);
-            if (armyTabRoot != null)
-                armyTabRoot.SetActive(true);
-
             if (heroesTabRoot != null)
                 heroesTabRoot.SetActive(false);
 
-            if (armyTab != null)
-                armyTab.Refresh();
+            if (armyTabRoot != null)
+                armyTabRoot.SetActive(true);
         }
 
-        public void ShowHeroesTab()
+        public void ShowHeroesTab() => ShowCollection(null);
+
+        public void ChooseHero(int slotIndex) => ShowCollection(slotIndex);
+
+        private void ShowCollection(int? slotIndex)
         {
+            ChoosingSlot = slotIndex;
             ShowingArmy = false;
             UpdateTabStyle(armyTabBackground, false);
             UpdateTabStyle(heroesTabBackground, true);
             if (armyTabRoot != null)
                 armyTabRoot.SetActive(false);
 
+            bool alreadyVisible = heroesTabRoot != null && heroesTabRoot.activeInHierarchy;
             if (heroesTabRoot != null)
                 heroesTabRoot.SetActive(true);
 
             if (heroesTab != null)
                 heroesTab.Refresh();
+            else if (alreadyVisible)
+                heroesTabRoot?.GetComponentInChildren<HeroCollectionPanelUI>()?.Refresh();
         }
 
         private static void UpdateTabStyle(Image background, bool selected)
@@ -81,12 +88,12 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (background == null)
                 return;
 
-            background.color = selected ? new Color32(255, 197, 94, 255) : new Color32(72, 103, 126, 255);
+            background.color = selected ? new Color32(255, 196, 71, 255) : new Color32(56, 89, 112, 255);
             TMP_Text label = background.GetComponentInChildren<TMP_Text>();
             if (label != null)
             {
-                label.color = selected ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
-                label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                label.color = selected ? new Color32(20, 36, 54, 255) : new Color32(255, 241, 214, 255);
+                label.fontStyle = FontStyles.Bold;
             }
         }
     }

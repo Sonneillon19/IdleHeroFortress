@@ -59,6 +59,7 @@ namespace IdleHeroFortress.Characters
         // Compatibility method. New upgrades should go through HeroUpgradeSystem.
         public void LevelUp()
         {
+            if (level >= Progression.UpgradeBatch.MaxCharacterLevel) return;
             int previousLevel = level;
             level++;
             SaveProgress();

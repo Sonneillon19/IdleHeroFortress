@@ -130,7 +130,7 @@ namespace IdleHeroFortress.Economy.Producers
             return ProducerCalculator.GetUpgradeCost(definition, progress.Level);
         }
 
-        public bool TryUpgrade(string producerId)
+        public bool TryUpgrade(string producerId, int quantity = 1)
         {
             ProducerDefinition definition = database != null
                 ? database.GetById(producerId)
@@ -144,16 +144,14 @@ namespace IdleHeroFortress.Economy.Producers
             if (!progress.IsUnlocked)
                 return false;
 
-            if (ProducerCalculator.IsMaxLevel(definition, progress.Level))
-                return false;
-
-            int cost = ProducerCalculator.GetUpgradeCost(definition, progress.Level);
-
-            if (!TrySpendResource(definition.UpgradeCostResource, cost))
+            int count = Progression.UpgradeBatch.Count(progress.Level, definition.MaxLevel, quantity);
+            if (count == 0) return false;
+            long cost = ProducerCalculator.GetBatchCost(definition, progress.Level, count);
+            if (cost > int.MaxValue || !TrySpendResource(definition.UpgradeCostResource, (int)cost))
                 return false;
 
             int previousLevel = progress.Level;
-            progress.Level++;
+            progress.Level += count;
 
             EventBus.Publish(new ProducerLevelChangedEvent(
                 definition.ProducerId,
@@ -308,7 +306,7 @@ namespace IdleHeroFortress.Economy.Producers
 
             foreach (ResourceType resourceType in System.Enum.GetValues(typeof(ResourceType)))
             {
-                int amount = report.GetTotalForResource(resourceType);
+                long amount = report.GetGrossTotal(resourceType);
 
                 if (amount > 0)
                     ResourceSystem.Instance.Add(resourceType, amount * safeMultiplier);

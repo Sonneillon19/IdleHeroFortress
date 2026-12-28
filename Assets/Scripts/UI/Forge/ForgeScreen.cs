@@ -8,6 +8,7 @@ using IdleHeroFortress.Equipment.Forge.Recipes;
 using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.UI.Equipment;
 using IdleHeroFortress.UI.Framework;
 using IdleHeroFortress.UI.Formatting;
@@ -155,12 +156,12 @@ namespace IdleHeroFortress.UI.Forge
         private static void StyleTab(Image background, bool selected)
         {
             if (background == null) return;
-            background.color = selected ? new Color32(255, 197, 94, 255) : new Color32(72, 103, 126, 255);
+            background.color = selected ? new Color32(255, 196, 71, 255) : new Color32(56, 89, 112, 255);
             TMP_Text label = background.GetComponentInChildren<TMP_Text>();
             if (label != null)
             {
-                label.color = selected ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
-                label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                label.color = selected ? new Color32(20, 36, 54, 255) : new Color32(255, 241, 214, 255);
+                label.fontStyle = FontStyles.Bold;
             }
         }
 
@@ -345,7 +346,7 @@ namespace IdleHeroFortress.UI.Forge
             if (selectedIcon != null) { selectedIcon.sprite = hasSelection ? definition.Icon : null; selectedIcon.enabled = selectedIcon.sprite != null; }
             if (selectedNameText != null)
             {
-                selectedNameText.text = hasSelection ? definition.DisplayName : "Select an item";
+                selectedNameText.text = hasSelection ? definition.DisplayName : "Elige una pieza";
                 selectedNameText.color = hasSelection ? RarityPalette.Text(item.Rarity) : Color.white;
             }
             if (selectedDetailsText != null) selectedDetailsText.text = hasSelection ? $"{EquipmentUIFormatter.FormatRarity(item.Rarity)} · {definition.Slot} · Level {item.Level}/{definition.MaxLevel}" : string.Empty;
@@ -360,10 +361,17 @@ namespace IdleHeroFortress.UI.Forge
         {
             int goldCost = 0, dustCost = 0;
             bool canQuery = item != null && definition != null && ForgeSystem.Instance != null;
-            bool hasCost = canQuery && ForgeSystem.Instance.TryGetUpgradeCost(item.InstanceId, out goldCost, out dustCost);
+            int count = canQuery ? UpgradeBatch.Count(item.Level, definition.MaxLevel, UpgradeBatch.Quantity) : 0;
+            bool hasCost = canQuery && ForgeSystem.Instance.TryGetUpgradeCost(item.InstanceId, out goldCost, out dustCost, count);
             if (upgradeCostText != null)
-                upgradeCostText.text = !canQuery ? "Select an item" : item.Level >= definition.MaxLevel ? "MAX LEVEL" : hasCost ? $"Cost: {goldCost:N0} Gold + {dustCost:N0} Forge Dust" : "Cost unavailable";
-            if (upgradeButton != null) upgradeButton.interactable = hasCost;
+                upgradeCostText.text = !canQuery ? "Elige una pieza" : count == 0 ? "Nivel máximo" :
+                    hasCost ? $"x{count} · {goldCost:N0} oro + {dustCost:N0} polvo" : "Elige un lote menor";
+            if (upgradeButton != null)
+            {
+                var label = upgradeButton.GetComponentInChildren<TMP_Text>();
+                if (label != null) label.text = count > 0 ? $"Mejorar x{count}" : "Mejorar";
+                upgradeButton.interactable = hasCost;
+            }
         }
 
         private void RefreshSalvagePanel(EquipmentInstanceData item)
@@ -412,7 +420,7 @@ namespace IdleHeroFortress.UI.Forge
             return $"{stats}\n" + (affixCount > 0 ? $"Afijos: {affixCount}" : "Sin afijos");
         }
 
-        private void HandleUpgradeClicked() => ForgeSystem.Instance?.Upgrade(viewModel.SelectedInstanceId);
+        private void HandleUpgradeClicked() => ForgeSystem.Instance?.Upgrade(viewModel.SelectedInstanceId, UpgradeBatch.Quantity);
         private void HandleSalvageClicked() => ForgeSystem.Instance?.Salvage(viewModel.SelectedInstanceId);
         private void HandleCraftClicked() => ForgeSystem.Instance?.Craft(viewModel.SelectedRecipeId);
         private void HandleRefinementClicked() => ForgeSystem.Instance?.Refine(viewModel.SelectedInstanceId, viewModel.SelectedAffixIndex);
@@ -421,8 +429,8 @@ namespace IdleHeroFortress.UI.Forge
         {
             int gold = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.Gold) : 0;
             int dust = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.ForgeDust) : 0;
-            if (goldText != null) goldText.text = $"Gold: {gold:N0}";
-            if (forgeDustText != null) forgeDustText.text = $"Forge Dust: {dust:N0}";
+            if (goldText != null) goldText.text = $"Oro: {gold:N0}";
+            if (forgeDustText != null) forgeDustText.text = $"Polvo: {dust:N0}";
         }
 
         private void ValidateSelection()

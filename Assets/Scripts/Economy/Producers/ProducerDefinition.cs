@@ -27,7 +27,7 @@ namespace IdleHeroFortress.Economy.Producers
         [SerializeField] private ResourceType upgradeCostResource = ResourceType.Gold;
         [SerializeField] private int baseUpgradeCost = 25;
         [SerializeField] private float upgradeCostGrowth = 1.35f;
-        [SerializeField] private int maxLevel = 100;
+        [SerializeField] private int maxLevel = Progression.UpgradeBatch.MaxCharacterLevel;
 
         [Header("Unlock")]
         [SerializeField] private bool startsUnlocked = false;
@@ -47,7 +47,7 @@ namespace IdleHeroFortress.Economy.Producers
         public ResourceType UpgradeCostResource => upgradeCostResource;
         public int BaseUpgradeCost => baseUpgradeCost;
         public float UpgradeCostGrowth => upgradeCostGrowth;
-        public int MaxLevel => maxLevel;
+        public int MaxLevel => Mathf.Clamp(maxLevel, 1, Progression.UpgradeBatch.MaxCharacterLevel);
         public bool StartsUnlocked => startsUnlocked;
         public ResourceType UnlockCostResource => unlockCostResource;
         public int UnlockCost => unlockCost;

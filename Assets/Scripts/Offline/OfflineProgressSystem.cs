@@ -161,21 +161,25 @@ namespace IdleHeroFortress.Offline
                 return false;
 
             var balances = new Dictionary<ResourceType, (int Previous, int Updated)>();
+            long previousLifetimeLost = save.Balance.LifetimeLost;
+            long previousOfflineLost = save.Balance.Current.OfflineLost;
             foreach (ProductionReportEntry entry in pending.Rewards)
             {
                 ResourceType type = entry.ResourceType;
                 if (!balances.TryGetValue(type, out var balance))
                     balance = (save.GetResourceAmount(type), save.GetResourceAmount(type));
 
-                int updated = (int)Math.Min(int.MaxValue, balance.Updated + (long)entry.AmountProduced * Mathf.Max(1, rewardMultiplier));
+                int updated = save.CreditResource(type, entry.GrossAmount * Mathf.Max(1, rewardMultiplier), out long lost);
+                save.Balance.Current.OfflineLost += lost;
                 balances[type] = (balance.Previous, updated);
-                save.SetResourceAmount(type, updated);
             }
 
             save.PendingOfflineProgress = null;
             if (!saveManager.TrySave())
             {
                 save.PendingOfflineProgress = pending;
+                save.Balance.LifetimeLost = previousLifetimeLost;
+                save.Balance.Current.OfflineLost = previousOfflineLost;
                 foreach (var balance in balances)
                     save.SetResourceAmount(balance.Key, balance.Value.Previous);
                 return false;

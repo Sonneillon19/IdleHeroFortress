@@ -40,11 +40,66 @@ namespace IdleHeroFortress.UI.Offline
         private readonly List<OfflineRewardEntryUI> spawnedEntries = new();
         private OfflineProgressCalculatedEvent pendingEvent;
         private bool hasPendingEvent;
+        private Button bonusButton;
+        private TMP_Text bonusLabel;
+        private readonly IRewardedVideo video = new SimulatedRewardedVideo();
+        private Coroutine playback;
 
         protected override void OnInitialize()
         {
-            if (claimButton != null)
-                claimButton.onClick.AddListener(HandleClaimClicked);
+            if (claimButton == null) return;
+            claimButton.onClick.AddListener(HandleClaimClicked);
+            bonusButton = Instantiate(claimButton, claimButton.transform.parent);
+            bonusButton.name = "SimulatedRewardVideo";
+            bonusButton.image.color = new Color32(56, 89, 112, 255);
+            bonusLabel = bonusButton.GetComponentInChildren<TMP_Text>();
+            bonusLabel.color = new Color32(255, 241, 214, 255);
+            bonusLabel.enableAutoSizing = true;
+            bonusLabel.fontSizeMin = 23;
+            bonusLabel.fontSizeMax = 32;
+            bonusLabel.text = "Vídeo simulado x2";
+            bonusButton.onClick.AddListener(ToggleVideo);
+            SetButtonBounds(claimButton, .035f, .48f);
+            SetButtonBounds(bonusButton, .5f, .965f);
+        }
+
+        private static void SetButtonBounds(Button button, float left, float right)
+        {
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(left, 0f);
+            rect.anchorMax = new Vector2(right, 0f);
+            rect.sizeDelta = new Vector2(0f, 82f);
+            rect.anchoredPosition = new Vector2(0f, 64f);
+        }
+
+        private void ToggleVideo()
+        {
+            if (playback != null)
+            {
+                CancelVideo();
+                return;
+            }
+            if (!hasPendingEvent) return;
+
+            claimButton.interactable = false;
+            playback = StartCoroutine(video.Play(
+                seconds => bonusLabel.text = $"Cancelar · {seconds} s",
+                HandleVideoFinished));
+        }
+
+        private void HandleVideoFinished(bool completed)
+        {
+            playback = null;
+            CancelVideo();
+            if (completed && hasPendingEvent && IsOpen) Claim(2);
+        }
+
+        private void CancelVideo()
+        {
+            if (playback != null) StopCoroutine(playback);
+            playback = null;
+            if (bonusLabel != null) bonusLabel.text = "Vídeo simulado x2";
+            if (claimButton != null) claimButton.interactable = true;
         }
 
         private void OnEnable()
@@ -54,6 +109,7 @@ namespace IdleHeroFortress.UI.Offline
 
         private void OnDisable()
         {
+            CancelVideo();
             EventBus.Unsubscribe<OfflineProgressCalculatedEvent>(HandleOfflineProgressCalculated);
         }
 
@@ -174,11 +230,13 @@ namespace IdleHeroFortress.UI.Offline
                 claimButton.onClick.RemoveListener(HandleClaimClicked);
         }
 
-        private void HandleClaimClicked()
+        private void HandleClaimClicked() => Claim(1);
+
+        private void Claim(int multiplier)
         {
             ProductionReport claimedReport = hasPendingEvent ? pendingEvent.Report : null;
 
-            if (OfflineProgressSystem.Instance == null || !OfflineProgressSystem.Instance.ClaimPendingOfflineRewards())
+            if (OfflineProgressSystem.Instance == null || !OfflineProgressSystem.Instance.ClaimPendingOfflineRewards(multiplier))
                 return;
 
             if (claimedReport != null)

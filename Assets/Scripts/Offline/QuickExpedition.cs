@@ -27,6 +27,8 @@ namespace IdleHeroFortress.Offline
             public float Hours;
             public TerritoryProgressData Progress;
             public OfflineProgressData Report;
+            public BossStall Stall;
+            public double SimulatedSeconds;
         }
 
         internal static TimeSpan Remaining(SaveData save)
@@ -71,8 +73,12 @@ namespace IdleHeroFortress.Offline
                 Progress = progress,
                 Report = new OfflineProgressData()
             };
+            double start = snapshot.Balance.Current.Seconds;
             new OfflineExpeditionSimulator().Simulate(snapshot, territory, progress, heroes, enemies,
-                hours * 3600f, preview.Report);
+                hours * 3600f, preview.Report, quick: true);
+            preview.SimulatedSeconds = snapshot.Balance.Current.Seconds - start;
+            if (!(current.Balance.Current.Stall?.BossWave > 0))
+                preview.Stall = snapshot.Balance.Current.Stall;
             error = null;
             return true;
         }
@@ -106,14 +112,21 @@ namespace IdleHeroFortress.Offline
             CopyWaveState(preview.Progress, candidateProgress);
             MirrorWaveState(candidate, candidateProgress);
             candidate.QuickExpeditionReadyAtUtcTicks = DateTime.UtcNow.Add(Cooldown).Ticks;
+            candidate.Balance.Current.Seconds += preview.SimulatedSeconds;
+            if (preview.Stall?.BossWave > 0 && !(candidate.Balance.Current.Stall?.BossWave > 0))
+            {
+                candidate.Balance.Current.Stall = preview.Stall;
+                if (!(candidate.Balance.FirstStall?.BossWave > 0))
+                    candidate.Balance.FirstStall = preview.Stall;
+            }
             var balances = new Dictionary<ResourceType, (int Previous, int Updated)>();
             foreach (var entry in preview.Report.Rewards)
             {
                 ResourceType type = entry.ResourceType;
                 int previous = candidate.GetResourceAmount(type);
-                int updated = (int)Math.Min(int.MaxValue, (long)previous + entry.AmountProduced);
+                int updated = candidate.CreditResource(type, entry.GrossAmount, out long lost);
+                candidate.Balance.Current.QuickLost += lost;
                 balances[type] = (previous, updated);
-                candidate.SetResourceAmount(type, updated);
             }
 
             if (!saveManager.TrySaveSnapshot(candidate))
@@ -122,6 +135,7 @@ namespace IdleHeroFortress.Offline
             CopyWaveState(candidateProgress, liveProgress);
             MirrorWaveState(live, liveProgress);
             live.QuickExpeditionReadyAtUtcTicks = candidate.QuickExpeditionReadyAtUtcTicks;
+            live.Balance = candidate.Balance;
             foreach (var balance in balances)
                 live.SetResourceAmount(balance.Key, balance.Value.Updated);
 

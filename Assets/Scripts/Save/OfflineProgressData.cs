@@ -26,7 +26,7 @@ namespace IdleHeroFortress.Save
             if (amount > 0)
             {
                 AddReward(new ProductionReportEntry("offline_expedition", "Forgotten Forest", string.Empty,
-                    type, (int)Math.Min(int.MaxValue, amount), 0f, 0, 0f));
+                    type, amount, 0f, 0, 0f));
             }
         }
 
@@ -43,7 +43,7 @@ namespace IdleHeroFortress.Save
                 return;
             }
 
-            previous.AmountProduced = (int)Math.Min(int.MaxValue, (long)previous.AmountProduced + entry.AmountProduced);
+            previous.SetGrossAmount(previous.GrossAmount + entry.GrossAmount);
             previous.SecondsWorked += entry.SecondsWorked;
         }
     }

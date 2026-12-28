@@ -26,6 +26,7 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
         EventBus.Subscribe<WaveStartedEvent>(HandleWaveStarted);
         EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
         EventBus.Subscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
+        EventBus.Subscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
         EventBus.Subscribe<ResourceChangedEvent>(HandleResourceChanged);
         EventBus.Subscribe<FortressRatingChangedEvent>(HandleFortressRatingChanged);
         EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
@@ -38,6 +39,7 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
         EventBus.Unsubscribe<WaveStartedEvent>(HandleWaveStarted);
         EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
         EventBus.Unsubscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
+        EventBus.Unsubscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
         EventBus.Unsubscribe<ResourceChangedEvent>(HandleResourceChanged);
         EventBus.Unsubscribe<FortressRatingChangedEvent>(HandleFortressRatingChanged);
         EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
@@ -72,6 +74,11 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
     {
         int gainedLevels = Mathf.Max(0, evt.NewLevel - evt.PreviousLevel);
         Report(MissionObjectiveType.UpgradeBuilding, evt.BuildingId, gainedLevels, false);
+    }
+
+    private static void HandleProducerLevelChanged(ProducerLevelChangedEvent evt)
+    {
+        Report(MissionObjectiveType.UpgradeBuilding, evt.BuildingId, evt.NewLevel - evt.PreviousLevel, false);
     }
 
     private static void HandleResourceChanged(ResourceChangedEvent evt)

@@ -77,7 +77,7 @@ public class MissionEntryUI : MonoBehaviour
         {
             claimButton.interactable = canClaim;
             if (claimButton.image != null)
-                claimButton.image.color = canClaim ? new Color32(255, 197, 94, 255) : new Color32(60, 84, 102, 255);
+                claimButton.image.color = canClaim ? new Color32(255, 196, 71, 255) : new Color32(38, 67, 87, 255);
         }
 
         if (claimButtonText != null)
@@ -85,7 +85,7 @@ public class MissionEntryUI : MonoBehaviour
             claimButtonText.text = state == MissionClaimState.Claimed
                 ? "Reclamada"
                 : canClaim ? "Reclamar" : "En progreso";
-            claimButtonText.color = canClaim ? new Color32(45, 35, 24, 255) : new Color32(255, 240, 212, 255);
+            claimButtonText.color = canClaim ? new Color32(20, 36, 54, 255) : new Color32(255, 241, 214, 255);
         }
 
         if (completedIndicator != null)
@@ -109,7 +109,7 @@ public class MissionEntryUI : MonoBehaviour
         if (definition.HeroReward != null)
             builder.Append($"Héroe: {RarityPalette.HeroName(definition.HeroReward)}");
         if (definition.Rewards == null || definition.Rewards.Count == 0)
-            return builder.Length == 0 ? "No reward" : builder.ToString();
+            return builder.Length == 0 ? "Sin recompensa" : builder.ToString();
         for (int i = 0; i < definition.Rewards.Count; i++)
         {
             MissionRewardEntry reward = definition.Rewards[i];
@@ -121,7 +121,13 @@ public class MissionEntryUI : MonoBehaviour
 
             builder.Append(reward.Amount.ToString("0"));
             builder.Append(' ');
-            builder.Append(reward.ResourceId);
+            builder.Append(reward.ResourceId switch
+            {
+                "Gold" => "oro",
+                "ForgeDust" => "polvo de forja",
+                "Gems" => "gemas",
+                _ => reward.ResourceId
+            });
         }
 
         return builder.ToString();

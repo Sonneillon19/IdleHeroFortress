@@ -17,8 +17,10 @@ namespace IdleHeroFortress.Save
         public long LastOnlineUtcTicks;
         public OfflineProgressData PendingOfflineProgress;
         public long QuickExpeditionReadyAtUtcTicks;
+        public long DungeonReadyAtUtcTicks;
         public bool FirstRunTutorialPending;
         public bool FirstBossEscapeHintShown;
+        public RenacerBalance Balance = new();
 
         public List<ResourceAmountData> Resources = new();
 
@@ -64,6 +66,8 @@ namespace IdleHeroFortress.Save
 
         public void EnsureDefaults()
         {
+            Balance ??= new RenacerBalance();
+            Balance.Current ??= new BalanceCycle();
             Resources ??= new List<ResourceAmountData>();
             CombatProgress ??= new CombatProgressData();
             CombatProgress.EnsureDefaults(Math.Max(1, CurrentStage));
@@ -76,13 +80,17 @@ namespace IdleHeroFortress.Save
             HeroProgress ??= new List<HeroProgressData>();
             foreach (HeroProgressData hero in HeroProgress)
             {
-                if (hero != null)
-                    hero.SkillRank = Math.Max(1, hero.SkillRank);
+                if (hero == null) continue;
+                hero.Level = Math.Clamp(hero.Level, 1, Progression.UpgradeBatch.MaxCharacterLevel);
+                hero.SkillRank = Math.Max(1, hero.SkillRank);
             }
             Equipment ??= new EquipmentSaveData();
             Army ??= new ArmySaveData();
             ProductionBuildings ??= new List<ProductionBuildingProgressData>();
             Producers ??= new List<ProducerProgressData>();
+            foreach (ProducerProgressData producer in Producers)
+                if (producer != null)
+                    producer.Level = Math.Clamp(producer.Level, 1, Progression.UpgradeBatch.MaxCharacterLevel);
             MissionProgress ??= new List<MissionProgressData>();
             TerritoryProgress ??= new List<TerritoryProgressData>();
             ProgressFlags ??= new List<string>();
@@ -135,6 +143,17 @@ namespace IdleHeroFortress.Save
 
             resourceData.Amount = Math.Max(0, amount);
             SyncLegacyResourceFields(resourceType, resourceData.Amount);
+        }
+
+        internal int CreditResource(ResourceType type, long amount, out long goldLost)
+        {
+            int previous = GetResourceAmount(type);
+            int credited = (int)Math.Min(int.MaxValue - previous, amount);
+            int updated = previous + credited;
+            goldLost = type == ResourceType.Gold ? amount - credited : 0;
+            if (goldLost > 0) Balance.LifetimeLost += goldLost;
+            SetResourceAmount(type, updated);
+            return updated;
         }
 
         public ResourceAmountData GetOrCreateResourceData(ResourceType resourceType)

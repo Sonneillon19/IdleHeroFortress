@@ -30,8 +30,8 @@ namespace IdleHeroFortress.UI.Meta
                 iconImage.enabled = iconImage.sprite != null;
             }
             if (nameText != null) nameText.text = node != null ? node.DisplayName : "Unknown Node";
-            if (levelText != null) levelText.text = node != null ? $"Lv. {level}/{node.MaxLevel}" : string.Empty;
-            if (costText != null) costText.text = node != null && level < node.MaxLevel ? $"Cost: {cost:N0}" : "MAX";
+            if (levelText != null) levelText.text = node != null ? $"Nv. {level}/{node.MaxLevel}" : string.Empty;
+            if (costText != null) costText.text = node != null && level < node.MaxLevel ? $"{cost:N0}" : "Máx.";
             if (lockedIndicator != null) lockedIndicator.SetActive(!unlocked);
             if (selectedIndicator != null) selectedIndicator.SetActive(selected);
             if (selectButton != null)

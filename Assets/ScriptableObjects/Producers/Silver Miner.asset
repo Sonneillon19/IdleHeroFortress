@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Silver Miner
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Economy.Producers.ProducerDefinition
   producerId: silver_miner
-  displayName: Silver Miner
+  displayName: Minera de plata
   description: "\t"
   buildingId: mine
   tier: 4
-  icon: {fileID: 21300000, guid: ff1f43a42faf4b55a7e1083a6c6d8afd, type: 3}
+  icon: {fileID: 21300000, guid: cda69a3e655e4fe47906867aa4d74326, type: 3}
   lockedIcon: {fileID: 0}
   resourceType: 0
   baseProductionPerSecond: 120
@@ -25,7 +25,7 @@ MonoBehaviour:
   upgradeCostResource: 0
   baseUpgradeCost: 7500
   upgradeCostGrowth: 1.35
-  maxLevel: 100
+  maxLevel: 5000
   startsUnlocked: 0
   unlockCostResource: 0
   unlockCost: 25000

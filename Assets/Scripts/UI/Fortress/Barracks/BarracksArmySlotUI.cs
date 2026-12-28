@@ -53,7 +53,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             HeroDefinition heroDefinition,
             bool isSelected,
             Action<int> selectedCallback,
-            Action<int> removeRequestedCallback)
+            Action<int> removeRequestedCallback,
+            bool available = true)
         {
             if (slot == null)
                 return;
@@ -62,13 +63,16 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             onSelected = selectedCallback;
             onRemoveRequested = removeRequestedCallback;
 
-            if (slotTitleText != null)
-                slotTitleText.text = $"Slot {slotIndex + 1}";
+            if (selectButton != null)
+                selectButton.interactable = available && !slot.Locked;
 
             if (selectedIndicator != null)
                 selectedIndicator.SetActive(isSelected);
 
             bool hasHero = heroDefinition != null;
+            if (slotTitleText != null)
+                slotTitleText.text = slot.Locked ? "Bloqueado" : hasHero && heroDefinition.Portrait == null
+                    ? heroDefinition.HeroName : !hasHero && available ? "+" : string.Empty;
 
             if (heroNameText != null)
             {
@@ -90,7 +94,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (portraitImage != null)
             {
                 portraitImage.sprite = hasHero ? heroDefinition.Portrait : null;
-                portraitImage.color = hasHero ? heroDefinition.VisualTint : Color.white;
+                portraitImage.color = Color.white;
                 portraitImage.enabled = hasHero && heroDefinition.Portrait != null;
             }
 

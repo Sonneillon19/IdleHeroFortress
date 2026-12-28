@@ -102,8 +102,9 @@ namespace IdleHeroFortress.Economy
             }
 
             SaveManager.Instance.CurrentSave.EnsureDefaults();
-            int current = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
-            SaveManager.Instance.CurrentSave.SetResourceAmount(ResourceType.Gold, current + amount);
+            var save = SaveManager.Instance.CurrentSave;
+            save.CreditResource(ResourceType.Gold, amount, out long lost);
+            save.Balance.Current.LiveLost += lost;
             SaveManager.Instance.TrySave();
         }
 

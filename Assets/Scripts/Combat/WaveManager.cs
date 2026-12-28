@@ -46,6 +46,13 @@ namespace IdleHeroFortress.Combat
             initializationCoroutine = StartCoroutine(InitializeWaveRoutine());
         }
 
+        private void Update()
+        {
+            var save = SaveManager.Instance?.CurrentSave;
+            if (save != null && ActiveProgress != null && initializationCoroutine == null)
+                save.Balance.Current.Seconds += Time.deltaTime;
+        }
+
         private IEnumerator InitializeWaveRoutine()
         {
             if (TerritoryManager.Instance != null)
@@ -277,6 +284,12 @@ namespace IdleHeroFortress.Combat
 
             int farmWave = territory.GetPreviousFarmableWave(bossWave);
             progress.EnterBossFarm(bossWave, farmWave);
+            var save = SaveManager.Instance?.CurrentSave;
+            if (save != null && !(save.Balance.Current.Stall?.BossWave > 0))
+            {
+                var heroes = FindAnyObjectByType<Characters.HeroSpawner>();
+                save.Balance.RecordStall(save, progress, heroes?.Database, "En vivo");
+            }
             CurrentWave = progress.FarmWave;
             TerritoryManager.Instance.PersistActiveProgress(true);
 

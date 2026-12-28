@@ -1,5 +1,10 @@
 using System;
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.Characters.Runtime;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
@@ -8,11 +13,13 @@ using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI
 {
-    public sealed class HeroCollectionEntryUI : MonoBehaviour, IPointerDownHandler
+    public sealed class HeroCollectionEntryUI : MonoBehaviour, IPointerClickHandler
     {
         [Header("UI")]
         [SerializeField] private TMP_Text heroNameText;
         [SerializeField] private TMP_Text levelText;
+        [SerializeField] private TMP_Text powerText;
+        [SerializeField] private TMP_Text upgradeButtonText;
         [SerializeField] private Image portraitImage;
         [SerializeField] private Button selectButton;
         [SerializeField] private Button upgradeButton;
@@ -26,7 +33,17 @@ namespace IdleHeroFortress.UI
         private Action<HeroDefinition> onSelected;
         private Action<HeroDefinition> onUpgradeRequested;
         private Action<HeroDefinition> onRosterToggleRequested;
-        private bool selectionTriggeredOnPointerDown;
+        private Action<HeroDefinition> onEquipment;
+        private long upgradeCost;
+
+        private void OnEnable() => EventBus.Subscribe<GoldChangedEvent>(OnGoldChanged);
+        private void OnDisable() => EventBus.Unsubscribe<GoldChangedEvent>(OnGoldChanged);
+
+        private void OnGoldChanged(GoldChangedEvent change)
+        {
+            if (upgradeButton != null)
+                upgradeButton.interactable = onUpgradeRequested != null && upgradeCost > 0 && upgradeCost <= change.NewGold;
+        }
 
         private void Awake()
         {
@@ -56,12 +73,16 @@ namespace IdleHeroFortress.UI
             Action<HeroDefinition> upgradeCallback,
             Action<HeroDefinition> rosterToggleCallback,
             bool isInRoster,
-            bool canAddToRoster)
+            bool canAddToRoster,
+            Action<HeroDefinition> equipmentCallback = null,
+            bool choosingSlot = false,
+            bool replacing = false)
         {
             heroDefinition = definition;
             onSelected = selectedCallback;
             onUpgradeRequested = upgradeCallback;
             onRosterToggleRequested = rosterToggleCallback;
+            onEquipment = equipmentCallback;
 
             if (heroNameText != null)
             {
@@ -70,27 +91,36 @@ namespace IdleHeroFortress.UI
             }
             if (levelText != null)
             {
-                levelText.text = $"Lv. {Mathf.Max(1, level)}";
+                levelText.text = $"Nv. {Mathf.Max(1, level)}";
                 if (definition != null)
                     levelText.text += $" · {RarityPalette.HeroLabel(definition.Rarity)}";
             }
+            if (powerText != null)
+                powerText.text = $"Poder {CombatPowerCalculator.CalculateHeroPower(definition, level):N0}";
+            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
+            upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(level, count);
+            if (upgradeButtonText != null)
+                upgradeButtonText.text = count == 0 ? "Nivel máximo" : $"Mejorar x{count}\n<size=85%>{upgradeCost:N0} oro</size>";
+            if (upgradeButton != null)
+                upgradeButton.interactable = upgradeCallback != null && upgradeCost > 0 && upgradeCost <= (GoldSystem.Instance?.GetCurrentGold() ?? 0);
             if (portraitImage != null)
             {
                 portraitImage.sprite = definition != null ? definition.Portrait : null;
-                portraitImage.color = definition != null ? definition.VisualTint : Color.white;
+                portraitImage.color = Color.white;
                 portraitImage.enabled = portraitImage.sprite != null;
             }
 
             if (rosterSelectedIndicator != null) rosterSelectedIndicator.SetActive(isInRoster);
-            if (rosterButtonText != null) rosterButtonText.text = isInRoster ? "Remove" : "Add";
+            if (rosterButtonText != null)
+                rosterButtonText.text = choosingSlot ? "Elegir" : isInRoster ? "Retirar" : "Añadir";
             if (rosterButton != null)
             {
                 rosterButton.gameObject.SetActive(rosterToggleCallback != null);
-                rosterButton.interactable = isInRoster || canAddToRoster;
+                rosterButton.interactable = choosingSlot ? !isInRoster || replacing : isInRoster || canAddToRoster;
             }
         }
 
-        public void OnPointerDown(PointerEventData eventData)
+        public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
                 return;
@@ -98,20 +128,13 @@ namespace IdleHeroFortress.UI
             if (selectButton == null || !selectButton.interactable || heroDefinition == null)
                 return;
 
-            selectionTriggeredOnPointerDown = true;
             onSelected?.Invoke(heroDefinition);
         }
 
         private void HandleSelectClick()
         {
-            if (selectionTriggeredOnPointerDown)
-            {
-                selectionTriggeredOnPointerDown = false;
-                return;
-            }
-
             if (heroDefinition != null)
-                onSelected?.Invoke(heroDefinition);
+                (onEquipment ?? onSelected)?.Invoke(heroDefinition);
         }
 
         private void HandleUpgradeClick()

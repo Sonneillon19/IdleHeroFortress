@@ -2,6 +2,7 @@ using System;
 using IdleHeroFortress.Economy.Producers;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace IdleHeroFortress.UI.Producers
         [SerializeField] private TMP_Text costText;
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private Image iconImage;
+        [SerializeField] private Image costIcon;
 
         [Header("Buttons")]
         [SerializeField] private Button upgradeButton;
@@ -45,6 +47,9 @@ namespace IdleHeroFortress.UI.Producers
         [SerializeField] private string maxLevelLabel = "MAX";
 
         private ProducerDefinition definition;
+        private int lastLevel;
+        private int lastQuantity;
+        private long batchCost;
         private Action<ProducerDefinition> onUpgradeClicked;
         private Action<ProducerDefinition> onUnlockClicked;
 
@@ -73,6 +78,7 @@ namespace IdleHeroFortress.UI.Producers
         )
         {
             definition = producerDefinition;
+            lastLevel = 0;
             onUpgradeClicked = upgradeClickedCallback;
             onUnlockClicked = unlockClickedCallback;
 
@@ -95,6 +101,13 @@ namespace IdleHeroFortress.UI.Producers
             bool isUnlocked = progress != null && progress.IsUnlocked;
             int level = progress != null ? Mathf.Max(1, progress.Level) : 1;
             bool isMaxLevel = ProducerCalculator.IsMaxLevel(definition, level);
+            int count = UpgradeBatch.Count(level, definition.MaxLevel, UpgradeBatch.Quantity);
+            if (lastLevel != level || lastQuantity != count)
+            {
+                batchCost = ProducerCalculator.GetBatchCost(definition, level, count);
+                lastLevel = level;
+                lastQuantity = count;
+            }
 
             if (nameText != null)
                 nameText.text = definition.DisplayName;
@@ -106,7 +119,7 @@ namespace IdleHeroFortress.UI.Producers
                 tierText.text = $"Tier {Mathf.Max(1, definition.Tier)}";
 
             if (levelText != null)
-                levelText.text = isUnlocked ? $"Lv. {level}" : lockedLabel;
+                levelText.text = isUnlocked ? $"Nv. {level}" : lockedLabel;
 
             if (iconImage != null)
             {
@@ -132,42 +145,65 @@ namespace IdleHeroFortress.UI.Producers
             if (!isUnlocked)
             {
                 float baseProduction = ProducerCalculator.GetProductionPerSecond(definition, 1);
-                productionText.text = $"{ResourceAmountFormatter.FormatRate(baseProduction)} {definition.ResourceType}/s al desbloquear";
+                productionText.text = $"{ResourceAmountFormatter.FormatRate(baseProduction)} {ResourceLabel(definition.ResourceType)}/s";
                 return;
             }
 
             float currentProduction = ProducerCalculator.GetProductionPerSecond(definition, level);
             string current = ResourceAmountFormatter.FormatRate(currentProduction);
-            float nextProduction = isMaxLevel ? currentProduction : ProducerCalculator.GetProductionPerSecond(definition, level + 1);
+            float nextProduction = isMaxLevel ? currentProduction : ProducerCalculator.GetProductionPerSecond(definition, level + lastQuantity);
             string rate = isMaxLevel ? current : $"{current} → {ResourceAmountFormatter.FormatRate(nextProduction)}";
-            productionText.text = $"{rate} {definition.ResourceType}/s";
+            productionText.text = $"{rate} {ResourceLabel(definition.ResourceType)}/s";
         }
+
+        private static string ResourceLabel(ResourceType resource) =>
+            resource == ResourceType.Gold ? "oro" : resource.ToString();
 
         private void RefreshCosts(bool isUnlocked, int level, bool isMaxLevel)
         {
             if (costText == null)
                 return;
 
-            if (!isUnlocked)
+            bool atLimit = isUnlocked && isMaxLevel;
+            costText.enabled = !atLimit;
+            ResourceType resource = isUnlocked ? definition.UpgradeCostResource : definition.UnlockCostResource;
+            bool showCoin = !atLimit && resource == ResourceType.Gold && costIcon != null;
+            if (costIcon != null)
+                costIcon.enabled = showCoin;
+            if (atLimit)
             {
-                costText.text = $"Unlock: {ResourceAmountFormatter.FormatAmount(definition.UnlockCost)} {definition.UnlockCostResource}";
+                costText.text = string.Empty;
                 return;
             }
 
-            if (isMaxLevel)
-            {
-                costText.text = maxLevelLabel;
+            long cost = isUnlocked ? batchCost : definition.UnlockCost;
+            string amount = cost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            string caption = showCoin ? amount : $"{amount} {ResourceLabel(resource)}";
+            if (costText.text == caption)
                 return;
-            }
 
-            int upgradeCost = ProducerCalculator.GetUpgradeCost(definition, level);
-            costText.text = $"Upgrade: {ResourceAmountFormatter.FormatAmount(upgradeCost)} {definition.UpgradeCostResource}";
+            costText.text = caption;
+            if (costIcon == null)
+                return;
+
+            // Center the coin and the amount together, including long upgrade prices.
+            RectTransform price = costText.rectTransform;
+            price.anchoredPosition = new Vector2(showCoin ? 23f : -3f, price.anchoredPosition.y);
+            if (showCoin)
+            {
+                float width = Mathf.Min(costText.preferredWidth, price.rect.width);
+                float coinX = price.anchoredPosition.x - width * 0.5f - costIcon.rectTransform.rect.width * 0.5f - 10f;
+                costIcon.rectTransform.anchoredPosition = new Vector2(coinX, price.anchoredPosition.y);
+            }
         }
 
         private void RefreshInteractableState(bool isUnlocked, bool isMaxLevel)
         {
             if (upgradeButtonText != null)
-                upgradeButtonText.text = isMaxLevel ? maxLevelLabel : upgradeLabel;
+            {
+                upgradeButtonText.text = isMaxLevel ? maxLevelLabel : $"{upgradeLabel} x{lastQuantity}";
+                upgradeButtonText.rectTransform.anchoredPosition = new Vector2(0f, isMaxLevel ? 0f : 32f);
+            }
 
             if (unlockButtonText != null)
                 unlockButtonText.text = unlockLabel;
@@ -212,8 +248,8 @@ namespace IdleHeroFortress.UI.Producers
             if (ResourceSystem.Instance == null || definition == null || ProducerSystem.Instance == null)
                 return false;
 
-            int cost = ProducerSystem.Instance.GetUpgradeCost(definition.ProducerId);
-            return cost > 0 && ResourceSystem.Instance.CanSpend(definition.UpgradeCostResource, cost);
+            return batchCost > 0 && batchCost <= int.MaxValue &&
+                ResourceSystem.Instance.CanSpend(definition.UpgradeCostResource, (int)batchCost);
         }
 
         private bool CanAffordUnlock()
@@ -246,6 +282,9 @@ namespace IdleHeroFortress.UI.Producers
 
             if (costText != null)
                 costText.text = string.Empty;
+
+            if (costIcon != null)
+                costIcon.enabled = false;
 
             if (statusText != null)
                 statusText.text = string.Empty;

@@ -24,7 +24,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private ResourceType upgradeResource = ResourceType.Gold;
         private int baseUpgradeCost = 25;
         private float upgradeGrowth = 1.35f;
-        private int maxLevel = 100;
+        private int maxLevel = Progression.UpgradeBatch.MaxCharacterLevel;
         private bool startsUnlocked;
         private ResourceType unlockResource = ResourceType.Gold;
         private int unlockCost = 100;
@@ -56,7 +56,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             upgradeResource = (ResourceType)EditorGUILayout.EnumPopup("Upgrade Cost Resource", upgradeResource);
             baseUpgradeCost = Mathf.Max(1, EditorGUILayout.IntField("Base Upgrade Cost", baseUpgradeCost));
             upgradeGrowth = Mathf.Max(1f, EditorGUILayout.FloatField("Upgrade Cost Multiplier", upgradeGrowth));
-            maxLevel = Mathf.Max(1, EditorGUILayout.IntField("Max Level", maxLevel));
+            maxLevel = Mathf.Clamp(EditorGUILayout.IntField("Max Level", maxLevel), 1, Progression.UpgradeBatch.MaxCharacterLevel);
             startsUnlocked = EditorGUILayout.Toggle("Starts Unlocked", startsUnlocked);
             unlockResource = (ResourceType)EditorGUILayout.EnumPopup("Unlock Cost Resource", unlockResource);
             unlockCost = Mathf.Max(0, EditorGUILayout.IntField("Unlock Cost", unlockCost));

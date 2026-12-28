@@ -97,9 +97,9 @@ namespace IdleHeroFortress.UI.Equipment
 
         private void ConfigureDropdowns()
         {
-            ConfigureDropdown(slotFilterDropdown, new[] { "All Slots", "Weapon", "Helmet", "Armor", "Gloves", "Boots", "Accessory" });
-            ConfigureDropdown(rarityFilterDropdown, new[] { "All Rarities", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" });
-            ConfigureDropdown(sortDropdown, new[] { "Upgrade", "Power", "Rarity", "Slot", "Level", "Name" });
+            ConfigureDropdown(slotFilterDropdown, new[] { "Todas", "Arma", "Casco", "Armadura", "Guantes", "Botas", "Accesorio" });
+            ConfigureDropdown(rarityFilterDropdown, new[] { "Todas", "Común", "Poco común", "Rara", "Épica", "Legendaria", "Mítica" });
+            ConfigureDropdown(sortDropdown, new[] { "Mejoras", "Poder", "Rareza", "Pieza", "Nivel", "Nombre" });
 
             if (slotFilterDropdown != null)
                 slotFilterDropdown.onValueChanged.AddListener(HandleFilterChanged);
@@ -147,19 +147,19 @@ namespace IdleHeroFortress.UI.Equipment
         {
             string displayName = heroDefinition != null && !string.IsNullOrWhiteSpace(heroDefinition.HeroName)
                 ? RarityPalette.HeroName(heroDefinition)
-                : !string.IsNullOrWhiteSpace(heroId) ? heroId : "No Hero Selected";
+                : !string.IsNullOrWhiteSpace(heroId) ? heroId : "Sin héroe";
 
             if (titleText != null)
-                titleText.text = $"{displayName} Equipment";
+                titleText.text = $"Equipo · {displayName}";
 
             if (heroSummaryText != null)
                 heroSummaryText.text = string.IsNullOrWhiteSpace(heroId)
-                    ? "Select a hero in Barracks before opening Equipment."
-                    : "Equip, transfer, filter and protect equipment from this inventory.";
+                    ? "Elige un héroe en el Cuartel."
+                    : "Toca una pieza para ver sus atributos.";
 
             int inventoryCount = InventoryService.Instance != null ? InventoryService.Instance.Count : 0;
             if (inventoryCountText != null)
-                inventoryCountText.text = $"Inventory: {inventoryCount}";
+                inventoryCountText.text = $"Inventario: {inventoryCount}";
         }
 
         private void RefreshLoadout()
@@ -214,18 +214,18 @@ namespace IdleHeroFortress.UI.Equipment
             {
                 int upgradeCount = bestUpgradeIds.Count;
                 upgradeSummaryText.text = upgradeCount == 0
-                    ? "No upgrades available"
-                    : upgradeCount == 1 ? "1 upgrade available" : $"{upgradeCount} upgrades available";
+                    ? "Sin mejoras disponibles"
+                    : upgradeCount == 1 ? "1 mejora disponible" : $"{upgradeCount} mejoras disponibles";
             }
 
             if (emptyInventoryText != null)
             {
-                emptyInventoryText.text = sourceItems.Count == 0 ? "Inventory is empty." : "No equipment matches the selected filters.";
+                emptyInventoryText.text = sourceItems.Count == 0 ? "Inventario vacío." : "Ninguna pieza coincide con los filtros.";
                 emptyInventoryText.gameObject.SetActive(visibleItems.Count == 0);
             }
 
             if (visibleCountText != null)
-                visibleCountText.text = $"Showing {visibleItems.Count} / {sourceItems.Count}";
+                visibleCountText.text = $"Piezas: {visibleItems.Count} / {sourceItems.Count}";
 
             if (inventoryContent == null || inventoryEntryPrefab == null)
                 return;

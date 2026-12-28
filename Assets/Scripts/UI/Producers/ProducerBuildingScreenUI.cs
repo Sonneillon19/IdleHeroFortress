@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Producers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.UI.Formatting;
 using IdleHeroFortress.UI.Framework;
 using TMPro;
@@ -102,7 +103,7 @@ namespace IdleHeroFortress.UI.Producers
                 : 0f;
 
             if (totalProductionText != null)
-                totalProductionText.text = $"Total Production: {ResourceAmountFormatter.FormatRate(totalProduction)}/s";
+                totalProductionText.text = $"{ResourceAmountFormatter.FormatRate(totalProduction)} oro/s";
 
             if (statusText != null)
                 statusText.text = cards.Count > 0 ? $"Producers: {cards.Count}" : "No producers configured.";
@@ -113,7 +114,7 @@ namespace IdleHeroFortress.UI.Producers
             if (producer == null || ProducerSystem.Instance == null)
                 return;
 
-            ProducerSystem.Instance.TryUpgrade(producer.ProducerId);
+            ProducerSystem.Instance.TryUpgrade(producer.ProducerId, UpgradeBatch.Quantity);
             Refresh();
         }
 

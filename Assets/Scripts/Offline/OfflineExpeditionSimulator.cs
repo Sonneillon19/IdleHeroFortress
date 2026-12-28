@@ -18,8 +18,41 @@ namespace IdleHeroFortress.Offline
         internal const string SupportedTerritoryId = "forgotten_forest";
         private readonly LootResolver lootResolver = new();
 
+        internal static bool TryDungeon(SaveData save, TerritoryDefinition territory, TerritoryProgressData progress,
+            HeroSpawner heroes, EnemySpawner enemies, out string result)
+        {
+            result = "Necesitas un ejército preparado en Forgotten Forest.";
+            if (save == null || territory?.TerritoryId != SupportedTerritoryId || progress == null ||
+                heroes?.Database == null || heroes.Board == null || !heroes.Board.IsReady ||
+                enemies == null || !enemies.SupportsOfflineSimulation || enemies.IsDeveloperSandboxActive)
+                return false;
+
+            int interval = Mathf.Max(2, territory.BossInterval);
+            int wave = progress.HighestWaveReached / interval * interval;
+            if (wave == 0)
+            {
+                result = $"Alcanza la oleada {interval} para entrar.";
+                return false;
+            }
+            var party = BuildParty(save, heroes, territory, progress);
+            if (party.Count == 0) return false;
+            var context = EncounterDirector.CreateContextForProgress(territory, wave, progress, true);
+            var lineup = EncounterCompositionBuilder.Build(territory, context);
+            if (lineup.Count == 0) return false;
+            float limit = Mathf.Max(1f, territory.BossTimeLimitSeconds * context.BossTimerMultiplier);
+            float seconds = EstimateFight(party, enemies, context, lineup);
+            result = $"{lineup[0].DisplayName} · Oleada {wave}\n";
+            if (seconds >= limit)
+            {
+                result += $"Tiempo agotado ({limit:0.#} s). Mejora tu equipo y vuelve a intentar.";
+                return false;
+            }
+            result += $"Victoria en {seconds:0.#} s";
+            return true;
+        }
+
         internal bool Simulate(SaveData save, TerritoryDefinition territory, TerritoryProgressData progress,
-            HeroSpawner heroes, EnemySpawner enemies, float availableSeconds, OfflineProgressData report)
+            HeroSpawner heroes, EnemySpawner enemies, float availableSeconds, OfflineProgressData report, bool quick = false)
         {
             if (territory == null || territory.TerritoryId != SupportedTerritoryId || progress == null ||
                 heroes == null || heroes.Database == null || heroes.Board == null ||
@@ -43,6 +76,7 @@ namespace IdleHeroFortress.Offline
             }
 
             var rewards = new Dictionary<ResourceType, long>();
+            float startingSeconds = availableSeconds;
             int initialWave = progress.CurrentWave;
             bool resolvedEncounter = false;
             while (availableSeconds >= 1f && progress.CurrentWave < int.MaxValue)
@@ -65,6 +99,8 @@ namespace IdleHeroFortress.Offline
                 if (bossEscaped)
                 {
                     progress.EnterBossFarm(wave, territory.GetPreviousFarmableWave(wave));
+                    save.Balance.RecordStall(save, progress, heroes.Database,
+                        quick ? "Exploración rápida" : "Offline", startingSeconds - availableSeconds);
                     continue;
                 }
 
@@ -89,6 +125,7 @@ namespace IdleHeroFortress.Offline
             if (!resolvedEncounter)
                 return false;
 
+            save.Balance.Current.Seconds += startingSeconds - availableSeconds;
             if (report.ExpeditionStartWave == 0)
                 report.ExpeditionStartWave = initialWave;
             report.ExpeditionCurrentWave = progress.CurrentWave;

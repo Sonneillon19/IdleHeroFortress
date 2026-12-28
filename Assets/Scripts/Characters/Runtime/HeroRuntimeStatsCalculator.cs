@@ -1,5 +1,6 @@
 using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -77,6 +78,14 @@ namespace IdleHeroFortress.Characters.Runtime
         public static int CalculateUpgradeCost(int level)
         {
             return BaseUpgradeCost * Mathf.Max(1, level);
+        }
+
+        public static long GetBatchCost(int level, int quantity)
+        {
+            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, quantity);
+            float multiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
+            return UpgradeBatch.Total(level, count, current =>
+                Mathf.Max(1, Mathf.RoundToInt(CalculateUpgradeCost(current) * multiplier)));
         }
     }
 }

@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: NoviceMiner
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Economy.Producers.ProducerDefinition
   producerId: novice_miner
-  displayName: Novice Miner
+  displayName: Minero novato
   buildingId: mine
-  icon: {fileID: 21300000, guid: ff1f43a42faf4b55a7e1083a6c6d8afd, type: 3}
+  icon: {fileID: 21300000, guid: 0e6eba771eeafda48b4004daa2db352c, type: 3}
   resourceType: 0
   baseProductionPerSecond: 1
   productionGrowthPerLevel: 0.2
   upgradeCostResource: 0
   baseUpgradeCost: 25
   upgradeCostGrowth: 1.35
-  maxLevel: 100
+  maxLevel: 5000
   startsUnlocked: 1
   unlockCostResource: 0
   unlockCost: 0

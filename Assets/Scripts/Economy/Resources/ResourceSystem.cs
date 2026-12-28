@@ -46,7 +46,7 @@ namespace IdleHeroFortress.Economy.Resources
             return amount > 0 && GetAmount(resourceType) >= amount;
         }
 
-        public void Add(ResourceType resourceType, int amount)
+        public void Add(ResourceType resourceType, long amount)
         {
             if (amount <= 0)
                 return;
@@ -57,13 +57,13 @@ namespace IdleHeroFortress.Economy.Resources
                 return;
 
             int previousAmount = saveData.GetResourceAmount(resourceType);
-            int newAmount = previousAmount + amount;
-
-            saveData.SetResourceAmount(resourceType, newAmount);
+            int newAmount = saveData.CreditResource(resourceType, amount, out long lost);
+            saveData.Balance.Current.LiveLost += lost;
+            if (newAmount == previousAmount) return;
 
             PublishResourceChanged(resourceType, previousAmount, newAmount);
 
-            Debug.Log($"[ResourceSystem] Added {amount} {resourceType}. Total: {newAmount}");
+            Debug.Log($"[ResourceSystem] Added {newAmount - previousAmount} {resourceType}. Total: {newAmount}");
         }
 
         public bool TrySpend(ResourceType resourceType, int amount)

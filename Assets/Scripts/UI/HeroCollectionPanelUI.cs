@@ -3,7 +3,11 @@ using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Equipment;
+using IdleHeroFortress.UI.Fortress.Barracks;
+using IdleHeroFortress.UI.Framework;
 using TMPro;
 using UnityEngine;
 
@@ -20,21 +24,26 @@ namespace IdleHeroFortress.UI
         [SerializeField] private Transform contentParent;
         [SerializeField] private HeroCollectionEntryUI entryPrefab;
         [SerializeField] private TMP_Text rosterCountText;
+        [SerializeField] private TMP_Text collectionTitle;
+        [SerializeField] private BarracksScreen barracks;
+        [SerializeField] private HeroEquipmentScreen equipmentScreen;
+        [SerializeField] private GameObject details;
 
         private void OnEnable()
         {
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
+            UpgradeBatch.Changed += Refresh;
             Refresh();
         }
 
         private void OnDisable()
         {
+            ShowDetails(false);
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
+            UpgradeBatch.Changed -= Refresh;
         }
-
-        private void Start() => Refresh();
 
         public void Refresh()
         {
@@ -47,7 +56,10 @@ namespace IdleHeroFortress.UI
             int max = army?.MaxRosterSize ?? ArmySaveData.DefaultMaxRosterSize;
             bool rosterFull = selectedCount >= max;
 
-            if (rosterCountText != null) rosterCountText.text = $"Expedition Heroes: {selectedCount}/{max}";
+            int? slot = barracks?.ChoosingSlot;
+            if (collectionTitle != null)
+                collectionTitle.text = slot.HasValue ? $"Elegir para el puesto {slot.Value + 1}" : "Colección";
+            if (rosterCountText != null) rosterCountText.text = $"{selectedCount}/{max} en combate";
 
             foreach (HeroDefinition hero in heroDatabase.Heroes)
             {
@@ -62,14 +74,21 @@ namespace IdleHeroFortress.UI
                     OnHeroUpgradeRequested,
                     OnHeroRosterToggleRequested,
                     selected,
-                    !rosterFull);
+                    !rosterFull,
+                    OpenEquipment,
+                    slot.HasValue,
+                    slot.HasValue && slot.Value < selectedCount);
             }
         }
 
         private void ClearEntries()
         {
             for (int i = contentParent.childCount - 1; i >= 0; i--)
-                Destroy(contentParent.GetChild(i).gameObject);
+            {
+                GameObject previous = contentParent.GetChild(i).gameObject;
+                previous.SetActive(false);
+                Destroy(previous);
+            }
         }
 
         private static int GetHeroLevel(SaveData saveData, string heroId)
@@ -78,7 +97,29 @@ namespace IdleHeroFortress.UI
             return progress != null ? Mathf.Max(1, progress.Level) : 1;
         }
 
-        private void OnHeroSelected(HeroDefinition hero) => heroSelectionManager?.SelectHeroDefinition(hero);
+        private void OnHeroSelected(HeroDefinition hero)
+        {
+            bool sameHero = heroSelectionManager?.SelectedHeroDefinition == hero;
+            heroSelectionManager?.SelectHeroDefinition(hero);
+            if (details != null) ShowDetails(!sameHero || !details.activeSelf);
+        }
+
+        private void ShowDetails(bool visible)
+        {
+            if (details == null) return;
+            details.SetActive(visible);
+            var panel = (RectTransform)transform;
+            Vector2 offset = panel.offsetMin;
+            offset.y = visible ? ((RectTransform)details.transform).sizeDelta.y + 10f : 0f;
+            panel.offsetMin = offset;
+        }
+
+        private void OpenEquipment(HeroDefinition hero)
+        {
+            heroSelectionManager?.SelectHeroDefinition(hero);
+            if (equipmentScreen != null && equipmentScreen.SetHero(hero))
+                ScreenManager.Instance?.OpenScreen(equipmentScreen.ScreenId);
+        }
 
         private void OnHeroUpgradeRequested(HeroDefinition hero)
         {
@@ -87,12 +128,20 @@ namespace IdleHeroFortress.UI
                 Debug.LogError("[HeroCollectionPanelUI] HeroUpgradeSystem is not assigned.", this);
                 return;
             }
-            heroUpgradeSystem.TryUpgradeHero(hero);
+            heroUpgradeSystem.TryUpgradeHero(hero, UpgradeBatch.Quantity);
         }
 
         private void OnHeroRosterToggleRequested(HeroDefinition hero)
         {
             if (hero == null || ArmyManager.Instance == null) return;
+            if (barracks?.ChoosingSlot is int slot)
+            {
+                bool assigned = slot == ArmyManager.Instance.GetFirstEmptySlotIndex()
+                    ? ArmyManager.Instance.AddHeroToRoster(hero.HeroId)
+                    : ArmyManager.Instance.ReplaceHeroInSlot(hero.HeroId, slot);
+                if (assigned) barracks.ShowArmyTab();
+                return;
+            }
             ArmyManager.Instance.ToggleHeroInRoster(hero.HeroId);
         }
 

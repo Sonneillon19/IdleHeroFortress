@@ -261,7 +261,7 @@ namespace IdleHeroFortress.UI.Fortress
             }
             else
             {
-                instruction.text = "Toca Add junto a un héroe para añadirlo. Remove lo retira.";
+                instruction.text = "Toca Añadir para llevar un héroe al combate. Retirar lo saca del ejército.";
                 actionLabel.text = "Ver Ejército";
             }
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using IdleHeroFortress.Characters;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
@@ -139,7 +140,7 @@ namespace IdleHeroFortress.DeveloperTools
         public DeveloperToolResult AddHeroLevels(string heroId, int levels)
         {
             if (levels <= 0) return DeveloperToolResult.Fail("Levels must be greater than zero.");
-            return ChangeHeroLevel(heroId, GetHeroLevel(heroId) + levels);
+            return ChangeHeroLevel(heroId, (int)Math.Min(int.MaxValue, (long)GetHeroLevel(heroId) + levels));
         }
 
         public DeveloperToolResult SpawnHero(string heroId)
@@ -198,7 +199,7 @@ namespace IdleHeroFortress.DeveloperTools
             HeroProgressData progress = save.GetOrCreateHeroProgress(heroId);
             if (progress == null) return DeveloperToolResult.Fail("Hero progress could not be created.");
             int previous = Mathf.Max(1, progress.Level);
-            progress.Level = Mathf.Max(1, level);
+            progress.Level = Mathf.Clamp(level, 1, Progression.UpgradeBatch.MaxCharacterLevel);
             SaveManager.Instance.TrySave(logSuccess: false);
             EventBus.Publish(new HeroLevelChangedEvent(heroId, previous, progress.Level, HeroProgressChangeReason.Developer));
             return Success($"Set '{heroId}' to level {progress.Level:N0}.");
@@ -241,6 +242,60 @@ namespace IdleHeroFortress.DeveloperTools
             return runtime.RestartActiveTerritory("Developer enemy sandbox closed.")
                 ? Success("Expedition restart started.")
                 : DeveloperToolResult.Fail(runtime.LastFailureReason);
+        }
+
+        public string GetBalanceSummary()
+        {
+            SaveData save = SaveManager.Instance?.CurrentSave;
+            if (save == null) return "Partida no disponible.";
+
+            RenacerBalance balance = save.Balance;
+            BalanceCycle current = balance.Current;
+            int cycle = save.TotalPrestigeCount;
+            int wave = TerritoryManager.Instance?.ActiveProgress?.CurrentWave ?? 0;
+            var text = new StringBuilder();
+            text.AppendLine($"<b>Balance · {cycle:N0} Renacer · Oleada {wave:N0}</b>");
+            text.AppendLine($"Tiempo registrado {FormatBalanceTime(current.Seconds)} · Oro {save.Gold:N0} / {int.MaxValue:N0}");
+            text.AppendLine($"<b>Oro perdido por límite · Total {balance.LifetimeLost:N0}</b>");
+            text.AppendLine($"Este ciclo · En vivo {current.LiveLost:N0} · Offline {current.OfflineLost:N0} · Exploración {current.QuickLost:N0}");
+            AppendStall(text, "Primer atasco del ciclo", current.Stall);
+
+            BalanceCycle previous = balance.Previous;
+            if (previous?.BestWave > 0)
+            {
+                long lost = previous.LiveLost + previous.OfflineLost + previous.QuickLost;
+                text.AppendLine($"\n<b>Último Renacer</b> · Oleada máxima {previous.BestWave:N0} · {FormatBalanceTime(previous.Seconds)} · Perdido {lost:N0}");
+                AppendStall(text, "Atasco anterior", previous.Stall);
+            }
+            if (balance.FirstStall?.BossWave > 0 && balance.FirstStall.Cycle != cycle &&
+                !(previous?.BestWave > 0 && previous.Number == balance.FirstStall.Cycle))
+                AppendStall(text, "\nPrimer atasco de la partida", balance.FirstStall);
+            return text.ToString();
+        }
+
+        private static void AppendStall(StringBuilder text, string title, BossStall stall)
+        {
+            if (stall == null || stall.BossWave == 0)
+            {
+                text.AppendLine($"{title} · Sin jefe escapado registrado");
+                return;
+            }
+
+            text.AppendLine($"<b>{title}</b> · {stall.Cycle} Renacer · {stall.Source} · {stall.Territory}");
+            text.AppendLine($"Jefe {stall.BossWave:N0} → Farmeo {stall.FarmWave:N0} · {FormatBalanceTime(stall.Seconds)}");
+            text.AppendLine($"Oro {stall.Gold:N0} · Mina {stall.GoldPerSecond:N2} oro/s");
+            text.AppendLine("Ejército · " + FormatLevels(stall.Heroes));
+            text.AppendLine("Mineros · " + FormatLevels(stall.Miners));
+        }
+
+        private static string FormatLevels(List<BalanceLevel> levels) =>
+            levels == null || levels.Count == 0 ? "—" :
+            string.Join(" · ", levels.ConvertAll(unit => $"{unit.Name} {unit.Level:N0}"));
+
+        private static string FormatBalanceTime(double seconds)
+        {
+            TimeSpan time = TimeSpan.FromSeconds(seconds);
+            return $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
         }
 
         public string GetRuntimeSummary()

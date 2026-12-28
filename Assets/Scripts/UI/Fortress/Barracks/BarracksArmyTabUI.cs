@@ -3,6 +3,7 @@ using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Progression;
+using IdleHeroFortress.Managers;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [Header("Dependencies")]
         [SerializeField] private BarracksController barracksController;
         [SerializeField] private HeroDatabase heroDatabase;
+        [SerializeField] private BarracksScreen barracks;
 
         [Header("Army Slots")]
         [SerializeField] private Transform slotParent;
@@ -26,6 +28,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [Header("Labels")]
         [SerializeField] private TMP_Text selectedSlotText;
         [SerializeField] private TMP_Text teamSummaryText;
+        [SerializeField] private TMP_Text assignLabel;
 
         private void Awake()
         {
@@ -77,7 +80,11 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 return;
 
             for (int i = slotParent.childCount - 1; i >= 0; i--)
-                Destroy(slotParent.GetChild(i).gameObject);
+            {
+                GameObject previous = slotParent.GetChild(i).gameObject;
+                previous.SetActive(false);
+                Destroy(previous);
+            }
 
             ArmyData armyData = ArmyManager.Instance != null
                 ? ArmyManager.Instance.GetActiveArmy()
@@ -86,6 +93,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (armyData == null)
                 return;
 
+            int firstEmpty = ArmyManager.Instance.GetFirstEmptySlotIndex();
             foreach (ArmySlot slot in armyData.Slots)
             {
                 if (slot == null)
@@ -101,7 +109,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                     definition,
                     barracksController != null && barracksController.SelectedSlotIndex == slot.SlotIndex,
                     SelectSlot,
-                    RemoveSlot);
+                    RemoveSlot,
+                    slot.HasHero || slot.SlotIndex == firstEmpty);
             }
         }
 
@@ -111,17 +120,30 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 ? barracksController.SelectedSlotIndex
                 : 0;
 
+            ArmyData armyData = ArmyManager.Instance?.GetActiveArmy();
+            ArmySlot selected = armyData?.GetSlot(selectedSlotIndex);
+            bool occupied = selected?.HasHero == true;
+            HeroDefinition hero = occupied ? heroDatabase?.GetHeroById(selected.HeroId) : null;
+            bool available = selected != null && !selected.Locked &&
+                (occupied || selectedSlotIndex == ArmyManager.Instance.GetFirstEmptySlotIndex());
+            if (assignSelectedHeroButton != null) assignSelectedHeroButton.interactable = available;
+            if (removeSelectedSlotButton != null) removeSelectedSlotButton.interactable = occupied && available;
+            if (assignLabel != null) assignLabel.text = occupied ? "Cambiar" : "Añadir";
             if (selectedSlotText != null)
-                selectedSlotText.text = $"Selected Slot: {selectedSlotIndex + 1}";
+            {
+                if (hero == null)
+                    selectedSlotText.text = $"Puesto {selectedSlotIndex + 1}\nLibre";
+                else
+                {
+                    int level = SaveManager.Instance?.CurrentSave?.GetOrCreateHeroProgress(hero.HeroId)?.Level ?? 1;
+                    selectedSlotText.text = $"{hero.HeroName}\nNv. {level}";
+                }
+            }
 
             if (teamSummaryText != null)
             {
                 int filled = 0;
                 int total = 0;
-
-                ArmyData armyData = ArmyManager.Instance != null
-                    ? ArmyManager.Instance.GetActiveArmy()
-                    : null;
 
                 if (armyData != null)
                 {
@@ -137,7 +159,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 }
 
                 int power = CombatPowerCalculator.CalculateArmyPower(armyData, heroDatabase);
-                teamSummaryText.text = $"Ejército: {filled}/{total} · Poder: {power:N0}";
+                teamSummaryText.text = $"{filled}/{total}   ·   Poder {power:N0}";
             }
         }
 
@@ -147,7 +169,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 return;
 
             barracksController.SelectSlot(slotIndex);
-            Refresh();
+            if (string.IsNullOrEmpty(ArmyManager.Instance?.GetHeroInSlot(slotIndex)))
+                AssignSelectedHero();
         }
 
         private void RemoveSlot(int slotIndex)
@@ -163,7 +186,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (barracksController == null)
                 return;
 
-            barracksController.AssignSelectedHeroToSelectedSlot();
+            barracks?.ChooseHero(barracksController.SelectedSlotIndex);
         }
 
         private void RemoveSelectedSlot()
@@ -171,7 +194,9 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (barracksController == null)
                 return;
 
-            barracksController.RemoveHeroFromSelectedSlot();
+            if (barracksController.RemoveHeroFromSelectedSlot())
+                barracksController.SelectSlot(Mathf.Min(barracksController.SelectedSlotIndex,
+                    ArmyManager.Instance.GetSelectedHeroIds().Count));
         }
 
         private void HandleArmyChanged(ArmyChangedEvent evt)

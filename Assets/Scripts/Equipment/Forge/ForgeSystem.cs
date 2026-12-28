@@ -9,6 +9,7 @@ using IdleHeroFortress.Equipment.Forge.Recipes;
 using IdleHeroFortress.Equipment.Runtime;
 using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Save;
 using UnityEngine;
 
@@ -144,13 +145,17 @@ namespace IdleHeroFortress.Equipment.Forge
             if (recipeDatabase == null) Debug.LogWarning("[ForgeSystem] ForgeRecipeDatabase is not assigned.", this);
         }
 
-        public bool TryGetUpgradeCost(string instanceId, out int goldCost, out int dustCost)
+        public bool TryGetUpgradeCost(string instanceId, out int goldCost, out int dustCost, int quantity = 1)
         {
             goldCost = dustCost = 0;
             if (!TryGetContext(instanceId, out EquipmentInstanceData item, out EquipmentDefinition definition)) return false;
-            if (item.Level >= definition.MaxLevel || settings == null) return false;
-            goldCost = settings.GetUpgradeGoldCost(item.Level, item.Rarity);
-            dustCost = settings.GetUpgradeDustCost(item.Level, item.Rarity);
+            int count = UpgradeBatch.Count(item.Level, definition.MaxLevel, quantity);
+            if (count == 0 || settings == null) return false;
+            long gold = UpgradeBatch.Total(item.Level, count, level => settings.GetUpgradeGoldCost(level, item.Rarity));
+            long dust = UpgradeBatch.Total(item.Level, count, level => settings.GetUpgradeDustCost(level, item.Rarity));
+            if (gold > int.MaxValue || dust > int.MaxValue) return false;
+            goldCost = (int)gold;
+            dustCost = (int)dust;
             return true;
         }
 
@@ -164,7 +169,7 @@ namespace IdleHeroFortress.Equipment.Forge
             return true;
         }
 
-        public ForgeOperationResult Upgrade(string instanceId)
+        public ForgeOperationResult Upgrade(string instanceId, int quantity = 1)
         {
             if (!TryGetContext(instanceId, out EquipmentInstanceData item, out EquipmentDefinition definition))
                 return Publish(ForgeOperationResult.Failed(ForgeOperationType.Upgrade, ForgeFailureReason.InvalidInstance, instanceId, "Equipment item was not found."));
@@ -173,14 +178,15 @@ namespace IdleHeroFortress.Equipment.Forge
             if (item.Level >= definition.MaxLevel)
                 return Publish(ForgeOperationResult.Failed(ForgeOperationType.Upgrade, ForgeFailureReason.MaximumLevelReached, instanceId, "This item has reached its maximum level."));
 
-            int goldCost = settings.GetUpgradeGoldCost(item.Level, item.Rarity);
-            int dustCost = settings.GetUpgradeDustCost(item.Level, item.Rarity);
+            int count = UpgradeBatch.Count(item.Level, definition.MaxLevel, quantity);
+            if (!TryGetUpgradeCost(instanceId, out int goldCost, out int dustCost, count))
+                return Publish(ForgeOperationResult.Failed(ForgeOperationType.Upgrade, ForgeFailureReason.InsufficientGold, instanceId, "Selecciona un lote menor."));
             if (!TrySpend(goldCost, dustCost, ForgeOperationType.Upgrade, instanceId, out ForgeOperationResult failure)) return failure;
 
             int previousLevel = Mathf.Max(1, item.Level);
-            item.Level = Mathf.Min(definition.MaxLevel, previousLevel + 1);
+            item.Level = previousLevel + count;
             PersistItemMutation(item.InstanceId, "ForgeUpgrade");
-            return Publish(ForgeOperationResult.Succeeded(ForgeOperationType.Upgrade, item.InstanceId, previousLevel, item.Level, goldCost, dustCost, $"Upgraded to level {item.Level}."));
+            return Publish(ForgeOperationResult.Succeeded(ForgeOperationType.Upgrade, item.InstanceId, previousLevel, item.Level, goldCost, dustCost, $"Mejorado al nivel {item.Level}."));
         }
 
         public ForgeOperationResult Salvage(string instanceId)

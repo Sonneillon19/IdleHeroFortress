@@ -95,6 +95,10 @@ public sealed class MissionScreenUI : UIScreen
     public void SelectType(MissionType type)
     {
         selectedType = type;
+        StyleTab(dailyButton, type == MissionType.Daily);
+        StyleTab(weeklyButton, type == MissionType.Weekly);
+        StyleTab(achievementsButton, type == MissionType.Achievement);
+        StyleTab(milestonesButton, type == MissionType.Milestone);
 
         if (sectionTitleText != null)
             sectionTitleText.text = GetTitle(type);
@@ -113,6 +117,15 @@ public sealed class MissionScreenUI : UIScreen
 
         if (milestonesSelected != null)
             milestonesSelected.SetActive(type == MissionType.Milestone);
+    }
+
+    private static void StyleTab(Button button, bool active)
+    {
+        if (button == null) return;
+        button.image.color = active ? new Color32(255, 196, 71, 255) : new Color32(56, 89, 112, 255);
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+        if (label != null)
+            label.color = active ? new Color32(20, 36, 54, 255) : new Color32(255, 241, 214, 255);
     }
 
     private static string GetTitle(MissionType type)

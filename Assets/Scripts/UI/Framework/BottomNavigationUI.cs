@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Fortress;
+using IdleHeroFortress.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,8 +9,6 @@ namespace IdleHeroFortress.UI.Framework
 {
     public sealed class BottomNavigationUI : MonoBehaviour
     {
-        private const float ShortcutRowHeight = 92f;
-
         [Serializable]
         private sealed class Tab
         {
@@ -17,6 +16,7 @@ namespace IdleHeroFortress.UI.Framework
             public Image icon;
             public TMP_Text label;
             public string[] screenIds;
+            [NonSerialized] public Image underline;
         }
 
         [Serializable]
@@ -24,6 +24,7 @@ namespace IdleHeroFortress.UI.Framework
         {
             public BuildingDefinition building;
             public string label;
+            public int position;
         }
 
         [SerializeField] private ScreenManager screenManager;
@@ -32,12 +33,11 @@ namespace IdleHeroFortress.UI.Framework
         [SerializeField] private Color inactiveBackground;
         [SerializeField] private Color inactiveText;
         [SerializeField] private Color activeBackground;
-        [SerializeField] private Color activeText;
 
         private Tab[] shortcutTabs = Array.Empty<Tab>();
+        private DungeonShortcut dungeon;
 
-        internal float ReservedHeight => ((RectTransform)transform).sizeDelta.y +
-            (buildingShortcuts?.Length > 0 ? ShortcutRowHeight : 0f);
+        internal float ReservedHeight => ((RectTransform)transform).sizeDelta.y;
 
         internal bool HasShortcut(string screenId) =>
             buildingShortcuts != null && Array.Exists(buildingShortcuts,
@@ -45,33 +45,86 @@ namespace IdleHeroFortress.UI.Framework
 
         private void Awake()
         {
-            if (buildingShortcuts == null || buildingShortcuts.Length == 0 || tabs == null || tabs.Length == 0)
+            if (tabs == null || tabs.Length == 0)
                 return;
 
             Tab template = tabs[0];
-            var row = new GameObject("BuildingShortcuts", typeof(RectTransform), typeof(Image),
-                typeof(LayoutElement), typeof(HorizontalLayoutGroup));
-            row.layer = gameObject.layer;
-            var rect = (RectTransform)row.transform;
-            rect.SetParent(transform, false);
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = Vector2.one;
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(0f, ShortcutRowHeight);
-            row.GetComponent<LayoutElement>().ignoreLayout = true;
-            row.GetComponent<Image>().color = GetComponent<Image>().color;
+            shortcutTabs = Array.ConvertAll(buildingShortcuts ?? Array.Empty<BuildingShortcut>(), shortcut =>
+                CreateShortcut(shortcut, template));
 
-            var layout = row.GetComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(20, 20, 8, 8);
-            layout.spacing = 12;
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = layout.childForceExpandHeight = true;
+            foreach (Tab tab in tabs)
+                ConfigureTab(tab);
+            foreach (Tab tab in shortcutTabs)
+                ConfigureTab(tab);
 
-            shortcutTabs = Array.ConvertAll(buildingShortcuts, shortcut => CreateShortcut(shortcut, template, rect));
+            CreateQuantityButton(template);
+            dungeon = new DungeonShortcut(transform.parent, template.label, template.background.sprite);
         }
 
-        private Tab CreateShortcut(BuildingShortcut shortcut, Tab template, Transform parent)
+        private void ConfigureTab(Tab tab)
+        {
+            if (tab?.background == null)
+                return;
+
+            var root = tab.background.gameObject;
+            var layout = root.GetComponent<LayoutElement>() ?? root.AddComponent<LayoutElement>();
+            layout.minWidth = layout.preferredWidth = 0;
+            layout.flexibleWidth = 1;
+
+            var label = tab.label;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 24;
+            label.fontSizeMax = 34;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.rectTransform.offsetMin = new Vector2(0, 14);
+            label.rectTransform.offsetMax = new Vector2(0, 64);
+
+            var marker = new GameObject("ActiveUnderline", typeof(RectTransform), typeof(Image));
+            marker.layer = gameObject.layer;
+            marker.transform.SetParent(root.transform, false);
+            tab.underline = marker.GetComponent<Image>();
+            tab.underline.raycastTarget = false;
+            tab.underline.color = activeBackground;
+            RectTransform line = tab.underline.rectTransform;
+            line.anchorMin = new Vector2(.12f, 0f);
+            line.anchorMax = new Vector2(.88f, 0f);
+            line.sizeDelta = new Vector2(0f, 8f);
+            line.anchoredPosition = new Vector2(0f, 4f);
+        }
+
+        private void CreateQuantityButton(Tab template)
+        {
+            var root = new GameObject("UpgradeQuantity", typeof(RectTransform), typeof(Image), typeof(Button));
+            root.layer = gameObject.layer;
+            var rect = (RectTransform)root.transform;
+            rect.SetParent(transform.parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+            rect.anchoredPosition = new Vector2(-16, -188);
+            rect.sizeDelta = new Vector2(174, 94);
+
+            var background = root.GetComponent<Image>();
+            background.sprite = template.background.sprite;
+            background.type = template.background.type;
+            background.color = inactiveBackground;
+            TMP_Text label = Instantiate(template.label, root.transform);
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(4, 0);
+            label.rectTransform.offsetMax = new Vector2(-4, 0);
+            label.color = activeBackground;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 28;
+            label.fontSizeMax = 44;
+            label.text = $"×{UpgradeBatch.Quantity}";
+            root.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                UpgradeBatch.Cycle();
+                label.text = $"×{UpgradeBatch.Quantity}";
+                screenManager?.CurrentScreen?.Refresh();
+            });
+        }
+
+        private Tab CreateShortcut(BuildingShortcut shortcut, Tab template)
         {
             if (shortcut?.building == null)
                 return null;
@@ -79,7 +132,8 @@ namespace IdleHeroFortress.UI.Framework
             string screenId = shortcut.building.TargetScreenId;
             var root = new GameObject(shortcut.label, typeof(RectTransform), typeof(Image), typeof(Button));
             root.layer = gameObject.layer;
-            root.transform.SetParent(parent, false);
+            root.transform.SetParent(transform, false);
+            root.transform.SetSiblingIndex(shortcut.position);
             Image background = root.GetComponent<Image>();
             background.sprite = template.background.sprite;
             background.type = template.background.type;
@@ -92,26 +146,12 @@ namespace IdleHeroFortress.UI.Framework
             icon.color = Color.white;
             icon.raycastTarget = false;
             icon.preserveAspect = true;
-            RectTransform iconRect = icon.rectTransform;
-            iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
-            iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(22f, 0f);
-            iconRect.sizeDelta = new Vector2(48f, 48f);
-
             TMP_Text label = Instantiate(template.label, root.transform);
             label.text = shortcut.label;
             label.alignment = TextAlignmentOptions.Center;
-            label.fontSize = 34;
-            label.fontSizeMax = 34;
             label.raycastTarget = false;
-            RectTransform labelRect = label.rectTransform;
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(68f, 0f);
-            labelRect.offsetMax = new Vector2(-18f, 0f);
 
-            // Keep the colored building artwork while tinting the text and frame.
-            return new Tab { background = background, label = label, screenIds = new[] { screenId } };
+            return new Tab { background = background, label = label, icon = icon, screenIds = new[] { screenId } };
         }
 
         private void OnEnable()
@@ -131,6 +171,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private void Refresh(UIScreen screen)
         {
+            dungeon?.Close();
             if (tabs == null)
                 return;
 
@@ -154,15 +195,15 @@ namespace IdleHeroFortress.UI.Framework
                     continue;
 
                 bool active = tab == selected;
-                Color foreground = active ? activeText : inactiveText;
-                if (tab.background != null)
-                    tab.background.color = active ? activeBackground : inactiveBackground;
+                Color foreground = active ? activeBackground : inactiveText;
+                tab.underline.enabled = active;
+                tab.background.color = Color.clear;
                 if (tab.icon != null)
                     tab.icon.color = foreground;
                 if (tab.label != null)
                 {
                     tab.label.color = foreground;
-                    tab.label.fontStyle = active ? FontStyles.Bold : FontStyles.Normal;
+                    tab.label.fontStyle = FontStyles.Bold;
                 }
             }
         }

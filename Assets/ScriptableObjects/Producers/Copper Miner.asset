@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Copper Miner
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Economy.Producers.ProducerDefinition
   producerId: copper_miner
-  displayName: Copper Miner
+  displayName: Minera de cobre
   description: 
   buildingId: mine
   tier: 2
-  icon: {fileID: 21300000, guid: ff1f43a42faf4b55a7e1083a6c6d8afd, type: 3}
+  icon: {fileID: 21300000, guid: fb810f5b4b866c2499577a8f4bc6dfba, type: 3}
   lockedIcon: {fileID: 0}
   resourceType: 0
   baseProductionPerSecond: 5
@@ -25,7 +25,7 @@ MonoBehaviour:
   upgradeCostResource: 0
   baseUpgradeCost: 150
   upgradeCostGrowth: 1.35
-  maxLevel: 100
+  maxLevel: 5000
   startsUnlocked: 0
   unlockCostResource: 0
   unlockCost: 250
