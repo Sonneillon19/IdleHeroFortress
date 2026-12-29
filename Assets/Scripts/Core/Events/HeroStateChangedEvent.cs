@@ -7,7 +7,8 @@ namespace IdleHeroFortress.Core.Events
         Equipment = 2,
         Army = 3,
         ManualRefresh = 4,
-        FullRefresh = 5
+        FullRefresh = 5,
+        Reward = 6
     }
 
     /// <summary>

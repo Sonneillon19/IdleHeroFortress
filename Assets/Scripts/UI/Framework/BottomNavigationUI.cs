@@ -29,6 +29,10 @@ namespace IdleHeroFortress.UI.Framework
         }
 
         [SerializeField] private ScreenManager screenManager;
+        [SerializeField] private ShopScreen shop;
+        [SerializeField] private Button missionsButton;
+        [SerializeField] private Image missionsIcon;
+        [SerializeField] private TMP_Text missionsLabel;
         [SerializeField] private Tab[] tabs;
         [SerializeField] private BuildingShortcut[] buildingShortcuts;
         [SerializeField] private Color inactiveBackground;
@@ -37,6 +41,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private Tab[] shortcutTabs = Array.Empty<Tab>();
         private DungeonShortcut dungeon;
+        private Tab shopTab;
         private GameObject quantityButton;
 
         internal float ReservedHeight => ((RectTransform)transform).sizeDelta.y;
@@ -52,7 +57,15 @@ namespace IdleHeroFortress.UI.Framework
 
             Tab template = tabs[0];
             shortcutTabs = Array.ConvertAll(buildingShortcuts ?? Array.Empty<BuildingShortcut>(), shortcut =>
-                CreateShortcut(shortcut, template));
+                shortcut?.building == null ? null : CreateShortcut(shortcut.label, shortcut.building.TargetScreenId,
+                    shortcut.building.Icon, shortcut.position, template));
+
+            if (shop != null)
+            {
+                shopTab = CreateShortcut("Tienda", shop.ScreenId, shop.ChestIcon, 5, template);
+                ConfigureTab(shopTab);
+            }
+            PlaceMissionsButton();
 
             foreach (Tab tab in tabs)
                 ConfigureTab(tab);
@@ -61,6 +74,20 @@ namespace IdleHeroFortress.UI.Framework
 
             CreateQuantityButton(template);
             dungeon = new DungeonShortcut(transform.parent, template.label, template.background.sprite);
+        }
+
+        private void PlaceMissionsButton()
+        {
+            if (missionsButton == null) return;
+            var rect = (RectTransform)missionsButton.transform;
+            rect.SetParent(transform.parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(16, -204);
+            rect.sizeDelta = new Vector2(104, 104);
+            missionsLabel.gameObject.SetActive(false);
+            missionsIcon.rectTransform.anchorMin = missionsIcon.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            missionsIcon.rectTransform.anchoredPosition = Vector2.zero;
+            missionsIcon.rectTransform.sizeDelta = new Vector2(64, 64);
         }
 
         private void ConfigureTab(Tab tab)
@@ -126,16 +153,12 @@ namespace IdleHeroFortress.UI.Framework
             });
         }
 
-        private Tab CreateShortcut(BuildingShortcut shortcut, Tab template)
+        private Tab CreateShortcut(string labelText, string screenId, Sprite sprite, int position, Tab template)
         {
-            if (shortcut?.building == null)
-                return null;
-
-            string screenId = shortcut.building.TargetScreenId;
-            var root = new GameObject(shortcut.label, typeof(RectTransform), typeof(Image), typeof(Button));
+            var root = new GameObject(labelText, typeof(RectTransform), typeof(Image), typeof(Button));
             root.layer = gameObject.layer;
             root.transform.SetParent(transform, false);
-            root.transform.SetSiblingIndex(shortcut.position);
+            root.transform.SetSiblingIndex(position);
             Image background = root.GetComponent<Image>();
             background.sprite = template.background.sprite;
             background.type = template.background.type;
@@ -144,12 +167,12 @@ namespace IdleHeroFortress.UI.Framework
             button.onClick.AddListener(() => screenManager?.OpenScreen(screenId, false));
 
             Image icon = Instantiate(template.icon, root.transform);
-            icon.sprite = shortcut.building.Icon;
+            icon.sprite = sprite;
             icon.color = Color.white;
             icon.raycastTarget = false;
             icon.preserveAspect = true;
             TMP_Text label = Instantiate(template.label, root.transform);
-            label.text = shortcut.label;
+            label.text = labelText;
             label.alignment = TextAlignmentOptions.Center;
             label.raycastTarget = false;
 
@@ -174,17 +197,25 @@ namespace IdleHeroFortress.UI.Framework
         private void Refresh(UIScreen screen)
         {
             dungeon?.Close();
-            bool showShortcuts = screen?.ScreenId != DeveloperToolsScreen.Id;
+            bool showShortcuts = screen?.ScreenId != DeveloperToolsScreen.Id && screen?.ScreenId != "offline_progress";
             dungeon?.SetVisible(showShortcuts);
+            if (missionsButton != null)
+            {
+                missionsButton.gameObject.SetActive(showShortcuts);
+                missionsButton.image.color = inactiveBackground;
+                missionsIcon.color = screen?.ScreenId == "MissionsScreen" ? activeBackground : inactiveText;
+            }
             quantityButton?.SetActive(showShortcuts);
             if (tabs == null)
                 return;
 
             // Overlays such as offline rewards keep the underlying tab highlighted.
             Tab selected = screen == null ? null : FindTab(shortcutTabs, screen.ScreenId) ?? FindTab(tabs, screen.ScreenId);
-            if (screen != null && selected == null)
+            if (screen == shop) selected = shopTab;
+            if (screen != null && selected == null && screen.ScreenId != "MissionsScreen")
                 return;
 
+            if (shopTab != null) ApplyStyle(shopTab, shopTab == selected);
             ApplyStyle(tabs, selected);
             ApplyStyle(shortcutTabs, selected);
         }
@@ -196,20 +227,20 @@ namespace IdleHeroFortress.UI.Framework
         {
             foreach (Tab tab in candidates)
             {
-                if (tab == null)
-                    continue;
+                if (tab != null) ApplyStyle(tab, tab == selected);
+            }
+        }
 
-                bool active = tab == selected;
-                Color foreground = active ? activeBackground : inactiveText;
-                tab.underline.enabled = active;
-                tab.background.color = Color.clear;
-                if (tab.icon != null)
-                    tab.icon.color = foreground;
-                if (tab.label != null)
-                {
-                    tab.label.color = foreground;
-                    tab.label.fontStyle = FontStyles.Bold;
-                }
+        private void ApplyStyle(Tab tab, bool active)
+        {
+            Color foreground = active ? activeBackground : inactiveText;
+            tab.underline.enabled = active;
+            tab.background.color = Color.clear;
+            if (tab.icon != null) tab.icon.color = foreground;
+            if (tab.label != null)
+            {
+                tab.label.color = foreground;
+                tab.label.fontStyle = FontStyles.Bold;
             }
         }
     }

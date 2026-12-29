@@ -737,6 +737,64 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!1 &2137800000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2137800001}
+  - component: {fileID: 2137800002}
+  m_Layer: 5
+  m_Name: ShopScreen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2137800001
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2137800000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 31998207}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 0.6}
+  m_AnchoredPosition: {x: 0, y: 79}
+  m_SizeDelta: {x: 0, y: -158}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2137800002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2137800000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ac1c4468a0a4d20809c00db3004c8b6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Framework.ShopScreen
+  screenId: shop
+  hideOnAwake: 1
+  changeGameStateOnOpen: 0
+  targetGameState: 2
+  root: {fileID: 2137800000}
+  canvasGroup: {fileID: 0}
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  template: {fileID: 1969502994}
+  frame: {fileID: 21300000, guid: 6dc2bd026f81465390a59857075414fc, type: 3}
+  chestIcon: {fileID: 21300000, guid: 12cd88dbbaee453c934e298ca8878473, type: 3}
 --- !u!224 &31998207
 RectTransform:
   m_ObjectHideFlags: 0
@@ -759,6 +817,7 @@ RectTransform:
   - {fileID: 1990222726}
   - {fileID: 70180576}
   - {fileID: 1384693883}
+  - {fileID: 2137800001}
   m_Father: {fileID: 1578453482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1398,6 +1457,7 @@ MonoBehaviour:
   - {fileID: 1990222727}
   - {fileID: 70180577}
   - {fileID: 1384693884}
+  - {fileID: 2137800002}
   openDefaultOnStart: 1
   defaultScreenId: mine
   keepHistory: 1
@@ -30296,6 +30356,9 @@ MonoBehaviour:
   waveText: {fileID: 456599216}
   enemiesText: {fileID: 0}
   goldText: {fileID: 444038499}
+  territoryFrame: {fileID: 2091400504}
+  goldFrame: {fileID: 2091400508}
+  goldIcon: {fileID: 2091400516}
   wavePrefix: 'Oleada '
   goldPrefix: 
   animateWaveText: 1
@@ -67614,6 +67677,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Framework.BottomNavigationUI
   screenManager: {fileID: 57456005}
+  shop: {fileID: 2137800002}
+  missionsButton: {fileID: 1490535394}
+  missionsIcon: {fileID: 2091400416}
+  missionsLabel: {fileID: 780342489}
   tabs:
   - background: {fileID: 1529440606}
     icon: {fileID: 2091400404}
@@ -67632,11 +67699,6 @@ MonoBehaviour:
     label: {fileID: 418715099}
     screenIds:
     - territory_legacy_tree
-  - background: {fileID: 1490535395}
-    icon: {fileID: 2091400416}
-    label: {fileID: 780342489}
-    screenIds:
-    - MissionsScreen
   buildingShortcuts:
   - building: {fileID: 11400000, guid: 7bd2834388b195b42a85c05bbf61500f, type: 2}
     label: Mina

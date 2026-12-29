@@ -21,5 +21,6 @@ MonoBehaviour:
   HeroPrefab: {fileID: 6286021723543781849, guid: bf397455d50704442b1a4eccb5dd2cc5, type: 3}
   Portrait: {fileID: 0}
   Rarity: 0
+  ExcludeFromChests: 1
   HeroMaterial: {fileID: 0}
   SkillType: 1

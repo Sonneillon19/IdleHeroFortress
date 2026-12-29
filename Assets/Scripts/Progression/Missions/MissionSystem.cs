@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Economy.Rewards;
 using IdleHeroFortress.Managers;
@@ -161,9 +163,11 @@ public sealed class MissionSystem : MonoBehaviour
         if (mission.HeroReward != null)
         {
             SaveData save = GetSaveData();
-            string heroId = mission.HeroReward.HeroId;
-            save.AddUnlockedHeroIfMissing(heroId);
-            save.GetOrCreateHeroProgress(heroId);
+            int gems = save.Gems;
+            mission.HeroReward.GrantReward(save);
+            if (save.Gems != gems)
+                ResourceSystem.Instance?.PublishResourceChanged(ResourceType.Gems, gems, save.Gems);
+            EventBus.Publish(new HeroStateChangedEvent(mission.HeroReward.HeroId, HeroStateChangeReason.Reward));
         }
 
         PublishProgressChanged(mission, progress, MissionClaimState.Claimed);

@@ -2,11 +2,13 @@ using System.Collections;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI
 {
@@ -20,6 +22,10 @@ namespace IdleHeroFortress.UI
         [SerializeField] private TMP_Text waveText;
         [SerializeField] private TMP_Text enemiesText;
         [SerializeField] private TMP_Text goldText;
+        [SerializeField] private Image territoryFrame;
+        [SerializeField] private Image goldFrame;
+        [SerializeField] private Image goldIcon;
+        private TMP_Text gemsText;
         [SerializeField] private string wavePrefix = "Wave: ";
         [SerializeField] private string goldPrefix = "Gold: ";
 
@@ -43,6 +49,9 @@ namespace IdleHeroFortress.UI
 
         private void Awake()
         {
+            if (territoryFrame != null && goldFrame != null && goldIcon != null)
+                BuildResourceBar();
+
             if (waveText != null)
             {
                 waveBaseScale = waveText.rectTransform.localScale;
@@ -51,8 +60,55 @@ namespace IdleHeroFortress.UI
             }
         }
 
+        private void BuildResourceBar()
+        {
+            Place(territoryFrame.rectTransform, 16, 530);
+            Place(goldFrame.rectTransform, 556, 288);
+            Place(goldIcon.rectTransform, 570, 42, 42);
+            PlaceLabel(territoryText, 80, 270);
+            PlaceLabel(waveText, 353, 185);
+            PlaceLabel(goldText, 614, 220);
+
+            var gemsFrame = Instantiate(goldFrame, goldFrame.transform.parent);
+            gemsFrame.name = "GemsFrame";
+            Place(gemsFrame.rectTransform, 854, 210);
+            gemsText = Instantiate(goldText, goldText.transform.parent);
+            gemsText.name = "Gems";
+            gemsText.color = new Color32(118, 225, 255, 255);
+            PlaceLabel(gemsText, 906, 150);
+
+            var gem = new GameObject("Gem", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            gem.gameObject.layer = gemsFrame.gameObject.layer;
+            gem.transform.SetParent(gemsFrame.transform, false);
+            gem.rectTransform.anchorMin = gem.rectTransform.anchorMax = new Vector2(0, .5f);
+            gem.rectTransform.anchoredPosition = new Vector2(30, 0);
+            gem.rectTransform.sizeDelta = new Vector2(29, 29);
+            gem.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+            gem.color = gemsText.color;
+            gem.raycastTarget = false;
+        }
+
+        private static void PlaceLabel(TMP_Text label, float x, float width)
+        {
+            Place(label.rectTransform, x, width, 75);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 18;
+            label.fontSizeMax = 32;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.alignment = TextAlignmentOptions.Center;
+        }
+
+        private static void Place(RectTransform rect, float x, float width, float height = 90)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.pivot = new Vector2(0, .5f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(x, -59);
+        }
+
         private void OnEnable()
         {
+            EventBus.Subscribe<ResourceChangedEvent>(OnResourceChanged);
             EventBus.Subscribe<GoldChangedEvent>(OnGoldChanged);
             EventBus.Subscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
             EventBus.Subscribe<WaveStartedEvent>(OnWaveStarted);
@@ -62,6 +118,7 @@ namespace IdleHeroFortress.UI
 
         private void OnDisable()
         {
+            EventBus.Unsubscribe<ResourceChangedEvent>(OnResourceChanged);
             EventBus.Unsubscribe<GoldChangedEvent>(OnGoldChanged);
             EventBus.Unsubscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
             EventBus.Unsubscribe<WaveStartedEvent>(OnWaveStarted);
@@ -100,6 +157,19 @@ namespace IdleHeroFortress.UI
 
             UpdateEnemyCount();
             UpdateGoldFromSave();
+            UpdateGems(SaveManager.Instance?.CurrentSave?.Gems ?? 0);
+        }
+
+        private void OnResourceChanged(ResourceChangedEvent change)
+        {
+            if (change.ResourceType == ResourceType.Gems)
+                UpdateGems(change.NewAmount);
+        }
+
+        private void UpdateGems(int gems)
+        {
+            if (gemsText != null)
+                gemsText.text = ResourceAmountFormatter.FormatAmount(gems);
         }
 
         private void OnWaveStarted(WaveStartedEvent eventData)

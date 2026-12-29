@@ -1,0 +1,132 @@
+using System.Linq;
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Equipment;
+using IdleHeroFortress.Equipment.Factory;
+using IdleHeroFortress.Equipment.Services;
+using IdleHeroFortress.Managers;
+using IdleHeroFortress.Save;
+using UnityEngine;
+
+namespace IdleHeroFortress.Progression
+{
+    internal readonly struct ChestReward
+    {
+        internal readonly HeroDefinition Hero;
+        internal readonly HeroRewardKind Kind;
+        internal readonly HeroRarity Rarity;
+        internal readonly int Pieces;
+        internal readonly EquipmentDefinition Equipment;
+        internal readonly EquipmentInstanceData Item;
+
+        internal ChestReward(HeroDefinition hero, SaveData save)
+        {
+            this = default;
+            Hero = hero;
+            Kind = hero.GrantReward(save);
+            Rarity = hero.GetRarity(save);
+            Pieces = save.FindHeroProgress(hero.HeroId).EvolutionPieces;
+        }
+
+        internal ChestReward(EquipmentDefinition equipment, EquipmentInstanceData item)
+        {
+            this = default;
+            Equipment = equipment;
+            Item = item;
+        }
+    }
+
+    internal static class ChestService
+    {
+        internal const int Price = 10;
+        internal const int HeroChance = 50;
+        internal const int BatchSize = 10;
+
+        internal static bool TryOpen(HeroDatabase heroes, int count, out ChestReward[] rewards, out string error)
+        {
+            rewards = null;
+            var manager = SaveManager.Instance;
+            var save = manager?.CurrentSave;
+            var inventory = InventoryService.Instance;
+            var database = EquipmentService.Instance?.Database;
+            var resources = ResourceSystem.Instance;
+            error = "El cofre todavía no está disponible.";
+            if (count != 1 && count != BatchSize) return false;
+            if (save == null || heroes == null || database == null || inventory == null || resources == null)
+                return false;
+
+            int gems = save.GetResourceAmount(ResourceType.Gems);
+            int price = count * Price;
+            if (gems < price)
+            {
+                error = "Necesitas más gemas. Consíguelas en Misiones.";
+                return false;
+            }
+
+            var roster = heroes.Heroes.Where(h => h != null && !h.ExcludeFromChests &&
+                !string.IsNullOrWhiteSpace(h.HeroId) && h.HeroPrefab != null).ToArray();
+            var items = database.EquipmentDefinitions.Where(e => e != null &&
+                !string.IsNullOrWhiteSpace(e.EquipmentId) && e.Slot != EquipmentSlot.None).ToArray();
+            if (roster.Length == 0 || items.Length == 0) return false;
+
+            // Draw in order so later copies see unlocks and evolutions from earlier draws.
+            var candidate = save.CreateSnapshot();
+            candidate.SetResourceAmount(ResourceType.Gems, gems - price);
+            var factory = new EquipmentFactory(inventory.RarityRuleSet);
+            var batch = new ChestReward[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (Random.Range(0, 100) < HeroChance)
+                {
+                    var hero = roster[Random.Range(0, roster.Length)];
+                    batch[i] = new ChestReward(hero, candidate);
+                }
+                else
+                {
+                    var equipment = items[Random.Range(0, items.Length)];
+                    var item = factory.Create(equipment).ToSaveData();
+                    candidate.Equipment.Inventory.Add(item);
+                    batch[i] = new ChestReward(equipment, item);
+                }
+            }
+
+            if (!manager.TrySaveSnapshot(candidate))
+            {
+                error = "No se pudo guardar el cofre. Conservas tus gemas.";
+                return false;
+            }
+
+            save.SetResourceAmount(ResourceType.Gems, candidate.Gems);
+            foreach (var result in batch)
+            {
+                if (result.Item != null)
+                    save.Equipment.Inventory.Add(result.Item);
+            }
+
+            var affected = batch.Where(r => r.Hero != null).Select(r => r.Hero.HeroId).Distinct();
+            foreach (string id in affected)
+            {
+                save.AddUnlockedHeroIfMissing(id);
+                var progress = save.GetOrCreateHeroProgress(id);
+                var updated = candidate.FindHeroProgress(id);
+                progress.EvolutionSteps = updated.EvolutionSteps;
+                progress.EvolutionPieces = updated.EvolutionPieces;
+            }
+
+            resources.PublishResourceChanged(ResourceType.Gems, gems, save.Gems);
+            foreach (string id in affected)
+                EventBus.Publish(new HeroStateChangedEvent(id, HeroStateChangeReason.Reward));
+            foreach (var result in batch)
+            {
+                if (result.Item != null)
+                    EventBus.Publish(new InventoryChangedEvent(result.Item.InstanceId, "Chest", save.Equipment.Inventory.Count));
+            }
+
+            rewards = batch;
+            error = null;
+            return true;
+        }
+    }
+}

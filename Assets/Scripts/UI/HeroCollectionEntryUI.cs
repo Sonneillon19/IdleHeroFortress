@@ -87,13 +87,19 @@ namespace IdleHeroFortress.UI
             if (heroNameText != null)
             {
                 heroNameText.text = definition != null ? definition.HeroName : "Unknown Hero";
-                heroNameText.color = definition != null ? RarityPalette.Text(definition.Rarity) : Color.white;
+                heroNameText.color = definition != null ? RarityPalette.Text(definition.CurrentRarity) : Color.white;
             }
             if (levelText != null)
             {
                 levelText.text = $"Nv. {Mathf.Max(1, level)}";
                 if (definition != null)
-                    levelText.text += $" · {RarityPalette.HeroLabel(definition.Rarity)}";
+                {
+                    var rarity = definition.CurrentRarity;
+                    var progress = IdleHeroFortress.Managers.SaveManager.Instance?.CurrentSave?.FindHeroProgress(definition.HeroId);
+                    levelText.text += $" · {RarityPalette.HeroLabel(rarity)}";
+                    if (rarity != HeroRarity.Prismatic)
+                        levelText.text += $" · {progress?.EvolutionPieces ?? 0}/{HeroDefinition.PiecesPerEvolution}";
+                }
             }
             if (powerText != null)
                 powerText.text = $"Poder {CombatPowerCalculator.CalculateHeroPower(definition, level):N0}";

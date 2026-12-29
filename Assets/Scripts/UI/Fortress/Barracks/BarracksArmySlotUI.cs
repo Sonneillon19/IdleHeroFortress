@@ -77,7 +77,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (heroNameText != null)
             {
                 heroNameText.text = hasHero ? heroDefinition.HeroName : "Empty";
-                heroNameText.color = hasHero ? RarityPalette.Text(heroDefinition.Rarity) : Color.white;
+                heroNameText.color = hasHero ? RarityPalette.Text(heroDefinition.CurrentRarity) : Color.white;
             }
 
             if (levelText != null)

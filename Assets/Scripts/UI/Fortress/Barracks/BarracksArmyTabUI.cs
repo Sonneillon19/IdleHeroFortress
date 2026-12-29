@@ -43,6 +43,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         {
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Subscribe<HeroStateChangedEvent>(HandleHeroReward);
 
             if (barracksController != null)
                 barracksController.SelectedSlotChanged += HandleSelectedSlotChanged;
@@ -54,6 +55,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         {
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Unsubscribe<HeroStateChangedEvent>(HandleHeroReward);
 
             if (barracksController != null)
                 barracksController.SelectedSlotChanged -= HandleSelectedSlotChanged;
@@ -205,6 +207,10 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         }
 
         private void HandleHeroLevelChanged(HeroLevelChangedEvent _) => RefreshLabels();
+        private void HandleHeroReward(HeroStateChangedEvent change)
+        {
+            if (change.Reason == HeroStateChangeReason.Reward) RefreshLabels();
+        }
 
         private void HandleSelectedSlotChanged(int slotIndex)
         {

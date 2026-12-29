@@ -64,6 +64,13 @@ namespace IdleHeroFortress.Save
             Army = new ArmySaveData();
         }
 
+        internal SaveData CreateSnapshot()
+        {
+            var copy = UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(this));
+            copy.EnsureDefaults();
+            return copy;
+        }
+
         public void EnsureDefaults()
         {
             Balance ??= new RenacerBalance();
@@ -83,6 +90,8 @@ namespace IdleHeroFortress.Save
                 if (hero == null) continue;
                 hero.Level = Math.Clamp(hero.Level, 1, Progression.UpgradeBatch.MaxCharacterLevel);
                 hero.SkillRank = Math.Max(1, hero.SkillRank);
+                hero.EvolutionSteps = Math.Clamp(hero.EvolutionSteps, 0, Characters.HeroDefinition.MaxEvolutionSteps);
+                hero.EvolutionPieces = Math.Clamp(hero.EvolutionPieces, 0, Characters.HeroDefinition.PiecesPerEvolution - 1);
             }
             Equipment ??= new EquipmentSaveData();
             Army ??= new ArmySaveData();
@@ -241,7 +250,12 @@ namespace IdleHeroFortress.Save
                 return null;
 
             EnsureDefaults();
+            return FindHeroProgress(heroId);
+        }
 
+        internal HeroProgressData FindHeroProgress(string heroId)
+        {
+            if (HeroProgress == null || string.IsNullOrWhiteSpace(heroId)) return null;
             foreach (HeroProgressData progress in HeroProgress)
             {
                 if (progress != null && progress.HeroId == heroId)
@@ -497,6 +511,8 @@ namespace IdleHeroFortress.Save
         public string HeroId;
         public int Level;
         public int SkillRank = 1;
+        public int EvolutionSteps;
+        public int EvolutionPieces;
         public int MergeTier;
         public int Experience;
     }

@@ -114,6 +114,7 @@ namespace IdleHeroFortress.Progression
         private void SubscribeEvents()
         {
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Subscribe<HeroStateChangedEvent>(HandleHeroReward);
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
             EventBus.Subscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
             EventBus.Subscribe<ProducerUnlockedEvent>(HandleProducerUnlocked);
@@ -125,12 +126,19 @@ namespace IdleHeroFortress.Progression
         private void UnsubscribeEvents()
         {
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Unsubscribe<HeroStateChangedEvent>(HandleHeroReward);
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
             EventBus.Unsubscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
             EventBus.Unsubscribe<ProducerUnlockedEvent>(HandleProducerUnlocked);
             EventBus.Unsubscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
             EventBus.Unsubscribe<BuildingUnlockedEvent>(HandleBuildingUnlocked);
             EventBus.Unsubscribe<WaveStartedEvent>(HandleWaveStarted);
+        }
+
+        private void HandleHeroReward(HeroStateChangedEvent change)
+        {
+            if (change.Reason == HeroStateChangeReason.Reward)
+                RecalculateAndPublish($"HeroReward:{change.HeroId}");
         }
 
         private void HandleHeroLevelChanged(HeroLevelChangedEvent eventData)

@@ -32,6 +32,7 @@ namespace IdleHeroFortress.UI
         private void OnEnable()
         {
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Subscribe<HeroStateChangedEvent>(HandleHeroReward);
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
             UpgradeBatch.Changed += Refresh;
             Refresh();
@@ -41,6 +42,7 @@ namespace IdleHeroFortress.UI
         {
             ShowDetails(false);
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
+            EventBus.Unsubscribe<HeroStateChangedEvent>(HandleHeroReward);
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
             UpgradeBatch.Changed -= Refresh;
         }
@@ -146,6 +148,10 @@ namespace IdleHeroFortress.UI
         }
 
         private void HandleHeroLevelChanged(HeroLevelChangedEvent eventData) => Refresh();
+        private void HandleHeroReward(HeroStateChangedEvent change)
+        {
+            if (change.Reason == HeroStateChangeReason.Reward) Refresh();
+        }
         private void HandleArmyChanged(ArmyChangedEvent eventData) => Refresh();
     }
 }

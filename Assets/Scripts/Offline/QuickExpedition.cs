@@ -55,7 +55,7 @@ namespace IdleHeroFortress.Offline
                 enemies == null || !enemies.SupportsOfflineSimulation)
                 return Fail("La escena de combate todavía no está lista para simular.", out error);
 
-            SaveData snapshot = Clone(current);
+            SaveData snapshot = current.CreateSnapshot();
             TerritoryProgressData progress = snapshot.GetTerritoryProgress(territory.TerritoryId);
             if (progress == null)
                 return Fail("La partida no tiene progreso guardado para Forgotten Forest.", out error);
@@ -104,7 +104,7 @@ namespace IdleHeroFortress.Offline
             if (preview.Report.WavesCleared == 0 && preview.Report.FarmVictories == 0)
                 return Fail("La formación no ganó ningún combate. La recarga sigue disponible.", out error);
 
-            SaveData candidate = Clone(live);
+            SaveData candidate = live.CreateSnapshot();
             TerritoryProgressData candidateProgress = candidate.GetTerritoryProgress(preview.TerritoryId);
             if (candidateProgress == null)
                 return Fail("El progreso guardado del territorio no está disponible.", out error);
@@ -182,13 +182,6 @@ namespace IdleHeroFortress.Offline
             ResourceType.ForgeDust => "Polvo de Forja",
             _ => type.ToString()
         };
-
-        private static SaveData Clone(SaveData source)
-        {
-            SaveData copy = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(source));
-            copy.EnsureDefaults();
-            return copy;
-        }
 
         private static string CaptureInputs(SaveData save, TerritoryProgressData progress) =>
             JsonUtility.ToJson(new SaveData

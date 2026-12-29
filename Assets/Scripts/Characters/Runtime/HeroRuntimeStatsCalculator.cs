@@ -26,7 +26,7 @@ namespace IdleHeroFortress.Characters.Runtime
             int level,
             string heroId)
         {
-            return Calculate(definition, level, EquipmentStatResolver.Resolve(heroId),
+            return Calculate(definition, level, definition?.Stats ?? default, EquipmentStatResolver.Resolve(heroId),
                 TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroHealthMultiplier),
                 TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroAttackSpeedMultiplier),
                 TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier));
@@ -35,13 +35,14 @@ namespace IdleHeroFortress.Characters.Runtime
         internal static HeroRuntimeStats CalculateSnapshot(HeroDefinition definition, int level, SaveData save,
             TerritoryDefinition territory, TerritoryProgressData progress)
         {
-            return Calculate(definition, level, EquipmentStatResolver.Resolve(definition?.HeroId, save),
+            var stats = definition != null ? HeroRarityTable.Get(definition.GetRarity(save)) : default;
+            return Calculate(definition, level, stats, EquipmentStatResolver.Resolve(definition?.HeroId, save),
                 TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progress, MetaModifierType.HeroHealthMultiplier),
                 TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progress, MetaModifierType.HeroAttackSpeedMultiplier),
                 TerritoryRuntimeModifierResolver.ResolveSnapshot(territory, progress, MetaModifierType.HeroUpgradeCostMultiplier));
         }
 
-        private static HeroRuntimeStats Calculate(HeroDefinition definition, int level, EquipmentStatTotals equipmentStats,
+        private static HeroRuntimeStats Calculate(HeroDefinition definition, int level, HeroRarityStats stats, EquipmentStatTotals equipmentStats,
             float healthMultiplier, float attackSpeedMultiplier, float upgradeCostMultiplier)
         {
             int safeLevel = Mathf.Max(1, level);
@@ -58,7 +59,6 @@ namespace IdleHeroFortress.Characters.Runtime
                 );
             }
 
-            HeroRarityStats stats = definition.Stats;
             int baseHealth = stats.HealthAt(safeLevel);
             int baseDamage = stats.DamageAt(safeLevel);
 

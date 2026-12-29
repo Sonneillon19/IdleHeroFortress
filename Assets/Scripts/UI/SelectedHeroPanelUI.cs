@@ -62,7 +62,7 @@ namespace IdleHeroFortress.UI
             CombatStats stats = health != null ? health.GetStats() : null;
 
             heroNameText.text = hero.HeroName;
-            heroNameText.color = RarityPalette.Text(hero.Definition.Rarity);
+            heroNameText.color = RarityPalette.Text(hero.Definition.CurrentRarity);
             roleText.text = RoleName(hero.Definition.Role);
             levelText.text = $"Nv. {hero.Level}";
             damageText.text = $"Daño: {DisplayedDamage(stats?.AttackDamage ?? 0)}";
@@ -77,7 +77,7 @@ namespace IdleHeroFortress.UI
             HeroRuntimeStats runtimeStats = HeroRuntimeStatsCalculator.Calculate(definition, level, definition.HeroId);
 
             heroNameText.text = definition.HeroName;
-            heroNameText.color = RarityPalette.Text(definition.Rarity);
+            heroNameText.color = RarityPalette.Text(definition.CurrentRarity);
             roleText.text = RoleName(definition.Role);
             levelText.text = $"Nv. {level}";
             damageText.text = $"Daño: {DisplayedDamage(runtimeStats.AttackDamage)}";
@@ -89,10 +89,13 @@ namespace IdleHeroFortress.UI
         private int lastCostLevel;
         private int lastCostQuantity;
         private HeroDefinition lastCostHero;
+        private HeroRarity lastCostRarity;
         private void ShowUpgradeCost(HeroDefinition definition, int level)
         {
             int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
-            if (lastCostHero == definition && lastCostLevel == level && lastCostQuantity == count) return;
+            if (lastCostHero == definition && lastCostRarity == definition.CurrentRarity &&
+                lastCostLevel == level && lastCostQuantity == count) return;
+            lastCostRarity = definition.CurrentRarity;
             lastCostHero = definition;
             lastCostLevel = level;
             lastCostQuantity = count;

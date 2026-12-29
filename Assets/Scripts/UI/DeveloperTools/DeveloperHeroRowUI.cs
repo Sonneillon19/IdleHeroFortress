@@ -35,7 +35,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             if (definition == null) return;
             bool unlocked = IdleHeroFortress.DeveloperTools.DeveloperToolsService.Instance != null && IdleHeroFortress.DeveloperTools.DeveloperToolsService.Instance.IsHeroUnlocked(definition.HeroId);
             int level = IdleHeroFortress.DeveloperTools.DeveloperToolsService.Instance != null ? IdleHeroFortress.DeveloperTools.DeveloperToolsService.Instance.GetHeroLevel(definition.HeroId) : 1;
-            if (nameText != null) nameText.text = $"{definition.HeroName}\n<size=70%>{definition.HeroId} · {definition.Rarity}</size>";
+            if (nameText != null) nameText.text = $"{definition.HeroName}\n<size=70%>{definition.HeroId} · {definition.CurrentRarity}</size>";
             if (stateText != null) stateText.text = unlocked ? $"UNLOCKED · Lv.{level:N0}" : "LOCKED";
             if (unlockButton != null) unlockButton.interactable = !unlocked;
             if (addLevelsButton != null) addLevelsButton.interactable = unlocked;

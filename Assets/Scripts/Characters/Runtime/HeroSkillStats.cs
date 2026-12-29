@@ -25,12 +25,13 @@ namespace IdleHeroFortress.Characters.Runtime
             Cooldown = cooldown;
         }
 
-        public static HeroSkillStats Calculate(HeroDefinition definition, int heroLevel, int skillRank, float healingMultiplier = 1f)
+        public static HeroSkillStats Calculate(HeroDefinition definition, int heroLevel, int skillRank,
+            float healingMultiplier = 1f, HeroRarityStats? snapshotStats = null)
         {
             if (definition == null || definition.SkillType == HeroSkillType.None)
                 return default;
 
-            HeroRarityStats stats = definition.Stats;
+            HeroRarityStats stats = snapshotStats ?? definition.Stats;
             long levelGrowth = (long)(Math.Max(1, heroLevel) - 1) * Math.Max(0, stats.SkillPowerPerLevel);
             long rankGrowth = (long)(Math.Max(1, skillRank) - 1) * Math.Max(0, definition.SkillPowerPerRank);
             int power = (int)Math.Min(int.MaxValue, Math.Max(0, stats.SkillPower) + levelGrowth + rankGrowth);

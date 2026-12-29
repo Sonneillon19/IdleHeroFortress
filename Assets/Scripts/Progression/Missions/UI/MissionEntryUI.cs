@@ -1,4 +1,6 @@
 using TMPro;
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Managers;
 using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 using UnityEngine.UI;
@@ -107,7 +109,14 @@ public class MissionEntryUI : MonoBehaviour
     {
         System.Text.StringBuilder builder = new System.Text.StringBuilder();
         if (definition.HeroReward != null)
-            builder.Append($"Héroe: {RarityPalette.HeroName(definition.HeroReward)}");
+        {
+            var hero = definition.HeroReward;
+            bool duplicate = SaveManager.Instance?.CurrentSave?.UnlockedHeroes.Contains(hero.HeroId) == true &&
+                MissionSystem.Instance.GetClaimState(definition) != MissionClaimState.Claimed;
+            if (!duplicate) builder.Append($"Héroe: {RarityPalette.HeroName(hero)}");
+            else if (hero.CurrentRarity == HeroRarity.Prismatic) builder.Append($"{HeroDefinition.MaxRarityCompensation} gemas");
+            else builder.Append($"1 pieza de {RarityPalette.HeroName(hero)}");
+        }
         if (definition.Rewards == null || definition.Rewards.Count == 0)
             return builder.Length == 0 ? "Sin recompensa" : builder.ToString();
         for (int i = 0; i < definition.Rewards.Count; i++)

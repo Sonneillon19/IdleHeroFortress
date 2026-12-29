@@ -36,7 +36,7 @@ namespace IdleHeroFortress.UI.Formatting
             _ => EquipmentRarity.Common
         });
 
-        public static string HeroName(HeroDefinition hero) => Tint(hero.HeroName, Text(hero.Rarity));
+        public static string HeroName(HeroDefinition hero) => Tint(hero.HeroName, Text(hero.CurrentRarity));
 
         public static string HeroLabel(HeroRarity rarity)
         {

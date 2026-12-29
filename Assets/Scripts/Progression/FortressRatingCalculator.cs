@@ -59,7 +59,7 @@ namespace IdleHeroFortress.Progression
                         continue;
 
                     int level = GetHeroLevel(saveData, heroId);
-                    int rarityBonus = GetHeroRarityBonus(heroDatabase != null ? heroDatabase.GetHeroById(heroId) : null);
+                    int rarityBonus = GetHeroRarityBonus(heroDatabase?.GetHeroById(heroId)?.GetRarity(saveData));
                     rating += UnlockedHeroBaseRating + (Mathf.Max(1, level) * HeroLevelRating) + rarityBonus;
                 }
             }
@@ -140,12 +140,9 @@ namespace IdleHeroFortress.Progression
             return progress != null ? Mathf.Max(1, progress.Level) : 1;
         }
 
-        private static int GetHeroRarityBonus(HeroDefinition definition)
+        private static int GetHeroRarityBonus(HeroRarity? rarity)
         {
-            if (definition == null)
-                return 0;
-
-            switch (definition.Rarity)
+            switch (rarity)
             {
                 case HeroRarity.Common:
                     return 0;
