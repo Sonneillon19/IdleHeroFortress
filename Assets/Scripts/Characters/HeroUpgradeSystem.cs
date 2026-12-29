@@ -11,7 +11,7 @@ namespace IdleHeroFortress.Characters
 {
     public sealed class HeroUpgradeSystem : MonoBehaviour
     {
-        [SerializeField] private HeroBoardManager boardManager;
+        [SerializeField] private HeroDatabase heroDatabase;
 
         // Compatibility entry point for the upgrade button in SelectedHeroPanel.
         public void UpgradeSelectedHero()
@@ -40,19 +40,15 @@ namespace IdleHeroFortress.Characters
             TryUpgradeHero(selectedDefinition);
         }
 
-        public bool TryUpgradeHero(HeroDefinition definition, int quantity = 1)
-        {
-            return definition != null && TryUpgradeHero(definition.HeroId, definition.HeroName, quantity);
-        }
-
         public bool TryUpgradeHero(string heroId)
         {
-            return TryUpgradeHero(heroId, heroId, 1);
+            return !string.IsNullOrWhiteSpace(heroId) && heroDatabase != null &&
+                TryUpgradeHero(heroDatabase.GetHeroById(heroId));
         }
 
-        private bool TryUpgradeHero(string heroId, string displayName, int quantity)
+        public bool TryUpgradeHero(HeroDefinition definition, int quantity = 1)
         {
-            if (string.IsNullOrWhiteSpace(heroId))
+            if (definition == null || string.IsNullOrWhiteSpace(definition.HeroId))
             {
                 Debug.LogWarning("[HeroUpgradeSystem] HeroId is empty.");
                 return false;
@@ -64,6 +60,7 @@ namespace IdleHeroFortress.Characters
                 return false;
             }
 
+            string heroId = definition.HeroId;
             if (!SaveManager.Instance.CurrentSave.UnlockedHeroes.Contains(heroId))
                 return false;
 
@@ -76,7 +73,7 @@ namespace IdleHeroFortress.Characters
             int previousLevel = Mathf.Max(1, progress.Level);
             int count = UpgradeBatch.Count(previousLevel, UpgradeBatch.MaxCharacterLevel, quantity);
             if (count == 0) return false;
-            long upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(previousLevel, count);
+            long upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(definition, previousLevel, count);
 
             if (GoldSystem.Instance == null)
             {
@@ -103,7 +100,7 @@ namespace IdleHeroFortress.Characters
             ));
 
             Debug.Log(
-                $"[HeroUpgradeSystem] Hero upgraded: {displayName} Lv.{progress.Level}"
+                $"[HeroUpgradeSystem] Hero upgraded: {definition.HeroName} Lv.{progress.Level}"
             );
 
             return true;

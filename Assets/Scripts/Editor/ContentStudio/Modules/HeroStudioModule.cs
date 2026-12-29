@@ -13,14 +13,11 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private string heroId = "hero_new_hero";
         private HeroRole role;
         private HeroRarity rarity;
-        private int baseHealth = 100;
-        private int baseDamage = 10;
         private float attackCooldown = 1f;
         private float attackRange = 6f;
         private HeroSkillType skillType;
-        private float skillCooldown = 5f;
-        private int skillPower = 20;
-        private int skillPowerPerLevel;
+        private string skillName = string.Empty;
+        private string skillDescription = string.Empty;
         private int skillPowerPerRank;
         private GameObject prefabTemplateOverride;
         private Sprite portrait;
@@ -55,14 +52,17 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             heroId = EditorGUILayout.TextField("Hero Id", heroId);
             role = (HeroRole)EditorGUILayout.EnumPopup("Role", role);
             rarity = (HeroRarity)EditorGUILayout.EnumPopup("Rarity", rarity);
-            baseHealth = Mathf.Max(1, EditorGUILayout.IntField("Base Health", baseHealth));
-            baseDamage = Mathf.Max(0, EditorGUILayout.IntField("Base Damage", baseDamage));
+            HeroRarityStats stats = HeroRarityTable.Get(rarity);
+            EditorGUILayout.LabelField("Health / level", $"{stats.BaseHealth} / +{stats.HealthPerLevel}");
+            EditorGUILayout.LabelField("Damage / level", $"{stats.BaseDamage} / +{stats.DamagePerLevel}");
+            EditorGUILayout.LabelField("Upgrade cost", $"{stats.UpgradeCostPerLevel} gold × current level");
             attackCooldown = Mathf.Max(0.05f, EditorGUILayout.FloatField("Attack Cooldown", attackCooldown));
             attackRange = Mathf.Max(0f, EditorGUILayout.FloatField("Attack Range", attackRange));
             skillType = (HeroSkillType)EditorGUILayout.EnumPopup("Skill Type", skillType);
-            skillCooldown = Mathf.Max(0.05f, EditorGUILayout.FloatField("Skill Cooldown", skillCooldown));
-            skillPower = Mathf.Max(0, EditorGUILayout.IntField("Skill Power", skillPower));
-            skillPowerPerLevel = Mathf.Max(0, EditorGUILayout.IntField("Skill Power per Hero Level", skillPowerPerLevel));
+            skillName = EditorGUILayout.TextField("Skill Name", skillName);
+            skillDescription = EditorGUILayout.TextField("Skill Description", skillDescription);
+            EditorGUILayout.LabelField("Skill cooldown", $"{stats.SkillCooldown:0.##} s");
+            EditorGUILayout.LabelField("Skill power / level", $"{stats.SkillPower} / +{stats.SkillPowerPerLevel}");
             skillPowerPerRank = Mathf.Max(0, EditorGUILayout.IntField("Skill Power per Rank", skillPowerPerRank));
             prefabTemplateOverride = (GameObject)EditorGUILayout.ObjectField("Prefab Template", prefabTemplateOverride, typeof(GameObject), false);
             portrait = ContentStudioAssetUtility.DrawSpriteField("Portrait", portrait);
@@ -134,14 +134,11 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                 definition.HeroName = heroName.Trim();
                 definition.Role = role;
                 definition.Rarity = rarity;
-                definition.BaseHealth = baseHealth;
-                definition.BaseDamage = baseDamage;
                 definition.AttackCooldown = attackCooldown;
                 definition.AttackRange = attackRange;
                 definition.SkillType = skillType;
-                definition.SkillCooldown = skillCooldown;
-                definition.SkillPower = skillPower;
-                definition.SkillPowerPerLevel = skillPowerPerLevel;
+                definition.SkillName = skillName.Trim();
+                definition.SkillDescription = skillDescription.Trim();
                 definition.SkillPowerPerRank = skillPowerPerRank;
                 definition.HeroPrefab = prefab;
                 definition.Portrait = portrait;
@@ -241,7 +238,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"'{hero.HeroName}' has no portrait yet.", hero);
                 if (hero.CombatSprite == null)
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Warning, DisplayName, $"'{hero.HeroName}' has no combat sprite yet.", hero);
-                if (hero.BaseHealth <= 0)
+                if (hero.Stats.BaseHealth <= 0)
                     yield return new ContentStudioValidationIssue(ContentStudioValidationSeverity.Error, DisplayName, $"'{hero.HeroName}' BaseHealth must be greater than zero.", hero);
 
                 if (context.Settings.HeroDatabase != null && !ContentStudioDatabaseUtility.ContainsReference(context.Settings.HeroDatabase, "heroes", hero))

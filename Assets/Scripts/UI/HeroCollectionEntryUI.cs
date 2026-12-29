@@ -98,7 +98,7 @@ namespace IdleHeroFortress.UI
             if (powerText != null)
                 powerText.text = $"Poder {CombatPowerCalculator.CalculateHeroPower(definition, level):N0}";
             int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
-            upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(level, count);
+            upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(definition, level, count);
             if (upgradeButtonText != null)
                 upgradeButtonText.text = count == 0 ? "Nivel máximo" : $"Mejorar x{count}\n<size=85%>{upgradeCost:N0} oro</size>";
             if (upgradeButton != null)

@@ -16,8 +16,6 @@ MonoBehaviour:
   Role: 1
   HeroName: ContentStudio TestHero
   Description: 
-  BaseHealth: 100
-  BaseDamage: 10
   AttackCooldown: 1
   AttackRange: 6
   HeroPrefab: {fileID: 6286021723543781849, guid: bf397455d50704442b1a4eccb5dd2cc5, type: 3}
@@ -25,5 +23,3 @@ MonoBehaviour:
   Rarity: 0
   HeroMaterial: {fileID: 0}
   SkillType: 1
-  SkillCooldown: 5
-  SkillPower: 20

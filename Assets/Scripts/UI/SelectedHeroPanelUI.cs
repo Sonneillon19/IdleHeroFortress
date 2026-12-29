@@ -67,8 +67,8 @@ namespace IdleHeroFortress.UI
             levelText.text = $"Nv. {hero.Level}";
             damageText.text = $"Daño: {DisplayedDamage(stats?.AttackDamage ?? 0)}";
             healthText.text = $"Vida: {(stats != null ? stats.MaxHealth : 0)}";
-            ShowUpgradeCost(hero.Level);
-            skillText.text = SkillName(hero.Definition.SkillType);
+            ShowUpgradeCost(hero.Definition, hero.Level);
+            skillText.text = SkillName(hero.Definition);
         }
 
         private void RefreshFromHeroDefinition(HeroDefinition definition)
@@ -82,19 +82,21 @@ namespace IdleHeroFortress.UI
             levelText.text = $"Nv. {level}";
             damageText.text = $"Daño: {DisplayedDamage(runtimeStats.AttackDamage)}";
             healthText.text = $"Vida: {runtimeStats.MaxHealth}";
-            ShowUpgradeCost(level);
-            skillText.text = SkillName(definition.SkillType);
+            ShowUpgradeCost(definition, level);
+            skillText.text = SkillName(definition);
         }
 
         private int lastCostLevel;
         private int lastCostQuantity;
-        private void ShowUpgradeCost(int level)
+        private HeroDefinition lastCostHero;
+        private void ShowUpgradeCost(HeroDefinition definition, int level)
         {
             int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
-            if (lastCostLevel == level && lastCostQuantity == count) return;
+            if (lastCostHero == definition && lastCostLevel == level && lastCostQuantity == count) return;
+            lastCostHero = definition;
             lastCostLevel = level;
             lastCostQuantity = count;
-            upgradeCostText.text = count == 0 ? "Nivel máximo" : $"{HeroRuntimeStatsCalculator.GetBatchCost(level, count):N0} oro";
+            upgradeCostText.text = count == 0 ? "Nivel máximo" : $"{HeroRuntimeStatsCalculator.GetBatchCost(definition, level, count):N0} oro";
         }
 
         private static string RoleName(HeroRole role) => role switch
@@ -104,8 +106,11 @@ namespace IdleHeroFortress.UI
             _ => "DPS"
         };
 
-        private static string SkillName(HeroSkillType skill) => skill switch
+        private static string SkillName(HeroDefinition hero) => !string.IsNullOrWhiteSpace(hero.SkillName)
+            ? hero.SkillName
+            : hero.SkillType switch
         {
+            HeroSkillType.MagicShot => "Daño mágico",
             HeroSkillType.PowerStrike => "Golpe potente",
             HeroSkillType.QuickShot => "Disparo rápido",
             HeroSkillType.Heal => "Curación",

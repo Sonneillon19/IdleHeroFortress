@@ -66,10 +66,15 @@ namespace IdleHeroFortress.Characters
             int damage = EncounterCombatModifiers.ScaleOutgoingDamage(gameObject, baseDamage);
 
             selfHealth?.PlayAttackMotion(target.transform);
+            // Power is per activation. Distribute any remainder across the first hits.
+            int perHit = damage / hitCount;
+            int remainder = damage % hitCount;
             for (int i = 0; i < hitCount && target.IsAlive; i++)
             {
+                int hitDamage = perHit + (i < remainder ? 1 : 0);
+                if (hitDamage == 0) break;
                 target.TakeDamage(new DamageInfo(
-                    damage,
+                    hitDamage,
                     gameObject,
                     target.gameObject,
                     true

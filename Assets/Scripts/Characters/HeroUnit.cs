@@ -27,7 +27,7 @@ namespace IdleHeroFortress.Characters
         public HeroSkillStats RuntimeSkill { get; private set; }
         public int CurrentUpgradeCost => RuntimeStats.UpgradeCost > 0
             ? RuntimeStats.UpgradeCost
-            : HeroRuntimeStatsCalculator.CalculateUpgradeCost(level);
+            : HeroRuntimeStatsCalculator.CalculateUpgradeCost(heroDefinition, level);
 
         private void Awake()
         {

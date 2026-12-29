@@ -140,6 +140,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         protected override void OnInitialize()
         {
+            if (feedbackText != null) feedbackText.text = string.Empty;
             overviewTabButton?.onClick.AddListener(() => ShowPanel(overviewPanel));
             resourcesTabButton?.onClick.AddListener(() => ShowPanel(resourcesPanel));
             heroesTabButton?.onClick.AddListener(() => ShowPanel(heroesPanel));
@@ -242,6 +243,15 @@ namespace IdleHeroFortress.UI.DeveloperTools
             quickExpeditionHoursInput.lineType = TMP_InputField.LineType.SingleLine;
             quickExpeditionHoursInput.keyboardType = TouchScreenKeyboardType.DecimalPad;
             quickExpeditionHoursInput.characterLimit = 10;
+            // The copied Prestige field has its own caption. Runtime already has an hours label.
+            var viewport = quickExpeditionHoursInput.textViewport;
+            foreach (Transform child in quickExpeditionHoursInput.transform)
+                if (child != viewport) child.gameObject.SetActive(false);
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(8f, 2f);
+            viewport.offsetMax = new Vector2(-8f, -2f);
+            quickExpeditionHoursInput.textComponent.fontSize = 28;
+            quickExpeditionHoursInput.textComponent.alignment = TextAlignmentOptions.Center;
             quickExpeditionHoursInput.SetTextWithoutNotify(
                 DeveloperToolsService.DefaultQuickExpeditionHours.ToString(CultureInfo.InvariantCulture));
             if (quickExpeditionHoursInput.placeholder is TMP_Text placeholder)

@@ -5,6 +5,7 @@ namespace IdleHeroFortress.Characters
         None,
         PowerStrike,
         QuickShot,
-        Heal
+        Heal,
+        MagicShot
     }
 }

@@ -1,5 +1,6 @@
 using IdleHeroFortress.Army;
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -37,19 +38,12 @@ namespace IdleHeroFortress.Progression
             if (definition == null)
                 return 0;
 
-            int safeLevel = Mathf.Max(1, level);
-
-            float basePower =
-                definition.BaseDamage * 2f +
-                definition.BaseHealth * 0.35f +
-                definition.SkillPower * 1.5f;
-
-            float levelMultiplier = 1f + ((safeLevel - 1) * 0.15f);
-            float rarityMultiplier = GetRarityMultiplier(definition.Rarity);
-
+            HeroRarityStats stats = definition.Stats;
+            int rank = SaveManager.Instance?.CurrentSave?.GetHeroProgress(definition.HeroId)?.SkillRank ?? 1;
+            int skill = HeroSkillStats.Calculate(definition, level, rank).Power;
+            float power = stats.DamageAt(level) * 2f + stats.HealthAt(level) * 0.35f + skill * 1.5f;
             int cycles = Territories.TerritoryManager.Instance?.ActiveProgress?.Prestige?.PrestigeCount ?? 0;
-            return Mathf.RoundToInt(basePower * levelMultiplier * rarityMultiplier *
-                TerritoryPrestigeProgressData.HeroMultiplier(cycles));
+            return Mathf.RoundToInt(power * TerritoryPrestigeProgressData.HeroMultiplier(cycles));
         }
 
         private static int GetHeroLevel(string heroId)
@@ -62,27 +56,6 @@ namespace IdleHeroFortress.Progression
                 SaveManager.Instance.CurrentSave.GetOrCreateHeroProgress(heroId);
 
             return progress != null ? Mathf.Max(1, progress.Level) : 1;
-        }
-
-        private static float GetRarityMultiplier(HeroRarity rarity)
-        {
-            switch (rarity)
-            {
-                case HeroRarity.Common:
-                    return 1f;
-
-                case HeroRarity.Rare:
-                    return 1.35f;
-
-                case HeroRarity.Epic:
-                    return 1.75f;
-
-                case HeroRarity.Legendary:
-                    return 2.25f;
-
-                default:
-                    return 1f;
-            }
         }
     }
 }

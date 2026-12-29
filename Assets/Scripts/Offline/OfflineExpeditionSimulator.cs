@@ -195,7 +195,7 @@ namespace IdleHeroFortress.Offline
                     {
                         float skillCooldown = hero.Skill.Cooldown;
                         firstAttack = Mathf.Min(firstAttack, skillCooldown);
-                        damagePerSecond += (float)hero.Skill.DamageHits * skillDamage / skillCooldown;
+                        damagePerSecond += skillDamage / skillCooldown;
                     }
                 }
 

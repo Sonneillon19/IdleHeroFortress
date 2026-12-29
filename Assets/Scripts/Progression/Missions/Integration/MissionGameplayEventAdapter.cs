@@ -61,7 +61,8 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
 
     private static void HandleWaveStarted(WaveStartedEvent evt)
     {
-        Report(MissionObjectiveType.ReachWave, string.Empty, evt.WaveNumber, true);
+        string territoryId = IdleHeroFortress.Progression.Territories.TerritoryManager.Instance?.ActiveTerritory?.TerritoryId;
+        Report(MissionObjectiveType.ReachWave, territoryId ?? string.Empty, evt.WaveNumber, true);
     }
 
     private static void HandleHeroLevelChanged(HeroLevelChangedEvent evt)

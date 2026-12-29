@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_bastion
   DisplayName: Guardián de corteza
-  Description: Alcanza la oleada 15 y reclama a Bastión.
+  Description: Alcanza la oleada 15 y reclama a Arbolardo.
   MissionType: 3
   ResetType: 0
   SortOrder: 10

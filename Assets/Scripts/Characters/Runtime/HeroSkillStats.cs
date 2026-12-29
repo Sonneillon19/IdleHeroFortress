@@ -12,7 +12,7 @@ namespace IdleHeroFortress.Characters.Runtime
         public int DamageHits => Type switch
         {
             HeroSkillType.PowerStrike => 1,
-            HeroSkillType.QuickShot => 2,
+            HeroSkillType.QuickShot or HeroSkillType.MagicShot => 2,
             _ => 0
         };
 
@@ -30,12 +30,13 @@ namespace IdleHeroFortress.Characters.Runtime
             if (definition == null || definition.SkillType == HeroSkillType.None)
                 return default;
 
-            long levelGrowth = (long)(Math.Max(1, heroLevel) - 1) * Math.Max(0, definition.SkillPowerPerLevel);
+            HeroRarityStats stats = definition.Stats;
+            long levelGrowth = (long)(Math.Max(1, heroLevel) - 1) * Math.Max(0, stats.SkillPowerPerLevel);
             long rankGrowth = (long)(Math.Max(1, skillRank) - 1) * Math.Max(0, definition.SkillPowerPerRank);
-            int power = (int)Math.Min(int.MaxValue, Math.Max(0, definition.SkillPower) + levelGrowth + rankGrowth);
+            int power = (int)Math.Min(int.MaxValue, Math.Max(0, stats.SkillPower) + levelGrowth + rankGrowth);
             if (definition.SkillType == HeroSkillType.Heal)
                 power = (int)Math.Min(int.MaxValue, Math.Round(power * (double)healingMultiplier));
-            return new HeroSkillStats(definition.SkillType, power, Mathf.Max(0.05f, definition.SkillCooldown));
+            return new HeroSkillStats(definition.SkillType, power, Mathf.Max(0.05f, stats.SkillCooldown));
         }
     }
 }

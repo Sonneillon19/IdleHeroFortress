@@ -28,6 +28,8 @@ namespace IdleHeroFortress.UI.Formatting
 
         public static Color Text(HeroRarity rarity) => Text(rarity switch
         {
+            HeroRarity.Uncommon => EquipmentRarity.Uncommon,
+            HeroRarity.Prismatic => EquipmentRarity.Mythic,
             HeroRarity.Rare => EquipmentRarity.Rare,
             HeroRarity.Epic => EquipmentRarity.Epic,
             HeroRarity.Legendary => EquipmentRarity.Legendary,
@@ -40,6 +42,8 @@ namespace IdleHeroFortress.UI.Formatting
         {
             string label = rarity switch
             {
+                HeroRarity.Uncommon => "Poco común",
+                HeroRarity.Prismatic => "Prismático",
                 HeroRarity.Rare => "Raro",
                 HeroRarity.Epic => "Épico",
                 HeroRarity.Legendary => "Legendario",

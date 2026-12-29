@@ -149,12 +149,16 @@ namespace IdleHeroFortress.Progression
             {
                 case HeroRarity.Common:
                     return 0;
+                case HeroRarity.Uncommon:
+                    return 35;
                 case HeroRarity.Rare:
                     return 75;
                 case HeroRarity.Epic:
                     return 175;
                 case HeroRarity.Legendary:
                     return 350;
+                case HeroRarity.Prismatic:
+                    return 500;
                 default:
                     return 0;
             }

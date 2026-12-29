@@ -22,6 +22,7 @@ MonoBehaviour:
   upgradeCostResource: 0
   baseUpgradeCost: 25
   upgradeCostGrowth: 1.35
+  extraCostPerLevelAfter100: 2
   maxLevel: 5000
   startsUnlocked: 1
   unlockCostResource: 0

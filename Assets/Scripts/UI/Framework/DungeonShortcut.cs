@@ -19,12 +19,13 @@ namespace IdleHeroFortress.UI.Framework
         private readonly RectTransform panel;
         private readonly TMP_Text dungeonInfo;
         private readonly Button challenge;
+        private readonly Button toggle;
 
         internal DungeonShortcut(Transform parent, TMP_Text template, Sprite frame)
         {
             this.template = template;
             this.frame = frame;
-            var toggle = CreateButton(parent, "Mazmorra", 16, 116, 214, OpenDungeon);
+            toggle = CreateButton(parent, "Mazmorra", 16, 116, 214, OpenDungeon);
             panel = CreateRect(parent, "DungeonPanel", 16, 204, 480, 444);
             var background = panel.gameObject.AddComponent<Image>();
             background.color = new Color32(23, 42, 59, 255);
@@ -47,6 +48,8 @@ namespace IdleHeroFortress.UI.Framework
         }
 
         internal void Close() => panel.gameObject.SetActive(false);
+
+        internal void SetVisible(bool visible) => toggle.gameObject.SetActive(visible);
 
         private void OpenDungeon()
         {

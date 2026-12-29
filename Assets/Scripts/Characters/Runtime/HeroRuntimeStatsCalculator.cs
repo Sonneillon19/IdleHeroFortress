@@ -9,10 +9,6 @@ namespace IdleHeroFortress.Characters.Runtime
 {
     public static class HeroRuntimeStatsCalculator
     {
-        private const int DamagePerLevel = 5;
-        private const int HealthPerLevel = 20;
-        private const int BaseUpgradeCost = 25;
-
         /// <summary>
         /// Compatibility overload for contexts that do not resolve a concrete hero loadout.
         /// </summary>
@@ -58,12 +54,13 @@ namespace IdleHeroFortress.Characters.Runtime
                     0,
                     1f,
                     0f,
-                    CalculateUpgradeCost(safeLevel)
+                    CalculateUpgradeCost(null, safeLevel)
                 );
             }
 
-            int baseHealth = definition.BaseHealth + ((safeLevel - 1) * HealthPerLevel);
-            int baseDamage = definition.BaseDamage + ((safeLevel - 1) * DamagePerLevel);
+            HeroRarityStats stats = definition.Stats;
+            int baseHealth = stats.HealthAt(safeLevel);
+            int baseDamage = stats.DamageAt(safeLevel);
 
             return new HeroRuntimeStats(
                 safeLevel,
@@ -71,21 +68,28 @@ namespace IdleHeroFortress.Characters.Runtime
                 Mathf.Max(0, baseDamage + equipmentStats.DamageFlat),
                 equipmentStats.ApplyAttackCooldown(definition.AttackCooldown) / Mathf.Max(0.01f, attackSpeedMultiplier),
                 Mathf.Max(0f, definition.AttackRange + equipmentStats.AttackRangeFlat),
-                Mathf.Max(1, Mathf.RoundToInt(CalculateUpgradeCost(safeLevel) * upgradeCostMultiplier))
+                PriceForLevel(stats, safeLevel, upgradeCostMultiplier)
             );
         }
 
-        public static int CalculateUpgradeCost(int level)
+        private static int PriceForLevel(HeroRarityStats stats, int level, float multiplier)
         {
-            return BaseUpgradeCost * Mathf.Max(1, level);
+            return Mathf.Max(1, Mathf.RoundToInt(stats.UpgradeCostPerLevel * Mathf.Max(1, level) * multiplier));
         }
 
-        public static long GetBatchCost(int level, int quantity)
+        public static int CalculateUpgradeCost(HeroDefinition definition, int level)
         {
+            HeroRarityStats stats = definition != null ? definition.Stats : HeroRarityTable.Get(HeroRarity.Common);
+            return PriceForLevel(stats, level, 1f);
+        }
+
+        public static long GetBatchCost(HeroDefinition definition, int level, int quantity)
+        {
+            if (definition == null) return 0;
             int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, quantity);
+            HeroRarityStats stats = definition.Stats;
             float multiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
-            return UpgradeBatch.Total(level, count, current =>
-                Mathf.Max(1, Mathf.RoundToInt(CalculateUpgradeCost(current) * multiplier)));
+            return UpgradeBatch.Total(level, count, current => PriceForLevel(stats, current, multiplier));
         }
     }
 }

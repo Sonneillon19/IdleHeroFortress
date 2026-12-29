@@ -1,6 +1,7 @@
 using System;
 using IdleHeroFortress.Fortress;
 using IdleHeroFortress.Progression;
+using IdleHeroFortress.UI.DeveloperTools;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -36,6 +37,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private Tab[] shortcutTabs = Array.Empty<Tab>();
         private DungeonShortcut dungeon;
+        private GameObject quantityButton;
 
         internal float ReservedHeight => ((RectTransform)transform).sizeDelta.y;
 
@@ -94,7 +96,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private void CreateQuantityButton(Tab template)
         {
-            var root = new GameObject("UpgradeQuantity", typeof(RectTransform), typeof(Image), typeof(Button));
+            var root = quantityButton = new GameObject("UpgradeQuantity", typeof(RectTransform), typeof(Image), typeof(Button));
             root.layer = gameObject.layer;
             var rect = (RectTransform)root.transform;
             rect.SetParent(transform.parent, false);
@@ -172,6 +174,9 @@ namespace IdleHeroFortress.UI.Framework
         private void Refresh(UIScreen screen)
         {
             dungeon?.Close();
+            bool showShortcuts = screen?.ScreenId != DeveloperToolsScreen.Id;
+            dungeon?.SetVisible(showShortcuts);
+            quantityButton?.SetActive(showShortcuts);
             if (tabs == null)
                 return;
 

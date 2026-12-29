@@ -1374,7 +1374,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4473ba569d43b6b45921ec4d49836168, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroUpgradeSystem
-  boardManager: {fileID: 0}
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
 --- !u!1 &7200000000000000001
 GameObject:
   m_ObjectHideFlags: 0

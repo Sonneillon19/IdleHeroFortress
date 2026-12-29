@@ -24,6 +24,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
         private ResourceType upgradeResource = ResourceType.Gold;
         private int baseUpgradeCost = 25;
         private float upgradeGrowth = 1.35f;
+        private int extraCostPerLevelAfter100;
         private int maxLevel = Progression.UpgradeBatch.MaxCharacterLevel;
         private bool startsUnlocked;
         private ResourceType unlockResource = ResourceType.Gold;
@@ -56,6 +57,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             upgradeResource = (ResourceType)EditorGUILayout.EnumPopup("Upgrade Cost Resource", upgradeResource);
             baseUpgradeCost = Mathf.Max(1, EditorGUILayout.IntField("Base Upgrade Cost", baseUpgradeCost));
             upgradeGrowth = Mathf.Max(1f, EditorGUILayout.FloatField("Upgrade Cost Multiplier", upgradeGrowth));
+            extraCostPerLevelAfter100 = Mathf.Max(0, EditorGUILayout.IntField("Extra Cost per Level After 100", extraCostPerLevelAfter100));
             maxLevel = Mathf.Clamp(EditorGUILayout.IntField("Max Level", maxLevel), 1, Progression.UpgradeBatch.MaxCharacterLevel);
             startsUnlocked = EditorGUILayout.Toggle("Starts Unlocked", startsUnlocked);
             unlockResource = (ResourceType)EditorGUILayout.EnumPopup("Unlock Cost Resource", unlockResource);
@@ -123,6 +125,7 @@ namespace IdleHeroFortress.EditorTools.ContentStudio.Modules
             serialized.FindProperty("upgradeCostResource").enumValueIndex = Array.IndexOf(resources, upgradeResource);
             serialized.FindProperty("baseUpgradeCost").intValue = baseUpgradeCost;
             serialized.FindProperty("upgradeCostGrowth").floatValue = upgradeGrowth;
+            serialized.FindProperty("extraCostPerLevelAfter100").intValue = extraCostPerLevelAfter100;
             serialized.FindProperty("maxLevel").intValue = maxLevel;
             serialized.FindProperty("startsUnlocked").boolValue = startsUnlocked;
             serialized.FindProperty("unlockCostResource").enumValueIndex = Array.IndexOf(resources, unlockResource);

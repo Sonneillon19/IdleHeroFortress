@@ -296,6 +296,9 @@ public sealed class MissionSystem : MonoBehaviour
                 foreach (TerritoryProgressData territory in saveData.TerritoryProgress)
                 {
                     if (territory == null) continue;
+                    if (!string.IsNullOrEmpty(mission.TargetId) &&
+                        !string.Equals(mission.TargetId, territory.TerritoryId, StringComparison.OrdinalIgnoreCase))
+                        continue;
                     double best = Math.Min(mission.RequiredAmount, territory.HighestWaveReached);
                     if (best <= progress.CurrentAmount) continue;
                     progress.CurrentAmount = best;

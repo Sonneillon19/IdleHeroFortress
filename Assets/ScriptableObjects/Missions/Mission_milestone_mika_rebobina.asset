@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7d31031612d97e49825430529a7ba15, type: 3}
+  m_Name: Mission_milestone_mika_rebobina
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
+  MissionId: milestone_mika_rebobina
+  DisplayName: Otra vez lunes
+  Description: Llega a la oleada 50 y reclama a Mika Rebobina.
+  MissionType: 3
+  ResetType: 0
+  SortOrder: 40
+  ObjectiveType: 1
+  TargetId: forgotten_forest
+  RequiredAmount: 50
+  StartsUnlocked: 1
+  RequiredFortressRating: 0
+  HeroReward: {fileID: 11400000, guid: e08572a4d3154303bce5a4f506890321, type: 2}
+  Rewards: []

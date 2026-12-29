@@ -16,8 +16,6 @@ namespace IdleHeroFortress.Characters
         public string Description;
 
         [Header("Combat")]
-        public int BaseHealth = 100;
-        public int BaseDamage = 10;
         public float AttackCooldown = 1f;
         public float AttackRange = 6f;
 
@@ -29,15 +27,15 @@ namespace IdleHeroFortress.Characters
 
         [Header("Progression")]
         public HeroRarity Rarity;
+        public HeroRarityStats Stats => HeroRarityTable.Get(Rarity);
 
         [Header("Materials")]
         public Material HeroMaterial;
 
         [Header("Skill")]
+        public string SkillName;
+        [TextArea] public string SkillDescription;
         public HeroSkillType SkillType;
-        public float SkillCooldown = 5f;
-        public int SkillPower = 20;
-        [Min(0)] public int SkillPowerPerLevel;
         [Min(0)] public int SkillPowerPerRank;
     }
 }

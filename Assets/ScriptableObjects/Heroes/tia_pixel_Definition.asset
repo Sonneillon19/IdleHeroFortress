@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40fcb8915fe5e9946ad1e0476c95947f, type: 3}
+  m_Name: tia_pixel_Definition
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroDefinition
+  HeroId: tia_pixel
+  Role: 2
+  HeroName: Tía Píxel
+  Description: Arregla su propia barra de vida con un parche de ganchillo.
+  AttackCooldown: 1.1
+  AttackRange: 10
+  HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
+  Portrait: {fileID: 21300000, guid: 4811365875544cf6a07caadc235fb16d, type: 3}
+  CombatSprite: {fileID: 21300000, guid: dd854150fce84eb59a693b3f2c0a1c5d, type: 3}
+  VisualTint: {r: 0.69, g: 0.86, b: 1, a: 1}
+  Rarity: 2
+  HeroMaterial: {fileID: 2100000, guid: 81f01405de7a47a4a9d187cdc40cc19c, type: 2}
+  SkillName: Punto de guardado
+  SkillDescription: Recupera vida con Punto de guardado.
+  SkillType: 3
+  SkillPowerPerRank: 0

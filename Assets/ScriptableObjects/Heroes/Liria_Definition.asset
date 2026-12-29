@@ -15,9 +15,7 @@ MonoBehaviour:
   HeroId: liria
   Role: 1
   HeroName: Liria
-  Description: Exploradora del bosque que dispara dos flechas rápidas.
-  BaseHealth: 75
-  BaseDamage: 19
+  Description: Cada flecha es una petición de canción.
   AttackCooldown: 0.7
   AttackRange: 10
   HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
@@ -26,8 +24,7 @@ MonoBehaviour:
   VisualTint: {r: 0.83, g: 0.68, b: 1, a: 1}
   Rarity: 1
   HeroMaterial: {fileID: 2100000, guid: 00243726c94181342bf218a2aa410c2b, type: 2}
-  SkillType: 2
-  SkillCooldown: 3
-  SkillPower: 24
-  SkillPowerPerLevel: 3
+  SkillName: Bis de bolsillo
+  SkillDescription: Usa Bis de bolsillo contra el objetivo actual.
+  SkillType: 4
   SkillPowerPerRank: 0

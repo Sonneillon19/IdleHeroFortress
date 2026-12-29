@@ -152,7 +152,7 @@ namespace IdleHeroFortress.UI.Producers
             float currentProduction = ProducerCalculator.GetProductionPerSecond(definition, level);
             string current = ResourceAmountFormatter.FormatRate(currentProduction);
             float nextProduction = isMaxLevel ? currentProduction : ProducerCalculator.GetProductionPerSecond(definition, level + lastQuantity);
-            string rate = isMaxLevel ? current : $"{current} → {ResourceAmountFormatter.FormatRate(nextProduction)}";
+            string rate = isMaxLevel ? current : $"{current} > {ResourceAmountFormatter.FormatRate(nextProduction)}";
             productionText.text = $"{rate} {ResourceLabel(definition.ResourceType)}/s";
         }
 

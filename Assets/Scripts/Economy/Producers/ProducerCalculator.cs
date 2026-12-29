@@ -31,6 +31,8 @@ namespace IdleHeroFortress.Economy.Producers
             const int exponentialSteps = 8;
             double cost = definition.BaseUpgradeCost * System.Math.Pow(definition.UpgradeCostGrowth, Mathf.Min(steps, exponentialSteps));
             cost *= 1d + Mathf.Max(0, steps - exponentialSteps) / 2500d;
+            // Preserve the early game and let each miner scale independently at higher levels.
+            cost += (double)definition.ExtraCostPerLevelAfter100 * Mathf.Max(0, currentLevel - 100);
             return (int)System.Math.Clamp(System.Math.Ceiling(cost), 1d, int.MaxValue);
         }
 
