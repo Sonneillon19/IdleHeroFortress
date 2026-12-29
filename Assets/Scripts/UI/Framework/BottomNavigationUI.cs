@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using IdleHeroFortress.Fortress;
 using IdleHeroFortress.Progression;
 using IdleHeroFortress.UI.DeveloperTools;
@@ -43,6 +44,8 @@ namespace IdleHeroFortress.UI.Framework
         private DungeonShortcut dungeon;
         private Tab shopTab;
         private GameObject quantityButton;
+        private RectTransform animatedIcon;
+        private Coroutine iconRoutine;
 
         internal float ReservedHeight => ((RectTransform)transform).sizeDelta.y;
 
@@ -190,6 +193,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private void OnDisable()
         {
+            ResetIcon();
             if (screenManager != null)
                 screenManager.CurrentScreenChanged -= Refresh;
         }
@@ -218,6 +222,37 @@ namespace IdleHeroFortress.UI.Framework
             if (shopTab != null) ApplyStyle(shopTab, shopTab == selected);
             ApplyStyle(tabs, selected);
             ApplyStyle(shortcutTabs, selected);
+
+            var icon = screen?.ScreenId == "MissionsScreen" ? missionsIcon : selected?.icon;
+            if (animatedIcon == icon?.rectTransform) return;
+            ResetIcon();
+            if (icon != null && isActiveAndEnabled)
+            {
+                animatedIcon = icon.rectTransform;
+                iconRoutine = StartCoroutine(PulseIcon());
+            }
+        }
+
+        private IEnumerator PulseIcon()
+        {
+            float elapsed = 0;
+            while (elapsed < .22f)
+            {
+                float pulse = Mathf.Sin(Mathf.PI * elapsed / .22f);
+                animatedIcon.localScale = Vector3.one * (1 + .14f * pulse);
+                yield return null;
+                elapsed += Time.unscaledDeltaTime;
+            }
+            animatedIcon.localScale = Vector3.one;
+            iconRoutine = null;
+        }
+
+        private void ResetIcon()
+        {
+            if (iconRoutine != null) StopCoroutine(iconRoutine);
+            iconRoutine = null;
+            if (animatedIcon != null) animatedIcon.localScale = Vector3.one;
+            animatedIcon = null;
         }
 
         private static Tab FindTab(Tab[] candidates, string screenId) => Array.Find(candidates, tab =>

@@ -6,6 +6,7 @@ using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.UI.Formatting;
+using IdleHeroFortress.UI.Framework;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -44,13 +45,19 @@ namespace IdleHeroFortress.UI
 
         private float enemyRefreshTimer;
         private Coroutine wavePulseRoutine;
+        private Coroutine travelRoutine;
+        private CanvasGroup travelBanner;
+        private TMP_Text travelTitle;
         private Vector3 waveBaseScale = Vector3.one;
         private Color waveBaseColor = Color.white;
 
         private void Awake()
         {
             if (territoryFrame != null && goldFrame != null && goldIcon != null)
+            {
                 BuildResourceBar();
+                BuildTravelBanner();
+            }
 
             if (waveText != null)
             {
@@ -86,6 +93,31 @@ namespace IdleHeroFortress.UI
             gem.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             gem.color = gemsText.color;
             gem.raycastTarget = false;
+        }
+
+        private void BuildTravelBanner()
+        {
+            var shade = Instantiate(territoryFrame, territoryFrame.transform.parent);
+            shade.name = "TerritoryArrival";
+            shade.sprite = null;
+            shade.type = Image.Type.Simple;
+            shade.color = new Color32(16, 33, 50, 230);
+            shade.raycastTarget = false;
+            Place(shade.rectTransform, 0, 1080, ResponsiveCombatLayout.CombatHeight);
+            shade.rectTransform.anchoredPosition = new Vector2(0, -ResponsiveCombatLayout.CombatHeight / 2);
+            shade.transform.SetAsFirstSibling();
+            travelBanner = shade.gameObject.AddComponent<CanvasGroup>();
+            travelBanner.blocksRaycasts = false;
+            travelTitle = Instantiate(territoryText, shade.transform);
+            travelTitle.rectTransform.anchorMin = travelTitle.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            travelTitle.rectTransform.pivot = new Vector2(.5f, .5f);
+            travelTitle.rectTransform.sizeDelta = new Vector2(980, 140);
+            travelTitle.rectTransform.anchoredPosition = Vector2.zero;
+            travelTitle.alignment = TextAlignmentOptions.Center;
+            travelTitle.fontSizeMax = 60;
+            travelTitle.fontSizeMin = 30;
+            travelTitle.color = new Color32(255, 206, 106, 255);
+            shade.gameObject.SetActive(false);
         }
 
         private static void PlaceLabel(TMP_Text label, float x, float width)
@@ -127,6 +159,7 @@ namespace IdleHeroFortress.UI
             if (wavePulseRoutine != null)
                 StopCoroutine(wavePulseRoutine);
 
+            HideTravelBanner();
             ResetWaveTextVisual();
         }
 
@@ -215,11 +248,42 @@ namespace IdleHeroFortress.UI
             UpdateWaveInfo();
             UpdateEnemyCount();
             UpdateGoldFromSave();
+            UpdateGems(SaveManager.Instance?.CurrentSave?.Gems ?? 0);
         }
 
-        private void OnTerritoryChanged(TerritoryChangedEvent _)
+        private void OnTerritoryChanged(TerritoryChangedEvent change)
         {
             UpdateTerritory();
+            HideTravelBanner();
+            if (travelBanner == null || string.IsNullOrEmpty(change.PreviousTerritoryId) ||
+                change.PreviousTerritoryId == change.NewTerritoryId) return;
+
+            travelTitle.text = territoryText.text;
+            travelRoutine = StartCoroutine(ShowArrival());
+        }
+
+        private IEnumerator ShowArrival()
+        {
+            travelBanner.gameObject.SetActive(true);
+            float elapsed = 0;
+            while (elapsed < 1.1f)
+            {
+                float appear = Mathf.Clamp01(elapsed / .16f);
+                float disappear = Mathf.Clamp01((1.1f - elapsed) / .36f);
+                travelBanner.alpha = Mathf.Min(appear, disappear);
+                travelTitle.rectTransform.localScale = Vector3.one * Mathf.Lerp(.92f, 1, appear);
+                yield return null;
+                elapsed += Time.unscaledDeltaTime;
+            }
+            travelBanner.gameObject.SetActive(false);
+            travelRoutine = null;
+        }
+
+        private void HideTravelBanner()
+        {
+            if (travelRoutine != null) StopCoroutine(travelRoutine);
+            travelRoutine = null;
+            if (travelBanner != null) travelBanner.gameObject.SetActive(false);
         }
 
         private void UpdateTerritory()

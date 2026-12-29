@@ -35,6 +35,7 @@ namespace IdleHeroFortress.UI.Framework
         private RectTransform panel;
         private TMP_Text heading;
         private TMP_Text summary;
+        private RewardAnimation opening;
         private readonly Card[] cards = new Card[ChestService.BatchSize];
 
         private sealed class Card
@@ -73,6 +74,8 @@ namespace IdleHeroFortress.UI.Framework
                 Label(transform, "Próximamente", x + 12, 918, 312, 76, 26, Cyan);
             }
             BuildResults();
+            opening = new RewardAnimation(this, template);
+            opening.PrepareChest(chestIcon);
         }
 
         protected override void OnOpen()
@@ -83,12 +86,14 @@ namespace IdleHeroFortress.UI.Framework
         protected override void OnClose()
         {
             EventBus.Unsubscribe<ResourceChangedEvent>(OnResourceChanged);
+            opening.Cancel();
             DismissResults();
         }
 
         private void OnDestroy()
         {
             EventBus.Unsubscribe<ResourceChangedEvent>(OnResourceChanged);
+            opening?.Destroy();
             if (overlay != null) Destroy(overlay.gameObject);
         }
 
@@ -116,7 +121,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private void OpenChest(int count)
         {
-            if (overlay.gameObject.activeSelf) return;
+            if (opening.IsPlaying || overlay.gameObject.activeSelf) return;
             if (!ChestService.TryOpen(heroDatabase, count, out var rewards, out var error))
             {
                 notice.text = error;
@@ -139,9 +144,19 @@ namespace IdleHeroFortress.UI.Framework
             }
             heading.text = count == 1 ? "Tu recompensa" : "Tus 10 recompensas";
             summary.text = $"Piezas de evolución  +{pieces}   ·   Saldo  {SaveManager.Instance.CurrentSave.Gems:N0} gemas";
-            overlay.SetAsLastSibling();
-            overlay.gameObject.SetActive(true);
-            StartCoroutine(Reveal(count));
+            opening.PlayChest(count, skipped =>
+            {
+                overlay.SetAsLastSibling();
+                overlay.gameObject.SetActive(true);
+                if (!skipped)
+                {
+                    StartCoroutine(Reveal(count));
+                    return;
+                }
+
+                for (int i = 0; i < count; i++)
+                    SetCardVisibility(cards[i], 1);
+            });
         }
 
         private static void ShowReward(Card card, ChestReward reward)
@@ -170,13 +185,18 @@ namespace IdleHeroFortress.UI.Framework
                 for (int i = 0; i < count; i++)
                 {
                     float t = Mathf.Clamp01((elapsed - i * .055f) / .18f);
-                    cards[i].group.alpha = t;
-                    cards[i].group.transform.localScale = Vector3.one * Mathf.Lerp(.82f, 1, t);
+                    SetCardVisibility(cards[i], t);
                 }
                 if (elapsed >= (count - 1) * .055f + .18f) yield break;
                 yield return null;
                 elapsed += Time.unscaledDeltaTime;
             }
+        }
+
+        private static void SetCardVisibility(Card card, float progress)
+        {
+            card.group.alpha = progress;
+            card.group.transform.localScale = Vector3.one * Mathf.Lerp(.82f, 1, progress);
         }
 
         private void BuildResults()

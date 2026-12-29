@@ -81,6 +81,7 @@ namespace IdleHeroFortress.UI.Forge
         private Button cancelFusion;
         private TMP_Text fusionButtonLabel;
         private ForgeSystem.FusionPreview pendingFusion;
+        private RewardAnimation fusionAnimation;
 
         protected override void OnInitialize()
         {
@@ -126,6 +127,11 @@ namespace IdleHeroFortress.UI.Forge
             RefreshSelectionPanel();
             RefreshCraftPanel();
             RefreshRefinementPanel();
+        }
+
+        protected override void OnClose()
+        {
+            fusionAnimation?.Cancel();
         }
 
         public void ShowUpgradeTab() => ShowTab(ForgeOperationType.Upgrade);
@@ -251,7 +257,17 @@ namespace IdleHeroFortress.UI.Forge
             }
             var confirmed = pendingFusion;
             pendingFusion = null;
-            ForgeSystem.Instance?.Fuse(confirmed);
+            var result = ForgeSystem.Instance?.Fuse(confirmed);
+            if (result?.Success != true || !IsOpen) return;
+
+            if (fusionAnimation == null)
+            {
+                fusionAnimation = new RewardAnimation(this, titleText);
+                fusionAnimation.PrepareFusion();
+            }
+            string rarity = EquipmentUIFormatter.FormatRarity(confirmed.ResultRarity);
+            fusionAnimation.PlayFusion(confirmed.Definition.Icon, $"{confirmed.Definition.DisplayName}\n{rarity}",
+                RarityPalette.Text(confirmed.Inputs[0].Rarity), RarityPalette.Text(confirmed.ResultRarity));
         }
 
         private void RebuildInventory()
@@ -454,6 +470,7 @@ namespace IdleHeroFortress.UI.Forge
 
         private void OnDestroy()
         {
+            fusionAnimation?.Destroy();
             EventBus.Unsubscribe<InventoryChangedEvent>(HandleInventoryChanged);
             EventBus.Unsubscribe<ResourceChangedEvent>(HandleResourceChanged);
             EventBus.Unsubscribe<ForgeOperationCompletedEvent>(HandleForgeOperationCompleted);
