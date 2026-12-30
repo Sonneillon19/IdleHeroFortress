@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.Producers;
+using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -103,6 +105,8 @@ namespace IdleHeroFortress.Progression.Territories
             if (territory == null || progress == null || !progress.IsUnlocked)
                 return false;
 
+            if (territory == ActiveTerritory) return true;
+
             string previousTerritoryId = ActiveTerritory != null
                 ? ActiveTerritory.TerritoryId
                 : string.Empty;
@@ -110,20 +114,28 @@ namespace IdleHeroFortress.Progression.Territories
             SaveManager saveManager = SaveManager.Instance;
             SaveData saveData = saveManager != null ? saveManager.CurrentSave : null;
 
-            if (saveData == null)
+            var miners = ProducerSystem.Instance?.GetProducersByBuildingId("mine");
+            if (saveData == null || miners == null)
                 return false;
 
+            // Commit the complete trip before changing the running expedition.
+            if (saveOnTerritoryChange)
+            {
+                var candidate = saveData.CreateSnapshot();
+                StartAdventure(candidate, candidate.GetTerritoryProgress(territory.TerritoryId), miners);
+                if (!saveManager.TrySaveSnapshot(candidate)) return false;
+            }
+
+            int previousGold = saveData.Gold;
+            StartAdventure(saveData, progress, miners);
             ActiveTerritory = territory;
             ActiveProgress = progress;
-            saveData.ActiveTerritoryId = territory.TerritoryId;
-
-            if (saveOnTerritoryChange)
-                saveManager.TrySave();
 
             EventBus.Publish(new TerritoryChangedEvent(
                 previousTerritoryId,
                 territory.TerritoryId
             ));
+            ResourceSystem.Instance?.PublishResourceChanged(ResourceType.Gold, previousGold, 0);
 
             if (logStateChanges)
             {
@@ -134,6 +146,19 @@ namespace IdleHeroFortress.Progression.Territories
             }
 
             return true;
+        }
+
+        private static void StartAdventure(SaveData save, TerritoryProgressData destination,
+            System.Collections.Generic.IReadOnlyList<ProducerDefinition> miners)
+        {
+            destination.ResetExpedition();
+            save.ActiveTerritoryId = destination.TerritoryId;
+            save.Equipment.SetActiveTerritory(destination.TerritoryId);
+            save.ResetAdventureLevels(miners);
+            save.SetResourceAmount(ResourceType.Gold, 0);
+            save.CombatProgress.ResetCurrentWave();
+            save.CurrentStage = 1;
+            save.Balance.Current = new BalanceCycle();
         }
 
         public void SetActiveWaveProgress(
@@ -251,7 +276,7 @@ namespace IdleHeroFortress.Progression.Territories
                 if (progress == null || progress.IsUnlocked)
                     continue;
 
-                if (!territory.StartsUnlocked && !AreUnlockConditionsMet(territory))
+                if (!AreUnlockConditionsMet(territory))
                     continue;
 
                 progress.IsUnlocked = true;
@@ -268,11 +293,20 @@ namespace IdleHeroFortress.Progression.Territories
             if (territory == null)
                 return false;
 
-            if (territory.StartsUnlocked)
+            var previous = territoryDatabase?.Previous(territory);
+            if (previous != null)
+            {
+                var progress = GetProgress(previous.TerritoryId);
+                // The next wave is reached only after the boss has been defeated.
+                if (progress == null || !progress.IsUnlocked ||
+                    progress.HighestWaveReached <= TerritoryDatabase.RequiredClearedWave)
+                    return false;
+            }
+            else if (territory.StartsUnlocked || territory == territoryDatabase?.GetDefault())
                 return true;
 
             if (territory.UnlockConditions == null || territory.UnlockConditions.Count == 0)
-                return false;
+                return previous != null;
 
             bool requiresAll = territory.UnlockCombination == TerritoryUnlockCombinationMode.All;
 
@@ -365,7 +399,7 @@ namespace IdleHeroFortress.Progression.Territories
 
                 TerritoryProgressData progress = saveData.GetOrCreateTerritoryProgress(
                     territory.TerritoryId,
-                    territory.StartsUnlocked
+                    territory == defaultTerritory
                 );
 
                 if (!hadTerritoryProgress && territory == defaultTerritory)
@@ -399,6 +433,7 @@ namespace IdleHeroFortress.Progression.Territories
                 saveData.ActiveTerritoryId = defaultTerritory.TerritoryId;
             }
 
+            saveData.Equipment.SetActiveTerritory(requestedTerritory.TerritoryId);
             ActiveTerritory = requestedTerritory;
             ActiveProgress = requestedProgress;
             IsReady = true;

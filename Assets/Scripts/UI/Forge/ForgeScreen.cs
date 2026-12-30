@@ -82,6 +82,7 @@ namespace IdleHeroFortress.UI.Forge
         private TMP_Text fusionButtonLabel;
         private ForgeSystem.FusionPreview pendingFusion;
         private RewardAnimation fusionAnimation;
+        internal bool ShowingFusion => fusionAnimation?.IsPlaying == true;
 
         protected override void OnInitialize()
         {
@@ -381,7 +382,7 @@ namespace IdleHeroFortress.UI.Forge
             bool hasCost = canQuery && ForgeSystem.Instance.TryGetUpgradeCost(item.InstanceId, out goldCost, out dustCost, count);
             if (upgradeCostText != null)
                 upgradeCostText.text = !canQuery ? "Elige una pieza" : count == 0 ? "Nivel máximo" :
-                    hasCost ? $"x{count} · {goldCost:N0} oro + {dustCost:N0} polvo" : "Elige un lote menor";
+                    hasCost ? $"x{count} · {ResourceAmountFormatter.FormatAmount(goldCost)} oro + {ResourceAmountFormatter.FormatAmount(dustCost)} polvo" : "Elige un lote menor";
             if (upgradeButton != null)
             {
                 var label = upgradeButton.GetComponentInChildren<TMP_Text>();
@@ -397,7 +398,7 @@ namespace IdleHeroFortress.UI.Forge
             int gold = valid ? ForgeSystem.Instance.Settings.GetSalvageGold(item.Level, item.Rarity) : 0;
             bool blocked = valid && (item.IsLocked || InventoryService.Instance.IsEquipped(item.InstanceId));
             if (salvageRewardText != null)
-                salvageRewardText.text = !valid ? "Select an item" : blocked ? item.IsLocked ? "Unlock this item before salvaging." : "Unequip this item before salvaging." : $"Reward: {dust:N0} Forge Dust" + (gold > 0 ? $" + {gold:N0} Gold" : string.Empty);
+                salvageRewardText.text = !valid ? "Select an item" : blocked ? item.IsLocked ? "Unlock this item before salvaging." : "Unequip this item before salvaging." : $"Reward: {ResourceAmountFormatter.FormatAmount(dust)} Forge Dust" + (gold > 0 ? $" + {ResourceAmountFormatter.FormatAmount(gold)} Gold" : string.Empty);
             if (salvageButton != null) salvageButton.interactable = valid && !blocked;
         }
 
@@ -409,7 +410,7 @@ namespace IdleHeroFortress.UI.Forge
                     ? $"{recipe.DisplayName}\n{recipe.ResultDefinition.Slot} · {EquipmentUIFormatter.FormatRarity(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)} · Lv. {recipe.ResultLevel}"
                     : "Select a recipe";
             if (craftCostText != null)
-                craftCostText.text = recipe != null ? $"Cost: {recipe.GoldCost:N0} Gold + {recipe.ForgeDustCost:N0} Forge Dust" : string.Empty;
+                craftCostText.text = recipe != null ? $"Cost: {ResourceAmountFormatter.FormatAmount(recipe.GoldCost)} Gold + {ResourceAmountFormatter.FormatAmount(recipe.ForgeDustCost)} Forge Dust" : string.Empty;
             if (craftButton != null) craftButton.interactable = recipe != null && recipe.IsValid;
         }
 
@@ -419,7 +420,7 @@ namespace IdleHeroFortress.UI.Forge
             bool hasAffix = item?.Affixes != null && viewModel.SelectedAffixIndex >= 0 && viewModel.SelectedAffixIndex < item.Affixes.Count;
             int gold = 0, dust = 0;
             bool hasCost = item != null && ForgeSystem.Instance != null && ForgeSystem.Instance.TryGetRefinementCost(item.InstanceId, out gold, out dust);
-            if (refinementCostText != null) refinementCostText.text = hasCost ? $"Cost: {gold:N0} Gold + {dust:N0} Forge Dust" : "Select equipment with an affix";
+            if (refinementCostText != null) refinementCostText.text = hasCost ? $"Cost: {ResourceAmountFormatter.FormatAmount(gold)} Gold + {ResourceAmountFormatter.FormatAmount(dust)} Forge Dust" : "Select equipment with an affix";
             if (refinementInfoText != null) refinementInfoText.text = item == null ? "Select an item" : item.Affixes == null || item.Affixes.Count == 0 ? "This item has no affixes." : hasAffix ? "The affix type is preserved. Its value cannot become worse." : "Select an affix to refine.";
             if (refinementButton != null) refinementButton.interactable = hasAffix && hasCost;
         }
@@ -445,8 +446,8 @@ namespace IdleHeroFortress.UI.Forge
         {
             int gold = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.Gold) : 0;
             int dust = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.ForgeDust) : 0;
-            if (goldText != null) goldText.text = $"Oro: {gold:N0}";
-            if (forgeDustText != null) forgeDustText.text = $"Polvo: {dust:N0}";
+            if (goldText != null) goldText.text = $"Oro: {ResourceAmountFormatter.FormatAmount(gold)}";
+            if (forgeDustText != null) forgeDustText.text = $"Polvo: {ResourceAmountFormatter.FormatAmount(dust)}";
         }
 
         private void ValidateSelection()

@@ -6,11 +6,13 @@ using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Equipment.Recommendations;
+using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Framework;
 using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI.Equipment
 {
@@ -41,12 +43,16 @@ namespace IdleHeroFortress.UI.Equipment
         private string heroId;
         private HeroDefinition heroDefinition;
         private string selectedInstanceId;
+        private LayoutElement inventorySection;
+        private ScrollRect screenScroll;
 
         public string HeroId => heroId;
 
         protected override void OnInitialize()
         {
             ConfigureDropdowns();
+            ConfigureInventoryLayout();
+            detailsPanel?.InitializeOverlay(transform);
             EventBus.Subscribe<InventoryChangedEvent>(HandleInventoryChanged);
             EventBus.Subscribe<HeroEquipmentChangedEvent>(HandleHeroEquipmentChanged);
         }
@@ -54,6 +60,39 @@ namespace IdleHeroFortress.UI.Equipment
         protected override void OnOpen()
         {
             ResolveHeroContextIfNeeded();
+            if (screenScroll != null) screenScroll.verticalNormalizedPosition = 1f;
+        }
+
+        protected override void OnClose()
+        {
+            selectedInstanceId = null;
+            detailsPanel?.ShowEmpty();
+        }
+
+        private void ConfigureInventoryLayout()
+        {
+            var list = inventoryContent?.GetComponentInParent<ScrollRect>(true);
+            if (list == null) return;
+            inventorySection = list.transform.parent.GetComponent<LayoutElement>();
+            screenScroll = list.transform.parent.GetComponentInParent<ScrollRect>(true);
+            // The outer view scrolls the loadout and inventory together.
+            list.enabled = false;
+            if (list.verticalScrollbar != null) list.verticalScrollbar.gameObject.SetActive(false);
+            if (list.viewport != null)
+            {
+                list.viewport.anchorMin = Vector2.zero;
+                list.viewport.anchorMax = Vector2.one;
+                list.viewport.offsetMin = list.viewport.offsetMax = Vector2.zero;
+            }
+        }
+
+        internal void SelectSlot(EquipmentSlot slot)
+        {
+            if (slotFilterDropdown == null) return;
+            slotFilterDropdown.SetValueWithoutNotify((int)slot / 10);
+            rarityFilterDropdown?.SetValueWithoutNotify(0);
+            slotFilterDropdown.RefreshShownValue();
+            rarityFilterDropdown?.RefreshShownValue();
         }
 
         protected override void OnRefresh()
@@ -70,6 +109,7 @@ namespace IdleHeroFortress.UI.Equipment
             if (definition == null || string.IsNullOrWhiteSpace(definition.HeroId))
                 return false;
 
+            if (heroId == PlayerProfileData.EquipmentOwner) SelectSlot(EquipmentSlot.None);
             heroDefinition = definition;
             heroId = definition.HeroId;
             selectedInstanceId = null;
@@ -149,6 +189,9 @@ namespace IdleHeroFortress.UI.Equipment
                 ? RarityPalette.HeroName(heroDefinition)
                 : !string.IsNullOrWhiteSpace(heroId) ? heroId : "Sin héroe";
 
+            if (heroId == PlayerProfileData.EquipmentOwner)
+                displayName = SaveManager.Instance.CurrentSave.Profile.Name;
+
             if (titleText != null)
                 titleText.text = $"Equipo · {displayName}";
 
@@ -159,7 +202,7 @@ namespace IdleHeroFortress.UI.Equipment
 
             int inventoryCount = InventoryService.Instance != null ? InventoryService.Instance.Count : 0;
             if (inventoryCountText != null)
-                inventoryCountText.text = $"Inventario: {inventoryCount}";
+                inventoryCountText.text = $"{inventoryCount} piezas";
         }
 
         private void RefreshLoadout()
@@ -225,7 +268,7 @@ namespace IdleHeroFortress.UI.Equipment
             }
 
             if (visibleCountText != null)
-                visibleCountText.text = $"Piezas: {visibleItems.Count} / {sourceItems.Count}";
+                visibleCountText.text = $"{visibleItems.Count} / {sourceItems.Count}";
 
             if (inventoryContent == null || inventoryEntryPrefab == null)
                 return;
@@ -245,6 +288,12 @@ namespace IdleHeroFortress.UI.Equipment
                     HandleLockRequested,
                     HandleSelectionRequested);
                 spawnedEntries.Add(entry);
+            }
+            if (inventorySection != null)
+            {
+                var rows = inventoryContent.GetComponent<VerticalLayoutGroup>();
+                float height = inventoryEntryPrefab.GetComponent<LayoutElement>().preferredHeight;
+                inventorySection.preferredHeight = 166 + Mathf.Max(112, visibleItems.Count * (height + rows.spacing));
             }
         }
 
@@ -270,7 +319,7 @@ namespace IdleHeroFortress.UI.Equipment
                 if (selectedRarity.HasValue && item.Rarity != selectedRarity.Value)
                     continue;
 
-                string ownerHeroId = equipment != null ? equipment.GetEquippedHeroId(item.InstanceId) : null;
+                string ownerHeroId = equipment != null ? equipment.GetEquippedHeroId(item.InstanceId, heroId) : null;
                 EquipmentInstanceData equippedItem = definition != null && equipment != null && !string.IsNullOrWhiteSpace(heroId)
                     ? equipment.GetEquippedItem(heroId, definition.Slot)
                     : null;
@@ -402,7 +451,6 @@ namespace IdleHeroFortress.UI.Equipment
         private void HandleSelectionRequested(string instanceId)
         {
             selectedInstanceId = instanceId;
-            RefreshInventory();
             RefreshDetails();
         }
 
@@ -433,7 +481,7 @@ namespace IdleHeroFortress.UI.Equipment
             EquipmentDefinition equippedDefinition = equippedItem != null && database != null
                 ? database.GetById(equippedItem.DefinitionId)
                 : null;
-            string ownerHeroId = EquipmentService.Instance.GetEquippedHeroId(selectedItem.InstanceId);
+            string ownerHeroId = EquipmentService.Instance.GetEquippedHeroId(selectedItem.InstanceId, heroId);
 
             detailsPanel.Bind(
                 selectedItem,

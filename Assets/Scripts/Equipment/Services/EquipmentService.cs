@@ -48,7 +48,7 @@ namespace IdleHeroFortress.Equipment.Services
             if (previousInstanceId == instanceId)
                 return true;
 
-            RemoveInstanceFromAllLoadouts(equipmentSave, instanceId);
+            RemoveInstanceFromLoadouts(equipmentSave, instanceId, loadout.TerritoryId);
             SetSlot(loadout, definition.Slot, instanceId);
 
             PersistAndNotify(heroId, definition.Slot, previousInstanceId, instanceId, "Equip");
@@ -85,7 +85,7 @@ namespace IdleHeroFortress.Equipment.Services
             return save.Equipment.GetInstance(instanceId);
         }
 
-        public string GetEquippedHeroId(string instanceId)
+        public string GetEquippedHeroId(string instanceId, string targetHeroId = null)
         {
             SaveData save = CurrentSave;
             if (save == null || string.IsNullOrWhiteSpace(instanceId))
@@ -94,7 +94,8 @@ namespace IdleHeroFortress.Equipment.Services
             save.EnsureDefaults();
             foreach (HeroEquipmentData loadout in save.Equipment.HeroLoadouts)
             {
-                if (loadout != null && loadout.ContainsInstance(instanceId))
+                if (loadout != null && loadout.TerritoryId == save.Equipment.ScopeFor(targetHeroId) &&
+                    loadout.ContainsInstance(instanceId))
                     return loadout.HeroId;
             }
 
@@ -127,7 +128,7 @@ namespace IdleHeroFortress.Equipment.Services
                 return false;
 
             save.EnsureDefaults();
-            if (!save.UnlockedHeroes.Contains(heroId))
+            if (heroId != PlayerProfileData.EquipmentOwner && !save.UnlockedHeroes.Contains(heroId))
             {
                 Debug.LogWarning($"[EquipmentService] Hero is not unlocked: {heroId}", this);
                 return false;
@@ -161,11 +162,11 @@ namespace IdleHeroFortress.Equipment.Services
             }
         }
 
-        private static void RemoveInstanceFromAllLoadouts(EquipmentSaveData equipmentSave, string instanceId)
+        private static void RemoveInstanceFromLoadouts(EquipmentSaveData equipmentSave, string instanceId, string territoryId)
         {
             foreach (HeroEquipmentData loadout in equipmentSave.HeroLoadouts)
             {
-                if (loadout == null) continue;
+                if (loadout == null || loadout.TerritoryId != territoryId) continue;
                 for (int index = loadout.Slots.Count - 1; index >= 0; index--)
                 {
                     if (loadout.Slots[index] != null && loadout.Slots[index].InstanceId == instanceId)

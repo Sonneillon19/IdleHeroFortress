@@ -33,7 +33,15 @@ namespace IdleHeroFortress.Economy.Producers
             cost *= 1d + Mathf.Max(0, steps - exponentialSteps) / 2500d;
             // Preserve the early game and let each miner scale independently at higher levels.
             cost += (double)definition.ExtraCostPerLevelAfter100 * Mathf.Max(0, currentLevel - 100);
+            if (definition.BuildingId == "mine")
+                cost *= UpgradeBatch.LateGameMultiplier(currentLevel);
             return (int)System.Math.Clamp(System.Math.Ceiling(cost), 1d, int.MaxValue);
+        }
+
+        public static int GetBatchCount(ProducerDefinition definition, int level, int quantity)
+        {
+            int count = UpgradeBatch.Count(level, definition.MaxLevel, quantity);
+            return UpgradeBatch.CountWithinWallet(level, count, current => GetUpgradeCost(definition, current));
         }
 
         public static long GetBatchCost(ProducerDefinition definition, int currentLevel, int quantity)

@@ -1290,6 +1290,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07657ba5f54aef04a874caa4cc0ab27d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MissionSystem
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
   missionDatabase: {fileID: 11400000, guid: 7d35d16f452ddf44ebd63b94988683cd, type: 2}
   saveAfterProgressChange: 1
   logProgress: 0
@@ -1576,9 +1577,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4213455d93b069b4296ed7a10d167881, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.FortressRatingSystem
-  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
-  producerDatabase: {fileID: 11400000, guid: ff90a4b41829ae84fb47623cf7c8d4b2, type: 2}
-  buildingDatabase: {fileID: 11400000, guid: 58b606808a5ffaf459b972cbf7e35b1f, type: 2}
   calculateOnStart: 1
   saveWhenChanged: 1
   logChanges: 0
@@ -2023,7 +2021,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Offline.OfflineProgressSystem
   enableOfflineProgress: 1
   minimumOfflineSeconds: 60
-  maxOfflineSeconds: 300
+  maxOfflineSeconds: 7200
   saveTimestampOnPause: 1
   saveTimestampOnQuit: 1
   openPopupAutomatically: 1

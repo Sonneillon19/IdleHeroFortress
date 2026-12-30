@@ -14,29 +14,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Progression.Territories.TerritoryDefinition
   TerritoryId: crystal_desert
   DisplayName: Crystal Desert
-  Description: A hostile desert covered in ancient crystals.
-  Icon: {fileID: 0}
-  StartsUnlocked: 1
+  Description: Dunas de arena y cristales antiguos.
+  Icon: {fileID: 21300000, guid: 80ca9fbf3ec0acb39ecd9c439d09f825, type: 3}
+  StartsUnlocked: 0
   UnlockCombination: 0
-  UnlockConditions:
-  - ConditionType: 1
-    TargetId: forgotten_forest
-    RequiredAmount: 50
-    ResourceType: 0
-  BossInterval: 100
+  UnlockConditions: []
+  RewardTheme: 2
+  WaveArmor: {fileID: 11400000, guid: 4fdf3668d96f4c07a3ca85b4d7758774, type: 2}
+  WaveWeapon: {fileID: 11400000, guid: 7ddbf3d0d4d14d35b1ca146b406484b0, type: 2}
+  Wave100Mission: {fileID: 11400000, guid: 60833392bacf7c393c4cb64b74f66cd7, type: 2}
+  BossInterval: 10
   BaseEnemiesPerWave: 3
-  MaxEnemiesPerWave: 50
+  MaxEnemiesPerWave: 40
   EnemiesIncreaseEveryWaves: 2
   BossTimeLimitSeconds: 30
-  FarmVictoriesBeforeBossRetry: 5
+  FarmVictoriesBeforeBossRetry: 1
+  RotateBossesInOrder: 1
+  BossHealthPerRotation: 7500
   NormalEnemies:
-  - {fileID: 11400000, guid: e9ca47f84ddd2094383cd386e23b08b0, type: 2}
-  - {fileID: 11400000, guid: 579d418a80a2de045bf2dc6aa337f395, type: 2}
-  - {fileID: 11400000, guid: 4bbeea599e9227146a06fead202e667e, type: 2}
+  - {fileID: 11400000, guid: 93ec1a163625e986f4ee9a6ed73ce26e, type: 2}
+  - {fileID: 11400000, guid: b2a59ee7bea1b39a905d309c6992e8cd, type: 2}
   EliteEnemies: []
-  Bosses: []
-  EncounterLootTable: {fileID: 0}
-  BossBonusLootTable: {fileID: 0}
+  Bosses:
+  - {fileID: 11400000, guid: 6fe0ce52133bfadabec2b602068bcfc8, type: 2}
+  - {fileID: 11400000, guid: 72454d5bb74502925619f267c70c8417, type: 2}
+  EncounterLootTable: {fileID: 11400000, guid: 84665bc81fbf468ac95f56dec7dce977, type: 2}
+  BossBonusLootTable: {fileID: 11400000, guid: a791fe6321fbb978f3a96785e724c8d0, type: 2}
   NormalRewardRolls: 1
   BossRewardRolls: 3
   ResourceDrops:
@@ -57,6 +60,6 @@ MonoBehaviour:
     Multiplier: 1.15
   - ModifierType: 6
     Multiplier: 1.1
-  LegacyTree: {fileID: 0}
+  LegacyTree: {fileID: 11400000, guid: 6e64cf5078b0bc9274f01c5e7d9ebc14, type: 2}
   Background: {fileID: 0}
   Music: {fileID: 0}

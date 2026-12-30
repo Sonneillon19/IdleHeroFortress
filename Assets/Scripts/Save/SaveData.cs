@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using IdleHeroFortress.Economy.Producers;
 using IdleHeroFortress.Economy.Resources;
 
 namespace IdleHeroFortress.Save
@@ -14,11 +15,13 @@ namespace IdleHeroFortress.Save
 
         public int FortressRating;
         public int HighestFortressRating;
+        public int FortressRatingVersion;
         public long LastOnlineUtcTicks;
         public OfflineProgressData PendingOfflineProgress;
         public long QuickExpeditionReadyAtUtcTicks;
         public long DungeonReadyAtUtcTicks;
         public bool FirstRunTutorialPending;
+        public int FirstRunTutorialStep;
         public bool FirstBossEscapeHintShown;
         public RenacerBalance Balance = new();
 
@@ -28,6 +31,7 @@ namespace IdleHeroFortress.Save
         public List<HeroProgressData> HeroProgress = new();
 
         public EquipmentSaveData Equipment = new();
+        public PlayerProfileData Profile = new();
         public ArmySaveData Army = new();
 
         public List<ProductionBuildingProgressData> ProductionBuildings = new();
@@ -64,6 +68,24 @@ namespace IdleHeroFortress.Save
             Army = new ArmySaveData();
         }
 
+        internal void ResetAdventureLevels(IReadOnlyList<ProducerDefinition> miners)
+        {
+            foreach (var miner in miners)
+            {
+                var producer = Producers.Find(p => p?.ProducerId == miner.ProducerId);
+                if (producer == null) continue;
+                producer.Level = 1;
+                producer.ProductionRemainder = 0;
+            }
+
+            foreach (var hero in HeroProgress)
+            {
+                if (hero == null) continue;
+                hero.Level = 1;
+                hero.Experience = 0;
+            }
+        }
+
         internal SaveData CreateSnapshot()
         {
             var copy = UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(this));
@@ -75,6 +97,7 @@ namespace IdleHeroFortress.Save
         {
             Balance ??= new RenacerBalance();
             Balance.Current ??= new BalanceCycle();
+            PendingOfflineProgress?.EnsureDefaults();
             Resources ??= new List<ResourceAmountData>();
             CombatProgress ??= new CombatProgressData();
             CombatProgress.EnsureDefaults(Math.Max(1, CurrentStage));
@@ -107,6 +130,9 @@ namespace IdleHeroFortress.Save
             EnsureLegacyResourcesMigrated();
             EnsureInitialHeroesUnlocked();
 
+            Profile ??= new PlayerProfileData();
+            Profile.EnsureDefaults();
+            Equipment.SetActiveTerritory(ActiveTerritoryId);
             Equipment.EnsureDefaults();
             Army.EnsureDefaults();
         }
@@ -463,6 +489,33 @@ namespace IdleHeroFortress.Save
 
             ProgressFlags.Add(flagId);
             return true;
+        }
+    }
+
+    [Serializable]
+    public sealed class PlayerProfileData
+    {
+        public const string EquipmentOwner = "Perfil";
+        public string Name = "Cadete";
+        public int Appearance;
+        public int Outfit;
+        public int Frame;
+
+        public void EnsureDefaults()
+        {
+            Name = string.IsNullOrWhiteSpace(Name) ? "Cadete" : Name.Trim();
+            if (Name.Length > 16) Name = Name.Substring(0, 16);
+            Appearance = Math.Clamp(Appearance, 0, 1);
+            Outfit = Math.Clamp(Outfit, 0, 3);
+            Frame = Math.Clamp(Frame, 0, 4);
+        }
+
+        public static int RecordWaves(SaveData save)
+        {
+            int waves = 0;
+            foreach (var territory in save.TerritoryProgress)
+                if (territory != null) waves += Math.Max(0, territory.HighestWaveReached - 1);
+            return waves;
         }
     }
 

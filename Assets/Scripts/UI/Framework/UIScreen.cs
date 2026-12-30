@@ -27,7 +27,7 @@ namespace IdleHeroFortress.UI.Framework
 
         private bool initialized;
 
-        public string ScreenId => screenId;
+        public virtual string ScreenId => screenId;
         public bool IsOpen { get; private set; }
         public bool ChangeGameStateOnOpen => changeGameStateOnOpen;
         public GameState TargetGameState => targetGameState;

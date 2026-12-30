@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Daily_UpgradeHero
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: daily_upgrade_hero_01
-  DisplayName: Hero Training
-  Description: Upgrade any hero 3 times
+  DisplayName: Entrenamiento diario
+  Description: Sube 3 niveles entre tus héroes.
   MissionType: 0
   ResetType: 1
   SortOrder: 30

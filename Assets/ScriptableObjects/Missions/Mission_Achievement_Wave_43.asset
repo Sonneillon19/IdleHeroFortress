@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Achievement_Wave_43
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: achievement_reach_wave_50
-  DisplayName: TEST ACHIEVE 50
-  Description: Reach wave 50
+  DisplayName: Medio centenar de oleadas
+  Description: Llega a la oleada 50 por primera vez.
   MissionType: 2
   ResetType: 0
   SortOrder: 100

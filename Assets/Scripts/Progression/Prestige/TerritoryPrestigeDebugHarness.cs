@@ -1,5 +1,4 @@
 using IdleHeroFortress.Combat;
-using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -33,9 +32,11 @@ namespace IdleHeroFortress.Progression.Prestige
             // The previous implementation changed only the saved TerritoryProgressData.
             // The live WaveManager and its active encounter continued running the old wave,
             // so the next victory restored that runtime value.
-            EncounterDirector.Instance?.CancelCurrentEncounter("Prestige debug wave changed.");
-            waveManager.SetActiveWaveForDebug(safeWave);
-            manager.PersistActiveProgress(true);
+            if (!waveManager.SetActiveWaveForDebug(safeWave))
+            {
+                Debug.LogWarning("[TerritoryPrestigeDebugHarness] No se pudo guardar el salto.", this);
+                return;
+            }
 
             Debug.Log(
                 $"[TerritoryPrestigeDebugHarness] Active expedition and cycle best moved exactly to wave {safeWave}. " +

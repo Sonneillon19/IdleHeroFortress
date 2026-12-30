@@ -1,4 +1,5 @@
 using TMPro;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 
 namespace IdleHeroFortress.UI
@@ -46,8 +47,8 @@ namespace IdleHeroFortress.UI
         public void Initialize(int damageAmount, bool isSkillDamage = false)
         {
             string text = isSkillDamage
-                ? $"SKILL {Mathf.Max(0, damageAmount)}"
-                : Mathf.Max(0, damageAmount).ToString();
+                ? $"SKILL {ResourceAmountFormatter.FormatAmount(Mathf.Max(0, damageAmount))}"
+                : ResourceAmountFormatter.FormatAmount(Mathf.Max(0, damageAmount));
 
             float fontSize = isSkillDamage ? skillFontSize : normalFontSize;
             Color color = isSkillDamage ? skillColor : normalColor;
@@ -58,7 +59,7 @@ namespace IdleHeroFortress.UI
         public void InitializeHeal(int healAmount)
         {
             Configure(
-                $"+{Mathf.Max(0, healAmount)}",
+                $"+{ResourceAmountFormatter.FormatAmount(Mathf.Max(0, healAmount))}",
                 healFontSize,
                 healColor
             );

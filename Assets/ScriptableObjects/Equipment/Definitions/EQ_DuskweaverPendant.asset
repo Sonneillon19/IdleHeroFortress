@@ -17,6 +17,7 @@ MonoBehaviour:
   description: Botín exclusivo de Tejedora del Ocaso en Forgotten Forest.
   slot: 60
   baseRarity: 30
+  excludeFromChests: 1
   maxLevel: 100
   baseStats:
   - statType: 40

@@ -7,6 +7,7 @@ using IdleHeroFortress.UI.Formatting;
 using IdleHeroFortress.UI.Framework;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI.Producers
 {
@@ -33,6 +34,8 @@ namespace IdleHeroFortress.UI.Producers
         [SerializeField] private bool rebuildOnOpen = true;
 
         private readonly List<ProducerCardUI> cards = new();
+        internal Button GetUpgradeButton(string producerId) =>
+            cards.Find(card => card.ProducerId == producerId)?.UpgradeButton;
 
         protected override void OnOpen()
         {

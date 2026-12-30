@@ -71,7 +71,7 @@ namespace IdleHeroFortress.Characters
                 return false;
 
             int previousLevel = Mathf.Max(1, progress.Level);
-            int count = UpgradeBatch.Count(previousLevel, UpgradeBatch.MaxCharacterLevel, quantity);
+            int count = HeroRuntimeStatsCalculator.GetBatchCount(definition, previousLevel, quantity);
             if (count == 0) return false;
             long upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(definition, previousLevel, count);
 

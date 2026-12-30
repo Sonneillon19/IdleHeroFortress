@@ -1,5 +1,6 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Equipment.Services;
 using UnityEngine;
 
 public sealed class MissionGameplayEventAdapter : MonoBehaviour
@@ -27,10 +28,12 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
         EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
         EventBus.Subscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
         EventBus.Subscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
+        EventBus.Subscribe<TerritoryChangedEvent>(HandleTerritoryChanged);
         EventBus.Subscribe<ResourceChangedEvent>(HandleResourceChanged);
         EventBus.Subscribe<FortressRatingChangedEvent>(HandleFortressRatingChanged);
         EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
         EventBus.Subscribe<OfflineRewardClaimedEvent>(HandleOfflineRewardClaimed);
+        EventBus.Subscribe<InventoryChangedEvent>(HandleInventoryChanged);
     }
 
     private void OnDisable()
@@ -40,10 +43,12 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
         EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
         EventBus.Unsubscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
         EventBus.Unsubscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
+        EventBus.Unsubscribe<TerritoryChangedEvent>(HandleTerritoryChanged);
         EventBus.Unsubscribe<ResourceChangedEvent>(HandleResourceChanged);
         EventBus.Unsubscribe<FortressRatingChangedEvent>(HandleFortressRatingChanged);
         EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
         EventBus.Unsubscribe<OfflineRewardClaimedEvent>(HandleOfflineRewardClaimed);
+        EventBus.Unsubscribe<InventoryChangedEvent>(HandleInventoryChanged);
     }
     private void OnDestroy()
     {
@@ -69,6 +74,8 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
     {
         int gainedLevels = Mathf.Max(0, evt.NewLevel - evt.PreviousLevel);
         Report(MissionObjectiveType.UpgradeHero, evt.HeroId, gainedLevels, false);
+        if (evt.NewLevel >= IdleHeroFortress.Progression.UpgradeBatch.MaxCharacterLevel)
+            MissionSystem.Instance?.CheckLevelMilestone();
     }
 
     private static void HandleBuildingLevelChanged(BuildingLevelChangedEvent evt)
@@ -80,7 +87,12 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
     private static void HandleProducerLevelChanged(ProducerLevelChangedEvent evt)
     {
         Report(MissionObjectiveType.UpgradeBuilding, evt.BuildingId, evt.NewLevel - evt.PreviousLevel, false);
+        if (evt.NewLevel >= IdleHeroFortress.Progression.UpgradeBatch.MaxCharacterLevel)
+            MissionSystem.Instance?.CheckLevelMilestone();
     }
+
+    private static void HandleTerritoryChanged(TerritoryChangedEvent evt) =>
+        MissionSystem.Instance?.CheckLevelMilestone();
 
     private static void HandleResourceChanged(ResourceChangedEvent evt)
     {
@@ -105,6 +117,13 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
             return;
 
         Report(MissionObjectiveType.AssignHeroToArmy, string.Empty, 1, false);
+    }
+
+    private static void HandleInventoryChanged(InventoryChangedEvent evt)
+    {
+        var item = InventoryService.Instance?.GetItem(evt.InstanceId);
+        if (item != null)
+            Report(MissionObjectiveType.CollectEquipment, item.DefinitionId, 1, true);
     }
 
     private static void HandleOfflineRewardClaimed(OfflineRewardClaimedEvent evt)

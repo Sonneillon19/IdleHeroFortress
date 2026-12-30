@@ -16,7 +16,7 @@ public class MissionDefinition : ScriptableObject
 
     [Header("Objective")]
     public MissionObjectiveType ObjectiveType = MissionObjectiveType.KillEnemies;
-    [Tooltip("Optional filter. For ReachWave, use a territory ID. Leave empty to accept any target.")]
+    [Tooltip("For ReachWave use a territory ID. For CollectEquipment use an equipment ID. Leave empty to accept any target.")]
     public string TargetId;
     [Min(1)] public double RequiredAmount = 1;
 

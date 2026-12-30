@@ -134,6 +134,7 @@ namespace IdleHeroFortress.DeveloperTools
             save.GetOrCreateHeroProgress(heroId);
             SaveManager.Instance.TrySave(logSuccess: false);
             EventBus.Publish(new HeroLevelChangedEvent(heroId, 1, 1, HeroProgressChangeReason.Developer));
+            EventBus.Publish(new HeroStateChangedEvent(heroId, HeroStateChangeReason.Reward));
             return Success($"Unlocked hero '{heroId}'.");
         }
 
@@ -203,6 +204,27 @@ namespace IdleHeroFortress.DeveloperTools
             SaveManager.Instance.TrySave(logSuccess: false);
             EventBus.Publish(new HeroLevelChangedEvent(heroId, previous, progress.Level, HeroProgressChangeReason.Developer));
             return Success($"Set '{heroId}' to level {progress.Level:N0}.");
+        }
+
+        public DeveloperToolResult JumpToWave(int wave)
+        {
+            if (!TryBegin(out DeveloperToolResult failure)) return failure;
+            if (wave < 1 || wave == int.MaxValue)
+                return DeveloperToolResult.Fail("Introduce una oleada válida a partir de 1.");
+
+            var territory = TerritoryManager.Instance;
+            var waves = FindAnyObjectByType<WaveManager>();
+            if (territory?.IsReady != true || territory.ActiveProgress == null || waves == null ||
+                SaveManager.Instance?.CurrentSave == null || ExpeditionRuntimeManager.Instance == null)
+                return DeveloperToolResult.Fail("La expedición todavía no está lista.");
+            if (ExpeditionRuntimeManager.Instance.IsTransitioning || TerritoryPrestigeSystem.Instance?.IsProcessing == true)
+                return DeveloperToolResult.Fail("Espera a que termine la transición.");
+            if (FindAnyObjectByType<EnemySpawner>()?.IsDeveloperSandboxActive == true)
+                return DeveloperToolResult.Fail("Reanuda la expedición desde Enemies antes de saltar.");
+
+            if (!waves.SetActiveWaveForDebug(wave))
+                return DeveloperToolResult.Fail("Se cambió la oleada, pero falló el guardado.");
+            return Success($"{territory.ActiveTerritory.DisplayName} · Oleada {wave:N0} guardada.");
         }
 
         public DeveloperToolResult SpawnEnemySandbox(string enemyId, EncounterType type, int wave, int quantity)
@@ -616,6 +638,7 @@ namespace IdleHeroFortress.DeveloperTools
                 return DeveloperToolResult.Fail("Abre Combat_Test con una partida activa para probar la guía.");
 
             save.FirstRunTutorialPending = true;
+            save.FirstRunTutorialStep = 0;
             screens.OpenScreen(FortressHubScreen.DefaultScreenId, false);
             return Success("Guía de primera partida activada. La formación, las oleadas y los recursos se conservan.");
         }

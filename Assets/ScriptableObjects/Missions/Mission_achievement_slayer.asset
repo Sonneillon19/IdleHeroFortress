@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Mission_achievement_slayer
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: achievement_slayer
-  DisplayName: Defensa del bosque
+  DisplayName: Defensa de la fortaleza
   Description: Derrota a 500 enemigos.
   MissionType: 2
   ResetType: 0

@@ -65,8 +65,8 @@ namespace IdleHeroFortress.UI
             heroNameText.color = RarityPalette.Text(hero.Definition.CurrentRarity);
             roleText.text = RoleName(hero.Definition.Role);
             levelText.text = $"Nv. {hero.Level}";
-            damageText.text = $"Daño: {DisplayedDamage(stats?.AttackDamage ?? 0)}";
-            healthText.text = $"Vida: {(stats != null ? stats.MaxHealth : 0)}";
+            damageText.text = $"Daño: {ResourceAmountFormatter.FormatAmount(DisplayedDamage(stats?.AttackDamage ?? 0))}";
+            healthText.text = $"Vida: {ResourceAmountFormatter.FormatAmount(stats?.MaxHealth ?? 0)}";
             ShowUpgradeCost(hero.Definition, hero.Level);
             skillText.text = SkillName(hero.Definition);
         }
@@ -80,8 +80,8 @@ namespace IdleHeroFortress.UI
             heroNameText.color = RarityPalette.Text(definition.CurrentRarity);
             roleText.text = RoleName(definition.Role);
             levelText.text = $"Nv. {level}";
-            damageText.text = $"Daño: {DisplayedDamage(runtimeStats.AttackDamage)}";
-            healthText.text = $"Vida: {runtimeStats.MaxHealth}";
+            damageText.text = $"Daño: {ResourceAmountFormatter.FormatAmount(DisplayedDamage(runtimeStats.AttackDamage))}";
+            healthText.text = $"Vida: {ResourceAmountFormatter.FormatAmount(runtimeStats.MaxHealth)}";
             ShowUpgradeCost(definition, level);
             skillText.text = SkillName(definition);
         }
@@ -92,14 +92,14 @@ namespace IdleHeroFortress.UI
         private HeroRarity lastCostRarity;
         private void ShowUpgradeCost(HeroDefinition definition, int level)
         {
-            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
             if (lastCostHero == definition && lastCostRarity == definition.CurrentRarity &&
-                lastCostLevel == level && lastCostQuantity == count) return;
+                lastCostLevel == level && lastCostQuantity == UpgradeBatch.Quantity) return;
             lastCostRarity = definition.CurrentRarity;
             lastCostHero = definition;
             lastCostLevel = level;
-            lastCostQuantity = count;
-            upgradeCostText.text = count == 0 ? "Nivel máximo" : $"{HeroRuntimeStatsCalculator.GetBatchCost(definition, level, count):N0} oro";
+            lastCostQuantity = UpgradeBatch.Quantity;
+            int count = HeroRuntimeStatsCalculator.GetBatchCount(definition, level, lastCostQuantity);
+            upgradeCostText.text = count == 0 ? "Nivel máximo" : $"{ResourceAmountFormatter.FormatAmount(HeroRuntimeStatsCalculator.GetBatchCost(definition, level, count))} oro";
         }
 
         private static string RoleName(HeroRole role) => role switch

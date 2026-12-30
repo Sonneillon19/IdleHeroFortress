@@ -2,9 +2,24 @@ using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Economy.ProductionPipeline;
 using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Progression.Territories;
+using UnityEngine;
 
 namespace IdleHeroFortress.Save
 {
+    [Serializable]
+    public sealed class OfflineExpeditionSummary
+    {
+        public string TerritoryId;
+        public string TerritoryName;
+        public int StartWave;
+        public int CurrentWave;
+        public int HighestClearedWave;
+        public int WavesCleared;
+        public int FarmVictories;
+        public int BlockedBossWave;
+    }
+
     [Serializable]
     public sealed class OfflineProgressData
     {
@@ -12,22 +27,63 @@ namespace IdleHeroFortress.Save
         public float ActualSeconds;
         public float RewardedSeconds;
         public bool WasCapped;
-        public int ExpeditionStartWave;
-        public int ExpeditionCurrentWave;
-        public int ExpeditionHighestClearedWave;
-        public int WavesCleared;
-        public int FarmVictories;
-        public int BlockedBossWave;
+        public List<OfflineExpeditionSummary> Expeditions = new();
 
-        public bool HasContent => Rewards.Count > 0 || ExpeditionStartWave > 0;
+        // Older saves contained a single forest expedition directly on the report.
+        [SerializeField] private int ExpeditionStartWave;
+        [SerializeField] private int ExpeditionCurrentWave;
+        [SerializeField] private int ExpeditionHighestClearedWave;
+        [SerializeField] private int WavesCleared;
+        [SerializeField] private int FarmVictories;
+        [SerializeField] private int BlockedBossWave;
 
-        public void AddExpeditionResource(ResourceType type, long amount)
+        public bool HasContent => Rewards.Count > 0 || Expeditions.Count > 0;
+
+        internal void EnsureDefaults()
         {
-            if (amount > 0)
+            Expeditions ??= new List<OfflineExpeditionSummary>();
+            Rewards ??= new List<ProductionReportEntry>();
+            if (ExpeditionStartWave <= 0) return;
+
+            var legacy = new OfflineExpeditionSummary
             {
-                AddReward(new ProductionReportEntry("offline_expedition", "Forgotten Forest", string.Empty,
-                    type, amount, 0f, 0, 0f));
-            }
+                TerritoryId = "forgotten_forest",
+                TerritoryName = Rewards.Find(r => r.ProducerId == "offline_expedition")?.ProducerName ?? "Forgotten Forest",
+                StartWave = ExpeditionStartWave,
+                CurrentWave = ExpeditionCurrentWave,
+                HighestClearedWave = ExpeditionHighestClearedWave,
+                WavesCleared = WavesCleared,
+                FarmVictories = FarmVictories,
+                BlockedBossWave = BlockedBossWave
+            };
+            Expeditions.Add(legacy);
+            foreach (var entry in Rewards)
+                if (entry.ProducerId == "offline_expedition")
+                    entry.ProducerId = "offline_expedition:" + legacy.TerritoryId;
+            ExpeditionStartWave = ExpeditionCurrentWave = ExpeditionHighestClearedWave = 0;
+            WavesCleared = FarmVictories = BlockedBossWave = 0;
+        }
+
+        internal OfflineExpeditionSummary GetExpedition(TerritoryDefinition territory, int initialWave)
+        {
+            var existing = Expeditions.Find(e => e.TerritoryId == territory.TerritoryId);
+            if (existing != null) return existing;
+
+            var expedition = new OfflineExpeditionSummary
+            {
+                TerritoryId = territory.TerritoryId,
+                TerritoryName = string.IsNullOrWhiteSpace(territory.DisplayName) ? territory.TerritoryId : territory.DisplayName,
+                StartWave = initialWave
+            };
+            Expeditions.Add(expedition);
+            return expedition;
+        }
+
+        internal void AddExpeditionResource(OfflineExpeditionSummary expedition, ResourceType type, long amount)
+        {
+            if (amount <= 0) return;
+            AddReward(new ProductionReportEntry("offline_expedition:" + expedition.TerritoryId,
+                expedition.TerritoryName, string.Empty, type, amount, 0f, 0, 0f));
         }
 
         public void AddReward(ProductionReportEntry entry)

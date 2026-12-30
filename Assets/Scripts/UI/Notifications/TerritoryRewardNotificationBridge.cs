@@ -2,6 +2,7 @@ using System.Text;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Rewards;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 
 namespace IdleHeroFortress.UI.Notifications
@@ -62,7 +63,7 @@ namespace IdleHeroFortress.UI.Notifications
                     builder.Append("  •  ");
 
                 builder.Append('+')
-                    .Append(reward.Amount)
+                    .Append(ResourceAmountFormatter.FormatAmount(reward.Amount))
                     .Append(' ')
                     .Append(reward.ResourceType);
             }

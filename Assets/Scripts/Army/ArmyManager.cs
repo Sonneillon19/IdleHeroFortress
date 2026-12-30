@@ -38,8 +38,13 @@ namespace IdleHeroFortress.Army
 
         private void Start()
         {
+            RefreshFromSave("ArmyManagerStart");
+        }
+
+        internal void RefreshFromSave(string reason)
+        {
             EnsureArmyData();
-            PublishArmyChanged("ArmyManagerStart");
+            PublishArmyChanged(reason);
         }
 
         public ArmyData GetActiveArmy()

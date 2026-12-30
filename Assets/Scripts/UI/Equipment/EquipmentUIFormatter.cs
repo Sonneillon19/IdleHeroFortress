@@ -63,18 +63,29 @@ namespace IdleHeroFortress.UI.Equipment
         public static string FormatOwnership(string ownerHeroId, bool selectedHeroOwnsItem)
         {
             if (string.IsNullOrWhiteSpace(ownerHeroId)) return string.Empty;
-            return selectedHeroOwnsItem ? "Equipped by this hero" : $"Equipped by {ToDisplayName(ownerHeroId)}";
+            return selectedHeroOwnsItem ? "Equipado" : $"En uso por {ToDisplayName(ownerHeroId)}";
         }
+
+        internal static string SlotLabel(EquipmentSlot slot) => slot switch
+        {
+            EquipmentSlot.Weapon => "Arma",
+            EquipmentSlot.Helmet => "Casco",
+            EquipmentSlot.Armor => "Armadura",
+            EquipmentSlot.Gloves => "Guantes",
+            EquipmentSlot.Boots => "Botas",
+            EquipmentSlot.Accessory => "Accesorio",
+            _ => "Equipo"
+        };
 
         public static string FormatClassification(EquipmentDefinition definition, EquipmentInstanceData item)
         {
-            string slot = definition != null ? definition.Slot.ToString() : "Unknown Slot";
+            string slot = definition != null ? SlotLabel(definition.Slot) : "Equipo";
             string rarity = item != null ? FormatRarity(item.Rarity) : "Unknown";
             int affixCount = item?.Affixes?.Count ?? 0;
             int score = GetEquipmentScore(definition, item);
-            string scoreText = score > 0 ? $"  •  Power {score}" : string.Empty;
+            string scoreText = score > 0 ? $"  •  Poder {ResourceAmountFormatter.FormatAmount(score)}" : string.Empty;
             return affixCount > 0
-                ? $"{slot}  •  {rarity}  •  {affixCount} Affix" + (affixCount == 1 ? string.Empty : "es") + scoreText
+                ? $"{slot}  •  {rarity}  •  {affixCount} " + (affixCount == 1 ? "afijo" : "afijos") + scoreText
                 : $"{slot}  •  {rarity}" + scoreText;
         }
 
@@ -146,7 +157,7 @@ namespace IdleHeroFortress.UI.Equipment
 
             string color = difference > 0 ? "#55D978" : "#F06A6A";
             string sign = difference > 0 ? "+" : string.Empty;
-            return $"<color={color}>Power {sign}{difference}</color>";
+            return $"<color={color}>Power {sign}{ResourceAmountFormatter.FormatAmount(difference)}</color>";
         }
 
         private static string FormatComparisonLine(EquipmentStatType type, float difference)
@@ -160,19 +171,19 @@ namespace IdleHeroFortress.UI.Equipment
 
         internal static string FormatStat(EquipmentStatType type, float value) => type switch
         {
-            EquipmentStatType.HealthFlat => $"HP +{value:0.#}",
-            EquipmentStatType.DamageFlat => $"DMG +{value:0.#}",
-            EquipmentStatType.AttackCooldownPercent => $"Attack Speed +{value:0.#}%",
-            EquipmentStatType.AttackRangeFlat => $"Range +{value:0.##}",
+            EquipmentStatType.HealthFlat => $"Vida +{value:0.#}",
+            EquipmentStatType.DamageFlat => $"Daño +{value:0.#}",
+            EquipmentStatType.AttackCooldownPercent => $"Vel. +{value:0.#}%",
+            EquipmentStatType.AttackRangeFlat => $"Alcance +{value:0.##}",
             _ => $"{type} +{value:0.##}"
         };
 
         private static string GetStatLabel(EquipmentStatType type) => type switch
         {
-            EquipmentStatType.HealthFlat => "HP",
-            EquipmentStatType.DamageFlat => "DMG",
-            EquipmentStatType.AttackCooldownPercent => "Attack Speed",
-            EquipmentStatType.AttackRangeFlat => "Range",
+            EquipmentStatType.HealthFlat => "Vida",
+            EquipmentStatType.DamageFlat => "Daño",
+            EquipmentStatType.AttackCooldownPercent => "Vel. de ataque",
+            EquipmentStatType.AttackRangeFlat => "Alcance",
             _ => type.ToString()
         };
 

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Loot;
 using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.Equipment;
 using UnityEngine;
 
 namespace IdleHeroFortress.Progression.Territories
@@ -22,6 +23,12 @@ namespace IdleHeroFortress.Progression.Territories
         public bool StartsUnlocked;
         public TerritoryUnlockCombinationMode UnlockCombination = TerritoryUnlockCombinationMode.All;
         public List<TerritoryUnlockCondition> UnlockConditions = new();
+
+        [Header("Wave Rewards")]
+        public WaveRewardTheme RewardTheme;
+        public EquipmentDefinition WaveArmor;
+        public EquipmentDefinition WaveWeapon;
+        public MissionDefinition Wave100Mission;
 
         [Header("Infinite Wave Rules")]
         [Min(2)] public int BossInterval = 100;

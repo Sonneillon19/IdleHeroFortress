@@ -44,7 +44,7 @@ namespace IdleHeroFortress.UI.Equipment
             onUnequipRequested = unequipCallback;
 
             if (slotNameText != null)
-                slotNameText.text = slot.ToString();
+                slotNameText.text = EquipmentUIFormatter.SlotLabel(slot);
 
             bool hasItem = item != null && definition != null;
 
@@ -56,15 +56,15 @@ namespace IdleHeroFortress.UI.Equipment
 
             if (itemNameText != null)
             {
-                itemNameText.text = hasItem ? EquipmentUIFormatter.FormatItemName(definition, item) : "Empty";
+                itemNameText.text = hasItem ? EquipmentUIFormatter.FormatItemName(definition, item) : "Sin equipar";
                 itemNameText.color = hasItem ? RarityPalette.Text(item.Rarity) : Color.white;
             }
 
             if (statsText != null)
-                statsText.text = hasItem ? EquipmentUIFormatter.FormatStats(definition, item) : "No equipment";
+                statsText.text = hasItem ? EquipmentUIFormatter.FormatStats(definition, item) : "";
 
             if (unequipButton != null)
-                unequipButton.interactable = hasItem;
+                unequipButton.gameObject.SetActive(hasItem);
         }
 
         private void HandleUnequipClicked()

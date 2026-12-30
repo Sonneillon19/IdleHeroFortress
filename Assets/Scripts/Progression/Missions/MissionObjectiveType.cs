@@ -9,5 +9,7 @@ public enum MissionObjectiveType
     ClaimOfflineReward = 6,
     IncreaseFortressRating = 7,
     AssignHeroToArmy = 8,
+    CollectEquipment = 9,
+    MaxRosterLevel = 10,
     Custom = 99
 }

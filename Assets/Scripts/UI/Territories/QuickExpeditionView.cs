@@ -91,8 +91,8 @@ namespace IdleHeroFortress.UI.Territories
             if (launch == null)
                 return;
 
-            bool supported = TerritoryManager.Instance?.ActiveTerritory?.TerritoryId ==
-                OfflineExpeditionSimulator.SupportedTerritoryId;
+            var manager = TerritoryManager.Instance;
+            bool supported = OfflineExpeditionSimulator.CanExplore(manager?.ActiveTerritory, manager?.ActiveProgress);
             launch.gameObject.SetActive(supported);
             var travelRect = (RectTransform)travel.transform;
             travelRect.anchoredPosition = new Vector2(travelRect.anchoredPosition.x, travelCenter + (supported ? 48f : 0f));
@@ -123,7 +123,7 @@ namespace IdleHeroFortress.UI.Territories
                 cancelLabel.text = "Cancelar";
             if (QuickExpedition.TryPreview(QuickExpedition.PlayerHours, out pending, out string error))
             {
-                bool hasVictories = pending.Report.WavesCleared > 0 || pending.Report.FarmVictories > 0;
+                bool hasVictories = pending.HasVictories;
                 summary.text = QuickExpedition.Describe(pending) + (hasVictories
                     ? "\n\nAl confirmar, recibirás los recursos y empezará la recarga de 24 h."
                     : "\n\nMejora tu formación y vuelve a intentarlo. La exploración sigue disponible.");

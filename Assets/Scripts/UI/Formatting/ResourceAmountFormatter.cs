@@ -1,29 +1,49 @@
+using System;
 using System.Globalization;
 
 namespace IdleHeroFortress.UI.Formatting
 {
     /// <summary>
-    /// Centralized number formatting for resource and production values.
-    ///
-    /// MVP rule: keep values readable without introducing a full large-number system yet.
-    /// Hardening can later replace this with K/M/B/AA formatting or localized formats.
+    /// Compact display for balances, prices, rewards and production rates.
     /// </summary>
     public static class ResourceAmountFormatter
     {
-        public static string FormatAmount(int amount)
+        private static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qa", "Qi" };
+
+        public static string FormatAmount(long amount)
         {
-            return amount.ToString("N0", CultureInfo.InvariantCulture);
+            if (amount > -1000 && amount < 1000)
+                return amount.ToString(CultureInfo.InvariantCulture);
+
+            return Compact(amount);
         }
 
         public static string FormatRate(float amountPerSecond)
         {
-            if (amountPerSecond < 10f)
+            if (Math.Abs(amountPerSecond) >= 1000f && Math.Abs(amountPerSecond) <= (float)decimal.MaxValue)
+                return Compact((decimal)amountPerSecond);
+
+            if (Math.Abs(amountPerSecond) < 10f)
                 return amountPerSecond.ToString("0.##", CultureInfo.InvariantCulture);
 
-            if (amountPerSecond < 100f)
+            if (Math.Abs(amountPerSecond) < 100f)
                 return amountPerSecond.ToString("0.#", CultureInfo.InvariantCulture);
 
-            return amountPerSecond.ToString("N0", CultureInfo.InvariantCulture);
+            return Math.Truncate(amountPerSecond).ToString("0", CultureInfo.InvariantCulture);
+        }
+
+        private static string Compact(decimal amount)
+        {
+            int unit = 0;
+            while (Math.Abs(amount) >= 1000 && unit < Suffixes.Length - 1)
+            {
+                amount /= 1000;
+                unit++;
+            }
+
+            // Never display the next threshold before the balance actually reaches it.
+            decimal display = Math.Truncate(amount * 100) / 100;
+            return display.ToString("0.##", CultureInfo.InvariantCulture) + Suffixes[unit];
         }
     }
 }

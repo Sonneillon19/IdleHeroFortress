@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Gameplay.Expedition;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.UI.Framework;
@@ -27,8 +29,19 @@ namespace IdleHeroFortress.UI.Territories
 
         protected override void OnOpen()
         {
+            EventBus.Subscribe<TerritoryUnlockedEvent>(HandleUnlocked);
+            EventBus.Subscribe<TerritoryProgressChangedEvent>(HandleProgress);
             BuildEntriesIfNeeded();
         }
+
+        protected override void OnClose()
+        {
+            EventBus.Unsubscribe<TerritoryUnlockedEvent>(HandleUnlocked);
+            EventBus.Unsubscribe<TerritoryProgressChangedEvent>(HandleProgress);
+        }
+
+        private void HandleUnlocked(TerritoryUnlockedEvent change) => RefreshEntries();
+        private void HandleProgress(TerritoryProgressChangedEvent change) => RefreshEntries();
 
         protected override void OnRefresh()
         {

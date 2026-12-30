@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Progression.Meta;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,7 +32,7 @@ namespace IdleHeroFortress.UI.Meta
             }
             if (nameText != null) nameText.text = node != null ? node.DisplayName : "Unknown Node";
             if (levelText != null) levelText.text = node != null ? $"Nv. {level}/{node.MaxLevel}" : string.Empty;
-            if (costText != null) costText.text = node != null && level < node.MaxLevel ? $"{cost:N0}" : "Máx.";
+            if (costText != null) costText.text = node != null && level < node.MaxLevel ? ResourceAmountFormatter.FormatAmount(cost) : "Máx.";
             if (lockedIndicator != null) lockedIndicator.SetActive(!unlocked);
             if (selectedIndicator != null) selectedIndicator.SetActive(selected);
             if (selectButton != null)

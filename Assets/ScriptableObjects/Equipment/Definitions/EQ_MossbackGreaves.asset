@@ -17,6 +17,7 @@ MonoBehaviour:
   description: Botín exclusivo de Lomo de Musgo en Forgotten Forest.
   slot: 50
   baseRarity: 30
+  excludeFromChests: 1
   maxLevel: 100
   baseStats:
   - statType: 10

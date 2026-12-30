@@ -182,19 +182,21 @@ namespace IdleHeroFortress.UI.Offline
 
             if (capNoticeText != null)
             {
-                var expedition = OfflineProgressSystem.Instance?.PendingProgress;
-                bool hasExpedition = expedition != null && expedition.ExpeditionStartWave > 0;
-                string summary = hasExpedition
-                    ? $"Forgotten Forest · {expedition.WavesCleared} oleadas superadas · {expedition.FarmVictories} de farmeo"
-                    : string.Empty;
-                if (hasExpedition)
+                var expeditions = OfflineProgressSystem.Instance?.PendingProgress?.Expeditions;
+                string summary = string.Empty;
+                if (expeditions != null)
                 {
-                    summary += expedition.BlockedBossWave > 0
-                        ? $"\nOleada {expedition.ExpeditionCurrentWave} · Jefe pendiente en {expedition.BlockedBossWave}"
-                        : $"\nSiguiente oleada: {expedition.ExpeditionCurrentWave}";
+                    foreach (var expedition in expeditions)
+                    {
+                        if (summary.Length > 0) summary += "\n";
+                        summary += $"{expedition.TerritoryName} · {expedition.WavesCleared} oleadas superadas · {expedition.FarmVictories} de farmeo";
+                        summary += expedition.BlockedBossWave > 0
+                            ? $"\nOleada {expedition.CurrentWave} · Jefe pendiente en {expedition.BlockedBossWave}"
+                            : $"\nSiguiente oleada: {expedition.CurrentWave}";
+                    }
                 }
                 if (evt.WasCapped)
-                    summary += hasExpedition ? " · Límite offline" : "Alcanzaste el límite de recompensas offline.";
+                    summary += summary.Length > 0 ? " · Límite offline" : "Alcanzaste el límite de recompensas offline.";
 
                 capNoticeText.gameObject.SetActive(summary.Length > 0);
                 capNoticeText.text = summary;

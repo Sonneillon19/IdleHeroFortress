@@ -137,6 +137,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
         private readonly List<DeveloperMissionRowUI> missionRows = new();
         private Action pendingConfirmedAction;
         private TMP_InputField quickExpeditionHoursInput;
+        private TMP_InputField waveInput;
 
         protected override void OnInitialize()
         {
@@ -159,7 +160,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             clearEnemySandboxButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ClearEnemySandbox() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             resumeExpeditionButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.ResumeExpeditionAfterSandbox() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             refreshRuntimeButton?.onClick.AddListener(RefreshAll);
-            CreateQuickExpeditionControls();
+            CreateRuntimeControls();
             presentMaterialButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.PresentDebugLoot(LootType.Material) ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             presentRareEquipmentButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.PresentDebugEquipment(IdleHeroFortress.Equipment.EquipmentRarity.Rare) ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
             skipLootPresentationButton?.onClick.AddListener(() => Execute(DeveloperToolsService.Instance?.SkipAllLootPresentation() ?? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.")));
@@ -194,6 +195,8 @@ namespace IdleHeroFortress.UI.DeveloperTools
             RefreshAll();
         }
 
+        protected override void OnClose() => CancelConfirmation();
+
         private void Update()
         {
             if (showingBalance && runtimePanel.activeInHierarchy && Time.unscaledTime >= nextBalanceRefresh)
@@ -207,76 +210,101 @@ namespace IdleHeroFortress.UI.DeveloperTools
             runtimeInspectorText.text = DeveloperToolsService.Instance?.GetBalanceSummary() ?? "Dev Tools no disponible.";
         }
 
-        private void CreateQuickExpeditionControls()
+        private void CreateRuntimeControls()
         {
             if (runtimePanel == null || runtimeInspectorText == null || refreshRuntimeButton == null ||
                 prestigeAmountInput == null)
                 return;
 
-            Transform parent = runtimePanel.transform;
-            Button balance = Instantiate(refreshRuntimeButton, parent);
-            balance.name = "RenacerBalanceButton";
-            balance.onClick = new Button.ButtonClickedEvent();
-            balance.onClick.AddListener(ShowBalance);
-            TMP_Text balanceLabel = balance.GetComponentInChildren<TMP_Text>(true);
-            if (balanceLabel != null) balanceLabel.text = "Balance Renacer";
-            var balanceRect = (RectTransform)balance.transform;
-            balanceRect.anchorMin = new Vector2(0f, 1f);
-            balanceRect.anchorMax = Vector2.one;
-            balanceRect.pivot = new Vector2(0.5f, 0.5f);
-            balanceRect.anchoredPosition = new Vector2(0f, -190f);
-            balanceRect.sizeDelta = new Vector2(-48f, 52f);
             runtimeInspectorText.enableAutoSizing = true;
             runtimeInspectorText.fontSizeMin = 18;
             runtimeInspectorText.fontSizeMax = 26;
             runtimeInspectorText.overflowMode = TextOverflowModes.Truncate;
+            quickExpeditionHoursInput = CreateRuntimeRow("Horas a simular", "Simular exploración", 132f,
+                DeveloperToolsService.DefaultQuickExpeditionHours.ToString(CultureInfo.InvariantCulture),
+                false, ShowQuickExpeditionPreview);
+            waveInput = CreateRuntimeRow("Oleada", "Saltar a oleada", 206f, "1000", true, RequestWaveJump);
 
-            TMP_Text hoursLabel = Instantiate(runtimeInspectorText, parent);
-            hoursLabel.name = "QuickExpeditionHoursLabel";
-            hoursLabel.text = "Horas a simular";
-            hoursLabel.alignment = TextAlignmentOptions.MidlineLeft;
-            PlaceQuickExpeditionControl(hoursLabel.rectTransform, 0f, 24f, 180f);
-
-            quickExpeditionHoursInput = Instantiate(prestigeAmountInput, parent);
-            quickExpeditionHoursInput.name = "QuickExpeditionHours";
-            quickExpeditionHoursInput.contentType = TMP_InputField.ContentType.Standard;
-            quickExpeditionHoursInput.lineType = TMP_InputField.LineType.SingleLine;
-            quickExpeditionHoursInput.keyboardType = TouchScreenKeyboardType.DecimalPad;
-            quickExpeditionHoursInput.characterLimit = 10;
-            // The copied Prestige field has its own caption. Runtime already has an hours label.
-            var viewport = quickExpeditionHoursInput.textViewport;
-            foreach (Transform child in quickExpeditionHoursInput.transform)
-                if (child != viewport) child.gameObject.SetActive(false);
-            viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = new Vector2(8f, 2f);
-            viewport.offsetMax = new Vector2(-8f, -2f);
-            quickExpeditionHoursInput.textComponent.fontSize = 28;
-            quickExpeditionHoursInput.textComponent.alignment = TextAlignmentOptions.Center;
-            quickExpeditionHoursInput.SetTextWithoutNotify(
-                DeveloperToolsService.DefaultQuickExpeditionHours.ToString(CultureInfo.InvariantCulture));
-            if (quickExpeditionHoursInput.placeholder is TMP_Text placeholder)
-                placeholder.text = "8";
-            PlaceQuickExpeditionControl((RectTransform)quickExpeditionHoursInput.transform, 0f, 205f, 120f);
-
-            Button preview = Instantiate(refreshRuntimeButton, parent);
-            preview.name = "QuickExpeditionPreviewButton";
-            preview.onClick = new Button.ButtonClickedEvent();
-            preview.onClick.AddListener(ShowQuickExpeditionPreview);
-            TMP_Text previewLabel = preview.GetComponentInChildren<TMP_Text>(true);
-            if (previewLabel != null)
-                previewLabel.text = "Simular exploración";
-            PlaceQuickExpeditionControl((RectTransform)preview.transform, 1f, -24f, 270f);
-
-            RectTransform details = runtimeInspectorText.rectTransform;
-            details.offsetMax -= new Vector2(0f, 136f);
+            var balance = RuntimeButton("Balance Renacer", ShowBalance);
+            PlaceRuntimeControl((RectTransform)balance.transform, 0, 1, 24, -24, 280);
+            var details = runtimeInspectorText.rectTransform;
+            details.offsetMax = new Vector2(details.offsetMax.x, -328);
         }
 
-        private static void PlaceQuickExpeditionControl(RectTransform rect, float edge, float offset, float width)
+        private TMP_InputField CreateRuntimeRow(string caption, string action, float y, string initial,
+            bool integer, UnityEngine.Events.UnityAction callback)
         {
-            rect.anchorMin = rect.anchorMax = new Vector2(edge, 1f);
-            rect.pivot = new Vector2(edge, 0.5f);
-            rect.anchoredPosition = new Vector2(offset, -128f);
-            rect.sizeDelta = new Vector2(width, 52f);
+            var label = Instantiate(runtimeInspectorText, runtimePanel.transform);
+            label.name = caption;
+            label.text = caption;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            PlaceRuntimeControl(label.rectTransform, 0, .28f, 24, -6, y);
+
+            var input = Instantiate(prestigeAmountInput, runtimePanel.transform);
+            input.name = integer ? "WaveInput" : "QuickExpeditionHours";
+            input.contentType = integer ? TMP_InputField.ContentType.IntegerNumber : TMP_InputField.ContentType.Standard;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.keyboardType = integer ? TouchScreenKeyboardType.NumberPad : TouchScreenKeyboardType.DecimalPad;
+            input.characterLimit = 10;
+            var viewport = input.textViewport;
+            foreach (Transform child in input.transform)
+                if (child != viewport) child.gameObject.SetActive(false);
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(8, 2);
+            viewport.offsetMax = new Vector2(-8, -2);
+            input.textComponent.enableAutoSizing = true;
+            input.textComponent.fontSizeMin = 18;
+            input.textComponent.fontSizeMax = 30;
+            input.textComponent.alignment = TextAlignmentOptions.Center;
+            input.SetTextWithoutNotify(initial);
+            if (input.placeholder is TMP_Text placeholder) placeholder.text = initial;
+            PlaceRuntimeControl((RectTransform)input.transform, .28f, .54f, 0, -8, y);
+
+            var button = RuntimeButton(action, callback);
+            PlaceRuntimeControl((RectTransform)button.transform, .54f, 1, 4, -24, y);
+            return input;
+        }
+
+        private Button RuntimeButton(string caption, UnityEngine.Events.UnityAction callback)
+        {
+            var button = Instantiate(refreshRuntimeButton, runtimePanel.transform);
+            button.name = caption;
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(callback);
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            label.text = caption;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 18;
+            label.fontSizeMax = 27;
+            return button;
+        }
+
+        private static void PlaceRuntimeControl(RectTransform rect, float left, float right, float insetLeft,
+            float insetRight, float y)
+        {
+            rect.anchorMin = new Vector2(left, 1);
+            rect.anchorMax = new Vector2(right, 1);
+            rect.offsetMin = new Vector2(insetLeft, -y - 32);
+            rect.offsetMax = new Vector2(insetRight, -y + 32);
+        }
+
+        private void RequestWaveJump()
+        {
+            showingBalance = false;
+            if (!int.TryParse(waveInput.text, out int wave) || wave < 1 || wave == int.MaxValue)
+            {
+                runtimeInspectorText.text = "Escribe un número entero de oleada a partir de 1.";
+                return;
+            }
+
+            string territory = TerritoryManager.Instance?.ActiveTerritory?.DisplayName;
+            AskConfirmation($"¿Saltar a la oleada {wave:N0} de {territory}?\nSe guardará el avance y puede cambiar tu récord.", () =>
+            {
+                var result = DeveloperToolsService.Instance?.JumpToWave(wave)
+                    ?? DeveloperToolResult.Fail("Dev Tools no está disponible.");
+                Execute(result);
+                runtimeInspectorText.text = result.Message + "\n\n" + runtimeInspectorText.text;
+            });
         }
 
         private void ShowQuickExpeditionPreview()

@@ -4,6 +4,7 @@ using IdleHeroFortress.Progression.Meta;
 using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.UI.Framework;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -61,7 +62,7 @@ namespace IdleHeroFortress.UI.Meta
 
             if (titleText != null) titleText.text = "Tecnologías";
             long currency = TerritoryManager.Instance?.ActiveProgress?.Prestige?.UnspentCurrency ?? 0L;
-            if (currencyText != null) currencyText.text = $"Esencia: {currency:N0}";
+            if (currencyText != null) currencyText.text = $"Esencia: {ResourceAmountFormatter.FormatAmount(currency)}";
 
             bool unlocked = HasFirstPrestige;
             RebuildNodes(territory, unlocked ? tree : null, system);
@@ -133,8 +134,8 @@ namespace IdleHeroFortress.UI.Meta
                     $"Actual: {current}\nNv. {level + count}: {FormatEffect(selectedNode, level + count)}";
             }
             if (prerequisiteText != null) prerequisiteText.text = !prerequisitesMet ? "Completa las mejoras previas" :
-                !maxed && currency < cost ? $"Te faltan {cost - currency:N0} de esencia" : "Requisitos cumplidos";
-            if (purchaseCostText != null) purchaseCostText.text = maxed ? "Nivel máximo" : $"x{count} · {cost:N0} de esencia";
+                !maxed && currency < cost ? $"Te faltan {ResourceAmountFormatter.FormatAmount(cost - currency)} de esencia" : "Requisitos cumplidos";
+            if (purchaseCostText != null) purchaseCostText.text = maxed ? "Nivel máximo" : $"x{count} · {ResourceAmountFormatter.FormatAmount(cost)} de esencia";
             if (purchaseButton != null) purchaseButton.interactable = !maxed && prerequisitesMet && currency >= cost;
         }
 

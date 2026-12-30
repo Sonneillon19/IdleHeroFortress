@@ -72,6 +72,12 @@ public class MissionEntryUI : MonoBehaviour
             progressSlider.value = mission.RequiredAmount <= 0
                 ? 0f
                 : Mathf.Clamp01((float)(current / mission.RequiredAmount));
+            if (mission.ObjectiveType == MissionObjectiveType.MaxRosterLevel && current < 1 &&
+                IdleHeroFortress.Managers.SaveManager.Instance?.CurrentSave?.ActiveTerritoryId == mission.TargetId)
+            {
+                var (count, total) = MissionSystem.Instance.CountMaxLevels();
+                progressSlider.value = total > 0 ? (float)count / total : 0f;
+            }
         }
 
         bool canClaim = state == MissionClaimState.Completed;
@@ -128,7 +134,7 @@ public class MissionEntryUI : MonoBehaviour
             if (builder.Length > 0)
                 builder.Append("  •  ");
 
-            builder.Append(reward.Amount.ToString("0"));
+            builder.Append(ResourceAmountFormatter.FormatAmount(Mathf.RoundToInt((float)reward.Amount)));
             builder.Append(' ');
             builder.Append(reward.ResourceId switch
             {

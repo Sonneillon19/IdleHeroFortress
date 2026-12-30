@@ -7,8 +7,7 @@ namespace IdleHeroFortress.Managers
     /// <summary>
     /// Central manager responsible for saving and loading player progress.
     ///
-    /// The MVP implementation uses local JSON storage.
-    /// Future versions may support cloud save, encryption, migration and backup files.
+    /// Local JSON storage with automatic recovery from the previous valid save.
     /// </summary>
     public sealed class SaveManager : MonoBehaviour
     {
@@ -21,44 +20,37 @@ namespace IdleHeroFortress.Managers
         public SaveData CurrentSave { get; private set; }
 
         private string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+        private SaveFileStore store;
+        private bool writesBlocked;
 
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
+        private void Awake()
         {
-            Destroy(gameObject);
-            return;
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            IsApplicationQuitting = false;
+
+            if (transform.parent != null)
+                transform.SetParent(null);
+
+            DontDestroyOnLoad(gameObject);
+
+            store = new SaveFileStore(SavePath);
+            LoadOrCreateSave();
+
+            Debug.Log("[SaveManager] SaveManager ready.");
         }
-
-        Instance = this;
-        IsApplicationQuitting = false;
-
-        if (transform.parent != null)
-        {
-            transform.SetParent(null);
-        }
-
-        DontDestroyOnLoad(gameObject);
-
-        LoadOrCreateSave();
-
-        Debug.Log("[SaveManager] SaveManager ready.");
-    }
 
         /// <summary>
         /// Loads the save file if it exists. Otherwise, creates a new save.
         /// </summary>
         public void LoadOrCreateSave()
         {
-            if (File.Exists(SavePath))
-            {
-                Load();
-            }
-            else
-            {
-                CreateNewSave();
-                Save();
-            }
+            Load();
         }
 
         /// <summary>
@@ -97,17 +89,11 @@ namespace IdleHeroFortress.Managers
 
         internal bool TrySaveSnapshot(SaveData snapshot, bool logSuccess = true)
         {
-            snapshot.EnsureDefaults();
+            if (writesBlocked) return false;
 
             try
             {
-                string json = JsonUtility.ToJson(snapshot, true);
-                string temporaryPath = SavePath + ".tmp";
-                File.WriteAllText(temporaryPath, json);
-                if (File.Exists(SavePath))
-                    File.Replace(temporaryPath, SavePath, null);
-                else
-                    File.Move(temporaryPath, SavePath);
+                store.Write(snapshot);
 
                 if (logSuccess)
                     Debug.Log($"[SaveManager] Save completed at: {SavePath}");
@@ -128,27 +114,27 @@ namespace IdleHeroFortress.Managers
         /// </summary>
         public void Load()
         {
-            if (!File.Exists(SavePath))
+            try
             {
-                Debug.LogWarning("[SaveManager] Save file not found. Creating new save.");
-                CreateNewSave();
+                var loaded = store.Load();
+                writesBlocked = false;
+                if (loaded != null)
+                {
+                    CurrentSave = loaded;
+                    Debug.Log("[SaveManager] Save loaded.");
+                    return;
+                }
+            }
+            catch (System.Exception error)
+            {
+                writesBlocked = true;
+                Debug.LogError($"[SaveManager] No se pudo leer la partida. Guardado suspendido: {error.Message}");
+                if (CurrentSave == null) CreateNewSave();
                 return;
             }
 
-            string json = File.ReadAllText(SavePath);
-            CurrentSave = JsonUtility.FromJson<SaveData>(json);
-
-            if (CurrentSave == null)
-            {
-                Debug.LogWarning("[SaveManager] Save file could not be parsed. Creating new save.");
-                CreateNewSave();
-            }
-            else
-            {
-                CurrentSave.EnsureDefaults();
-            }
-
-            Debug.Log("[SaveManager] Save loaded.");
+            CreateNewSave();
+            Save();
         }
 
         /// <summary>
@@ -156,16 +142,42 @@ namespace IdleHeroFortress.Managers
         /// </summary>
         public void DeleteSave()
         {
-            if (File.Exists(SavePath))
-            {
-                File.Delete(SavePath);
-            }
-
+            store.Delete();
+            writesBlocked = false;
             CreateNewSave();
             Save();
 
             Debug.Log("[SaveManager] Save deleted and recreated.");
         }
+
+#if UNITY_EDITOR
+        [ContextMenu("Probar recuperación de respaldo")]
+        private void TestBackupRecovery()
+        {
+            if (!Application.isPlaying) return;
+
+            string path = Path.Combine(Application.temporaryCachePath, Path.GetRandomFileName());
+            var test = new SaveFileStore(path);
+            try
+            {
+                test.Write(new SaveData { Gold = 123 });
+                test.Write(new SaveData { Gold = 456 });
+                string expected = File.ReadAllText(path + ".bak");
+                File.WriteAllText(path, "{");
+                var recovered = new SaveFileStore(path).Load();
+                bool repaired = File.ReadAllText(path) == expected && File.ReadAllText(path + ".bak") == expected;
+                var restored = new SaveFileStore(path).Load();
+                if (repaired && recovered?.Gold == 123 && restored?.Gold == 123)
+                    Debug.Log("[SaveManager] Prueba de respaldo correcta. Se recuperaron 123 de oro y se restauró el archivo principal.");
+                else
+                    Debug.LogError("[SaveManager] Falló la prueba de respaldo.");
+            }
+            finally
+            {
+                test.Delete();
+            }
+        }
+#endif
 
         private void OnApplicationQuit()
         {

@@ -1,8 +1,5 @@
-using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
-using IdleHeroFortress.Economy.Producers;
-using IdleHeroFortress.Fortress;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -19,17 +16,13 @@ namespace IdleHeroFortress.Progression
     {
         public static FortressRatingSystem Instance { get; private set; }
 
-        [Header("Data Sources")]
-        [SerializeField] private HeroDatabase heroDatabase;
-        [SerializeField] private ProducerDatabase producerDatabase;
-        [SerializeField] private BuildingDatabase buildingDatabase;
-
         [Header("Behavior")]
         [SerializeField] private bool calculateOnStart = true;
         [SerializeField] private bool saveWhenChanged = true;
         [SerializeField] private bool logChanges;
 
         public int CurrentRating { get; private set; }
+        private int profileLevel;
         public int HighestRating { get; private set; }
         public FortressRatingBreakdown LastBreakdown { get; private set; } = new FortressRatingBreakdown();
 
@@ -80,20 +73,18 @@ namespace IdleHeroFortress.Progression
 
             int previousRating = saveData.FortressRating;
 
-            LastBreakdown = FortressRatingCalculator.Calculate(
-                saveData,
-                heroDatabase,
-                producerDatabase,
-                buildingDatabase
-            );
+            LastBreakdown = FortressRatingCalculator.Calculate(saveData);
+            profileLevel = FortressRatingCalculator.ProfileLevel(saveData);
 
             CurrentRating = Mathf.Max(0, LastBreakdown.Total);
-            HighestRating = Mathf.Max(saveData.HighestFortressRating, CurrentRating);
+            bool migrated = saveData.FortressRatingVersion != FortressRatingCalculator.Version;
+            HighestRating = migrated ? CurrentRating : Mathf.Max(saveData.HighestFortressRating, CurrentRating);
+            saveData.FortressRatingVersion = FortressRatingCalculator.Version;
 
             saveData.FortressRating = CurrentRating;
             saveData.HighestFortressRating = HighestRating;
 
-            if (previousRating != CurrentRating)
+            if (migrated || previousRating != CurrentRating)
             {
                 EventBus.Publish(new FortressRatingChangedEvent(
                     previousRating,
@@ -113,67 +104,43 @@ namespace IdleHeroFortress.Progression
 
         private void SubscribeEvents()
         {
-            EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
-            EventBus.Subscribe<HeroStateChangedEvent>(HandleHeroReward);
+            EventBus.Subscribe<TerritoryProgressChangedEvent>(HandleTerritoryProgress);
+            EventBus.Subscribe<HeroEquipmentChangedEvent>(HandleEquipment);
+            EventBus.Subscribe<ForgeOperationCompletedEvent>(HandleForge);
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
-            EventBus.Subscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
-            EventBus.Subscribe<ProducerUnlockedEvent>(HandleProducerUnlocked);
-            EventBus.Subscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
-            EventBus.Subscribe<BuildingUnlockedEvent>(HandleBuildingUnlocked);
-            EventBus.Subscribe<WaveStartedEvent>(HandleWaveStarted);
         }
 
         private void UnsubscribeEvents()
         {
-            EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
-            EventBus.Unsubscribe<HeroStateChangedEvent>(HandleHeroReward);
+            EventBus.Unsubscribe<TerritoryProgressChangedEvent>(HandleTerritoryProgress);
+            EventBus.Unsubscribe<HeroEquipmentChangedEvent>(HandleEquipment);
+            EventBus.Unsubscribe<ForgeOperationCompletedEvent>(HandleForge);
             EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
-            EventBus.Unsubscribe<ProducerLevelChangedEvent>(HandleProducerLevelChanged);
-            EventBus.Unsubscribe<ProducerUnlockedEvent>(HandleProducerUnlocked);
-            EventBus.Unsubscribe<BuildingLevelChangedEvent>(HandleBuildingLevelChanged);
-            EventBus.Unsubscribe<BuildingUnlockedEvent>(HandleBuildingUnlocked);
-            EventBus.Unsubscribe<WaveStartedEvent>(HandleWaveStarted);
         }
 
-        private void HandleHeroReward(HeroStateChangedEvent change)
+        private void HandleTerritoryProgress(TerritoryProgressChangedEvent change)
         {
-            if (change.Reason == HeroStateChangeReason.Reward)
-                RecalculateAndPublish($"HeroReward:{change.HeroId}");
+            if (CurrentSave != null && FortressRatingCalculator.ProfileLevel(CurrentSave) != profileLevel)
+                RecalculateAndPublish("Profile level");
         }
 
-        private void HandleHeroLevelChanged(HeroLevelChangedEvent eventData)
+        private void HandleEquipment(HeroEquipmentChangedEvent change)
         {
-            RecalculateAndPublish($"HeroLevel:{eventData.HeroId}");
+            if (change.HeroId == PlayerProfileData.EquipmentOwner)
+                RecalculateAndPublish("Profile equipment");
         }
 
-        private void HandleArmyChanged(ArmyChangedEvent eventData)
+        private void HandleForge(ForgeOperationCompletedEvent change)
         {
-            RecalculateAndPublish($"Army:{eventData.Reason}");
+            if (change.Result.Success && CurrentSave?.Equipment.GetHeroLoadout(PlayerProfileData.EquipmentOwner)
+                ?.ContainsInstance(change.Result.InstanceId) == true)
+                RecalculateAndPublish("Equipped item changed");
         }
 
-        private void HandleProducerLevelChanged(ProducerLevelChangedEvent eventData)
+        private void HandleArmyChanged(ArmyChangedEvent change)
         {
-            RecalculateAndPublish($"ProducerLevel:{eventData.ProducerId}");
-        }
-
-        private void HandleProducerUnlocked(ProducerUnlockedEvent eventData)
-        {
-            RecalculateAndPublish($"ProducerUnlocked:{eventData.ProducerId}");
-        }
-
-        private void HandleBuildingLevelChanged(BuildingLevelChangedEvent eventData)
-        {
-            RecalculateAndPublish($"BuildingLevel:{eventData.BuildingId}");
-        }
-
-        private void HandleBuildingUnlocked(BuildingUnlockedEvent eventData)
-        {
-            RecalculateAndPublish($"BuildingUnlocked:{eventData.BuildingId}");
-        }
-
-        private void HandleWaveStarted(WaveStartedEvent eventData)
-        {
-            RecalculateAndPublish($"Wave:{eventData.WaveNumber}");
+            if (change.Reason == "SaveRebuilt")
+                RecalculateAndPublish(change.Reason);
         }
 
         private void OnDestroy()

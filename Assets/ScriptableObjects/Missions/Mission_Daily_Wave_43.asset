@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Daily_Wave_43
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: daily_reach_wave_50
-  DisplayName: TEST Daily 50
-  Description: Reach wave 43
+  DisplayName: Avance diario
+  Description: Llega a la oleada 50 hoy.
   MissionType: 0
   ResetType: 1
   SortOrder: 100
@@ -25,4 +25,4 @@ MonoBehaviour:
   RequiredFortressRating: 0
   Rewards:
   - ResourceId: Gems
-    Amount: 5
+    Amount: 10

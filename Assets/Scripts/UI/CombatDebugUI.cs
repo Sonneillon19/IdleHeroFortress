@@ -17,6 +17,10 @@ namespace IdleHeroFortress.UI
     {
         [Header("References")]
         [SerializeField] private WaveManager waveManager;
+        [SerializeField] private Texture2D profileAtlas;
+        [SerializeField] private Texture2D territoryOutfits;
+        [SerializeField] private Texture2D territoryFrames;
+        [SerializeField] private Equipment.HeroEquipmentScreen equipmentScreen;
 
         [Header("Labels")]
         [SerializeField] private TMP_Text territoryText;
@@ -69,20 +73,24 @@ namespace IdleHeroFortress.UI
 
         private void BuildResourceBar()
         {
-            Place(territoryFrame.rectTransform, 16, 530);
-            Place(goldFrame.rectTransform, 556, 288);
-            Place(goldIcon.rectTransform, 570, 42, 42);
-            PlaceLabel(territoryText, 80, 270);
-            PlaceLabel(waveText, 353, 185);
-            PlaceLabel(goldText, 614, 220);
+            Place(territoryFrame.rectTransform, 246, 384);
+            Place(goldFrame.rectTransform, 640, 222);
+            Place(goldIcon.rectTransform, 650, 40, 40);
+            PlaceLabel(territoryText, 251, 210);
+            PlaceLabel(waveText, 463, 162);
+            PlaceLabel(goldText, 692, 164);
+            territoryText.fontSizeMax = 28;
+            waveText.fontSizeMax = 28;
+            var icon = territoryFrame.transform.parent.Find("TerritoryIcon");
+            if (icon != null) icon.gameObject.SetActive(false);
 
             var gemsFrame = Instantiate(goldFrame, goldFrame.transform.parent);
             gemsFrame.name = "GemsFrame";
-            Place(gemsFrame.rectTransform, 854, 210);
+            Place(gemsFrame.rectTransform, 872, 192);
             gemsText = Instantiate(goldText, goldText.transform.parent);
             gemsText.name = "Gems";
             gemsText.color = new Color32(118, 225, 255, 255);
-            PlaceLabel(gemsText, 906, 150);
+            PlaceLabel(gemsText, 920, 138);
 
             var gem = new GameObject("Gem", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             gem.gameObject.layer = gemsFrame.gameObject.layer;
@@ -165,7 +173,29 @@ namespace IdleHeroFortress.UI
 
         private void Start()
         {
+            if (profileAtlas != null && equipmentScreen != null && ScreenManager.Instance != null)
+            {
+                var profile = CreateMenu<ProfileScreen>();
+                profile.Build(profileAtlas, territoryOutfits, territoryFrames, territoryFrame, territoryText, equipmentScreen);
+                ScreenManager.Instance.RegisterScreen(profile);
+                var rewards = CreateMenu<WaveRewardsScreen>();
+                rewards.Build(territoryText, territoryOutfits, territoryFrames);
+                ScreenManager.Instance.RegisterScreen(rewards);
+            }
             RefreshAll();
+        }
+
+        private T CreateMenu<T>() where T : UIScreen
+        {
+            var screen = new GameObject(typeof(T).Name, typeof(RectTransform));
+            var layout = (RectTransform)screen.transform;
+            var template = (RectTransform)equipmentScreen.transform;
+            layout.SetParent(template.parent, false);
+            layout.anchorMin = template.anchorMin;
+            layout.anchorMax = template.anchorMax;
+            layout.offsetMin = template.offsetMin;
+            layout.offsetMax = template.offsetMax;
+            return screen.AddComponent<T>();
         }
 
         private void Update()

@@ -1,6 +1,7 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Loot;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 
 namespace IdleHeroFortress.UI.Notifications
@@ -32,7 +33,7 @@ namespace IdleHeroFortress.UI.Notifications
             if (definition == null || grant == null || !grant.HasGrantedAnything)
                 return;
 
-            string title = $"+{grant.GrantedAmount} {definition.DisplayName}";
+            string title = $"+{ResourceAmountFormatter.FormatAmount(grant.GrantedAmount)} {definition.DisplayName}";
             string message = includeSourceInMessage
                 ? $"Obtained from {eventData.Context?.SourceId ?? "loot"}."
                 : definition.Description;

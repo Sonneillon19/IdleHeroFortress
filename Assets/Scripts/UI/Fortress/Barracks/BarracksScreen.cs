@@ -28,6 +28,8 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [SerializeField] private BarracksHeroesTabUI heroesTab;
 
         public bool ShowingArmy { get; private set; }
+        internal RectTransform ArmyButton => armyTabBackground?.rectTransform;
+        internal RectTransform HeroesButton => heroesTabBackground?.rectTransform;
         public int? ChoosingSlot { get; private set; }
 
         protected override void OnOpen()

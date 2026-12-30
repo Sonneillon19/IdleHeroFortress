@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Daily_KillEnemies_01
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: daily_kill_enemies_01
-  DisplayName: Defeat Enemies I
-  Description: Defeat 10 enemies
+  DisplayName: Primera patrulla
+  Description: Derrota a 10 enemigos en combate.
   MissionType: 0
   ResetType: 1
   SortOrder: 10

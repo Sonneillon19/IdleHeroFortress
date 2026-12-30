@@ -36,6 +36,7 @@ namespace IdleHeroFortress.UI.Framework
         private TMP_Text heading;
         private TMP_Text summary;
         private RewardAnimation opening;
+        internal bool ShowingRewards => opening.IsPlaying || overlay.gameObject.activeSelf;
         private readonly Card[] cards = new Card[ChestService.BatchSize];
 
         private sealed class Card
@@ -105,7 +106,7 @@ namespace IdleHeroFortress.UI.Framework
         protected override void OnRefresh()
         {
             int gems = SaveManager.Instance?.CurrentSave?.Gems ?? 0;
-            balance.text = $"{gems:N0} gemas";
+            balance.text = $"{ResourceAmountFormatter.FormatAmount(gems)} gemas";
             single.interactable = gems >= ChestService.Price;
             batch.interactable = gems >= ChestService.Price * ChestService.BatchSize;
             notice.text = batch.interactable ? "" : "Consigue más gemas en Misiones.";
@@ -143,7 +144,7 @@ namespace IdleHeroFortress.UI.Framework
                 rect.sizeDelta = count == 1 ? new Vector2(780, 380) : new Vector2(512, 214);
             }
             heading.text = count == 1 ? "Tu recompensa" : "Tus 10 recompensas";
-            summary.text = $"Piezas de evolución  +{pieces}   ·   Saldo  {SaveManager.Instance.CurrentSave.Gems:N0} gemas";
+            summary.text = $"Piezas de evolución  +{pieces}   ·   Saldo  {ResourceAmountFormatter.FormatAmount(SaveManager.Instance.CurrentSave.Gems)} gemas";
             opening.PlayChest(count, skipped =>
             {
                 overlay.SetAsLastSibling();

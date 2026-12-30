@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5956212744fbd054f87e40b652038065, type: 3}
+  m_Name: LT_CrystalDesert_BossBonus
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Loot.LootTable
+  tableId: lt_crystaldesert_bossbonus
+  displayName: Desierto - Botín de jefe
+  selectionMode: 10
+  minimumRolls: 1
+  maximumRolls: 1
+  allowDuplicateResults: 0
+  entries:
+  - lootDefinition: {fileID: 11400000, guid: c329a433cfee26544b2e492d355fd96f, type: 2}
+    weight: 100
+    dropChance: 1
+    minimumAmount: 100
+    maximumAmount: 150
+    minimumWave: 0
+    bossOnly: 1
+  - lootDefinition: {fileID: 11400000, guid: cb4c38c70da9428ea03bb22705cc4ecd, type: 2}
+    weight: 100
+    dropChance: 1
+    minimumAmount: 6
+    maximumAmount: 10
+    minimumWave: 0
+    bossOnly: 1

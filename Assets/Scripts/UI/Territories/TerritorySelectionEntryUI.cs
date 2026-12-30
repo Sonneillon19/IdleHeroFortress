@@ -1,5 +1,6 @@
 using System;
 using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -55,8 +56,8 @@ namespace IdleHeroFortress.UI.Territories
 
             if (progressText != null)
                 progressText.text = progress == null
-                    ? "Current Wave: 0   |   Highest Wave: 0"
-                    : $"Current Wave: {progress.CurrentWave:N0}   |   Highest Wave: {progress.HighestWaveReached:N0}";
+                    ? "Oleada: 0   |   Récord: 0"
+                    : $"Oleada: {progress.CurrentWave:N0}   |   Récord: {progress.HighestWaveReached:N0}";
 
             if (statusText != null)
                 statusText.text = active ? "ACTIVO" : unlocked ? "DISPONIBLE" : "BLOQUEADO";
@@ -95,6 +96,10 @@ namespace IdleHeroFortress.UI.Territories
             if (definition == null)
                 return "Unavailable";
 
+            var previous = TerritoryManager.Instance?.Database?.Previous(definition);
+            if (previous != null)
+                return $"Supera la oleada {TerritoryDatabase.RequiredClearedWave:N0} en {previous.DisplayName}";
+
             if (definition.StartsUnlocked)
                 return "Available from the beginning";
 
@@ -107,11 +112,12 @@ namespace IdleHeroFortress.UI.Territories
 
             return condition.ConditionType switch
             {
-                TerritoryUnlockConditionType.ReachWaveInTerritory => $"Reach wave {condition.RequiredAmount:N0} in {condition.TargetId}",
+                TerritoryUnlockConditionType.ReachWaveInTerritory =>
+                    $"Llega a la oleada {condition.RequiredAmount:N0} en {TerritoryManager.Instance?.GetTerritory(condition.TargetId)?.DisplayName ?? condition.TargetId}",
                 TerritoryUnlockConditionType.HeroUnlocked => $"Unlock hero: {condition.TargetId}",
                 TerritoryUnlockConditionType.FortressRating => $"Reach Fortress Rating {condition.RequiredAmount:N0}",
                 TerritoryUnlockConditionType.MissionClaimed => $"Claim mission: {condition.TargetId}",
-                TerritoryUnlockConditionType.ResourceAmount => $"Own {condition.RequiredAmount:N0} {condition.ResourceType}",
+                TerritoryUnlockConditionType.ResourceAmount => $"Own {ResourceAmountFormatter.FormatAmount(condition.RequiredAmount)} {condition.ResourceType}",
                 TerritoryUnlockConditionType.ProgressFlag => $"Complete requirement: {condition.TargetId}",
                 _ => "Complete the territory unlock requirements"
             };

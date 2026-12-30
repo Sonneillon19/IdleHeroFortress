@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_bastion
   DisplayName: Guardián de corteza
-  Description: Alcanza la oleada 15 y reclama a Arbolardo.
+  Description: Llega a la oleada 15 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 10
   ObjectiveType: 1
-  TargetId:
+  TargetId: forgotten_forest
   RequiredAmount: 15
   StartsUnlocked: 1
   RequiredFortressRating: 0

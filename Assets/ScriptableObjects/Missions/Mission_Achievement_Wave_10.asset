@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Achievement_Wave_10
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: achievement_reach_wave_10
-  DisplayName: First Push
-  Description: Reach wave 10
+  DisplayName: Primer cofre
+  Description: Llega a la oleada 10 y reclama las gemas para abrir un cofre en la Tienda.
   MissionType: 2
   ResetType: 0
   SortOrder: 100
@@ -25,4 +25,4 @@ MonoBehaviour:
   RequiredFortressRating: 0
   Rewards:
   - ResourceId: Gems
-    Amount: 5
+    Amount: 10

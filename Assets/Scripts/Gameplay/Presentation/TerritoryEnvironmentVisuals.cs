@@ -10,6 +10,23 @@ namespace IdleHeroFortress.Gameplay.Presentation
         [SerializeField] private TerritoryDefinition territory;
         [SerializeField] private GameObject[] territoryVisuals;
         [SerializeField] private GameObject[] fallbackVisuals;
+        [SerializeField] private TerritoryDefinition alternateTerritory;
+        [SerializeField] private LayerMaterial[] alternateLayers;
+
+        [System.Serializable]
+        private sealed class LayerMaterial
+        {
+            [SerializeField] private Renderer layer;
+            [SerializeField] private Material alternate;
+            private Material original;
+
+            internal void Apply(bool useAlternate)
+            {
+                if (layer == null || alternate == null) return;
+                if (original == null) original = layer.sharedMaterial;
+                layer.sharedMaterial = useAlternate ? alternate : original;
+            }
+        }
 
         private void OnEnable()
         {
@@ -29,8 +46,13 @@ namespace IdleHeroFortress.Gameplay.Presentation
 
         private void ApplyTerritory(string activeTerritoryId)
         {
-            bool useTerritoryVisuals = territory != null &&
+            bool useAlternate = alternateTerritory != null && activeTerritoryId == alternateTerritory.TerritoryId;
+            bool useTerritoryVisuals = useAlternate || territory != null &&
                 (string.IsNullOrEmpty(activeTerritoryId) || activeTerritoryId == territory.TerritoryId);
+
+            if (alternateLayers != null)
+                foreach (var layer in alternateLayers)
+                    layer.Apply(useAlternate);
 
             SetVisible(territoryVisuals, useTerritoryVisuals);
             SetVisible(fallbackVisuals, !useTerritoryVisuals);

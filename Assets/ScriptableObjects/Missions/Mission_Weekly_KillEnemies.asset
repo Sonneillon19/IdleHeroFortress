@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Weekly_KillEnemies
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: weekly_kill_enemies_01
-  DisplayName: Weekly Extermination
-  Description: Defeat 100 enemies.
+  DisplayName: Patrulla semanal
+  Description: Derrota a 100 enemigos en combate.
   MissionType: 1
   ResetType: 2
   SortOrder: 10

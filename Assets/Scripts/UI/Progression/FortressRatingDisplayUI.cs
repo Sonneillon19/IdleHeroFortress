@@ -73,11 +73,8 @@ namespace IdleHeroFortress.UI.Progression
             }
 
             breakdownText.text =
-                $"Heroes: {ResourceAmountFormatter.FormatAmount(breakdown.HeroRating)}\n" +
-                $"Army: {ResourceAmountFormatter.FormatAmount(breakdown.ArmyCombatPowerRating)}\n" +
-                $"Producers: {ResourceAmountFormatter.FormatAmount(breakdown.ProducerRating)}\n" +
-                $"Buildings: {ResourceAmountFormatter.FormatAmount(breakdown.BuildingRating)}\n" +
-                $"Waves: {ResourceAmountFormatter.FormatAmount(breakdown.WaveProgressRating)}";
+                $"Perfil: {ResourceAmountFormatter.FormatAmount(breakdown.ProfileRating)}\n" +
+                $"Equipo: {ResourceAmountFormatter.FormatAmount(breakdown.EquipmentRating)}";
         }
 
         private void SetFallback()

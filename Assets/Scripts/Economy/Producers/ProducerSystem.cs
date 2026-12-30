@@ -144,7 +144,7 @@ namespace IdleHeroFortress.Economy.Producers
             if (!progress.IsUnlocked)
                 return false;
 
-            int count = Progression.UpgradeBatch.Count(progress.Level, definition.MaxLevel, quantity);
+            int count = ProducerCalculator.GetBatchCount(definition, progress.Level, quantity);
             if (count == 0) return false;
             long cost = ProducerCalculator.GetBatchCost(definition, progress.Level, count);
             if (cost > int.MaxValue || !TrySpendResource(definition.UpgradeCostResource, (int)cost))

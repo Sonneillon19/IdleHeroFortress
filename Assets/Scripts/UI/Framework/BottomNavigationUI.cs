@@ -49,6 +49,13 @@ namespace IdleHeroFortress.UI.Framework
 
         internal float ReservedHeight => ((RectTransform)transform).sizeDelta.y;
 
+        internal RectTransform GuideTarget(string screenId)
+        {
+            if (screenId == "MissionsScreen") return missionsButton?.transform as RectTransform;
+            var tab = screenId == shop?.ScreenId ? shopTab : FindTab(shortcutTabs, screenId) ?? FindTab(tabs, screenId);
+            return tab?.background.rectTransform;
+        }
+
         internal bool HasShortcut(string screenId) =>
             buildingShortcuts != null && Array.Exists(buildingShortcuts,
                 shortcut => shortcut?.building != null && shortcut.building.TargetScreenId == screenId);

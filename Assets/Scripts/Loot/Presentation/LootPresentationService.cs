@@ -3,6 +3,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Equipment;
 using IdleHeroFortress.Equipment.Runtime;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 
 namespace IdleHeroFortress.Loot.Presentation
@@ -137,7 +138,7 @@ namespace IdleHeroFortress.Loot.Presentation
                 return;
             }
 
-            string amountText = grant.GrantedAmount > 1 ? $" x{grant.GrantedAmount}" : string.Empty;
+            string amountText = grant.GrantedAmount > 1 ? $" x{ResourceAmountFormatter.FormatAmount(grant.GrantedAmount)}" : string.Empty;
             bool dispatched = Enqueue(new LootPresentationRequest(
                 LootPresentationChannel.RewardPopup,
                 decision.Priority,
@@ -146,7 +147,7 @@ namespace IdleHeroFortress.Loot.Presentation
                 "REWARD",
                 definition.DisplayName + amountText,
                 definition.LootType.ToString(),
-                string.IsNullOrWhiteSpace(definition.Description) ? $"Added {grant.GrantedAmount}." : definition.Description,
+                string.IsNullOrWhiteSpace(definition.Description) ? $"Added {ResourceAmountFormatter.FormatAmount(grant.GrantedAmount)}." : definition.Description,
                 grant.GrantedAmount,
                 definition.Icon,
                 requestId: null,
@@ -227,7 +228,7 @@ namespace IdleHeroFortress.Loot.Presentation
                 return;
             }
 
-            string amountText = safeAmount > 1 ? $" x{safeAmount}" : string.Empty;
+            string amountText = safeAmount > 1 ? $" x{ResourceAmountFormatter.FormatAmount(safeAmount)}" : string.Empty;
             bool dispatched = Enqueue(new LootPresentationRequest(
                 LootPresentationChannel.RewardPopup,
                 decision.Priority,

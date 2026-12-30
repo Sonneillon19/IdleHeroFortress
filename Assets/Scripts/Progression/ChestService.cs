@@ -67,7 +67,7 @@ namespace IdleHeroFortress.Progression
 
             var roster = heroes.Heroes.Where(h => h != null && !h.ExcludeFromChests &&
                 !string.IsNullOrWhiteSpace(h.HeroId) && h.HeroPrefab != null).ToArray();
-            var items = database.EquipmentDefinitions.Where(e => e != null &&
+            var items = database.EquipmentDefinitions.Where(e => e != null && !e.ExcludeFromChests &&
                 !string.IsNullOrWhiteSpace(e.EquipmentId) && e.Slot != EquipmentSlot.None).ToArray();
             if (roster.Length == 0 || items.Length == 0) return false;
 

@@ -10,6 +10,7 @@ namespace IdleHeroFortress.Save
         public int CurrentWave = 1;
         public int HighestWaveReached = 1;
         public int HighestWaveThisPrestigeCycle = 1;
+        public bool HasStartedNewExpedition;
 
         // Expedition loop state.
         public bool IsFarming;
@@ -38,7 +39,7 @@ namespace IdleHeroFortress.Save
 
             // Backward-compatible migration. Existing saves had no cycle record, so
             // the historical/current wave becomes the first cycle's best wave.
-            if (HighestWaveThisPrestigeCycle <= 1 && Prestige.PrestigeCount == 0)
+            if (!HasStartedNewExpedition && HighestWaveThisPrestigeCycle <= 1 && Prestige.PrestigeCount == 0)
                 HighestWaveThisPrestigeCycle = Math.Max(CurrentWave, HighestWaveReached);
             else
                 HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, CurrentWave);
@@ -69,8 +70,9 @@ namespace IdleHeroFortress.Save
             HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, safeWave);
         }
 
-        public void ResetExpeditionForPrestige()
+        public void ResetExpedition()
         {
+            HasStartedNewExpedition = true;
             CurrentWave = 1;
             HighestWaveThisPrestigeCycle = 1;
             IsFarming = false;

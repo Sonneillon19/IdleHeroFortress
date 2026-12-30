@@ -25,6 +25,8 @@ public sealed class MissionScreenUI : UIScreen
     [SerializeField] private MissionType defaultType = MissionType.Daily;
 
     private MissionType selectedType;
+    internal bool ShowingAchievements => selectedType == MissionType.Achievement;
+    internal RectTransform AchievementsButton => achievementsButton?.transform as RectTransform;
 
     protected override void OnInitialize()
     {

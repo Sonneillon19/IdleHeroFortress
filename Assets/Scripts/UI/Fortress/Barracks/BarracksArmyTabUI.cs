@@ -4,6 +4,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Progression;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -161,7 +162,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 }
 
                 int power = CombatPowerCalculator.CalculateArmyPower(armyData, heroDatabase);
-                teamSummaryText.text = $"{filled}/{total}   ·   Poder {power:N0}";
+                teamSummaryText.text = $"{filled}/{total}   ·   Poder {ResourceAmountFormatter.FormatAmount(power)}";
             }
         }
 

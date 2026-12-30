@@ -18,6 +18,7 @@ namespace IdleHeroFortress.Equipment
         [Header("Classification")]
         [SerializeField] private EquipmentSlot slot = EquipmentSlot.Weapon;
         [SerializeField] private EquipmentRarity baseRarity = EquipmentRarity.Common;
+        [SerializeField] private bool excludeFromChests;
 
         [Header("Progression")]
         [Min(1)]
@@ -41,6 +42,7 @@ namespace IdleHeroFortress.Equipment
         public string Description => description;
         public EquipmentSlot Slot => slot;
         public EquipmentRarity BaseRarity => baseRarity;
+        public bool ExcludeFromChests => excludeFromChests;
         public int MaxLevel => Mathf.Max(1, maxLevel);
         public IReadOnlyList<EquipmentStatValue> BaseStats => baseStats;
         public int MinimumAffixes => Mathf.Clamp(minimumAffixes, 0, MaximumAffixes);

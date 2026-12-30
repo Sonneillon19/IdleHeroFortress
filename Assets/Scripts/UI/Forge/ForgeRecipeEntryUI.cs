@@ -30,7 +30,7 @@ namespace IdleHeroFortress.UI.Forge
                     ? RarityPalette.Text(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)
                     : Color.white;
             }
-            if (costText != null) costText.text = recipe != null ? $"{recipe.GoldCost:N0} Gold · {recipe.ForgeDustCost:N0} Dust" : string.Empty;
+            if (costText != null) costText.text = recipe != null ? $"{ResourceAmountFormatter.FormatAmount(recipe.GoldCost)} Gold · {ResourceAmountFormatter.FormatAmount(recipe.ForgeDustCost)} Dust" : string.Empty;
             if (selectedIndicator != null) selectedIndicator.SetActive(selected);
             if (selectButton != null)
             {

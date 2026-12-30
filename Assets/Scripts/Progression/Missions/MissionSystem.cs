@@ -6,6 +6,9 @@ using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Economy.Rewards;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Economy.Producers;
+using IdleHeroFortress.Progression;
 using UnityEngine;
 
 public sealed class MissionSystem : MonoBehaviour
@@ -14,6 +17,7 @@ public sealed class MissionSystem : MonoBehaviour
 
     [Header("Database")]
     [SerializeField] private MissionDatabase missionDatabase;
+    [SerializeField] private HeroDatabase heroDatabase;
 
     [Header("Persistence")]
     [SerializeField] private bool saveAfterProgressChange = true;
@@ -23,6 +27,7 @@ public sealed class MissionSystem : MonoBehaviour
 
     private readonly Dictionary<string, MissionProgressData> progressByMissionId = new();
     private SaveData initializedSave;
+    private DateTime lastResetCheck;
 
     public event Action<MissionProgressChangedEvent> ProgressChanged;
     public event Action<MissionCompletedEvent> MissionCompleted;
@@ -50,7 +55,43 @@ public sealed class MissionSystem : MonoBehaviour
     private void Start()
     {
         InitializeProgressIfNeeded();
+        CheckLevelMilestone();
         MissionsRefreshed?.Invoke();
+    }
+
+    internal void CheckLevelMilestone()
+    {
+        var save = SaveManager.Instance?.CurrentSave;
+        if (string.IsNullOrEmpty(save?.ActiveTerritoryId)) return;
+        var (current, total) = CountMaxLevels();
+        if (total > 0 && current == total)
+            ReportProgress(new MissionProgressSignal(MissionObjectiveType.MaxRosterLevel, save.ActiveTerritoryId, 1, true));
+    }
+
+    internal (int current, int total) CountMaxLevels()
+    {
+        var save = SaveManager.Instance?.CurrentSave;
+        var producers = ProducerSystem.Instance?.Database;
+        if (save == null || heroDatabase == null || producers == null) return (0, 0);
+        int current = 0;
+        int total = 0;
+        foreach (var hero in heroDatabase.Heroes)
+        {
+            if (hero == null || hero.ExcludeFromChests || hero.HeroPrefab == null || string.IsNullOrEmpty(hero.HeroId)) continue;
+            total++;
+            if (save.UnlockedHeroes.Contains(hero.HeroId) &&
+                save.FindHeroProgress(hero.HeroId)?.Level >= UpgradeBatch.MaxCharacterLevel)
+                current++;
+        }
+        foreach (var miner in producers.Producers)
+        {
+            if (miner == null || miner.BuildingId != "mine") continue;
+            total++;
+            var state = save.GetProducerProgress(miner.ProducerId);
+            if (state != null && state.IsUnlocked && state.Level >= UpgradeBatch.MaxCharacterLevel)
+                current++;
+        }
+        return (current, total);
     }
 
     public void SetDatabase(MissionDatabase database)
@@ -256,7 +297,11 @@ public sealed class MissionSystem : MonoBehaviour
 
     private void InitializeProgressIfNeeded()
     {
-        if (missionDatabase == null || (initializedSave != null && initializedSave == SaveManager.Instance?.CurrentSave))
+        if (missionDatabase == null)
+            return;
+
+        DateTime today = DateTime.UtcNow.Date;
+        if (initializedSave != null && initializedSave == SaveManager.Instance?.CurrentSave && lastResetCheck == today)
             return;
 
         SaveData saveData = GetSaveData();
@@ -295,6 +340,13 @@ public sealed class MissionSystem : MonoBehaviour
                 continue;
 
             MissionProgressData progress = GetOrCreateProgressInternal(mission, saveData);
+            if (mission.ResetType == MissionResetType.None && mission.ObjectiveType == MissionObjectiveType.CollectEquipment &&
+                progress.CurrentAmount < 1 && saveData.Equipment.Inventory.Exists(item =>
+                    string.Equals(item.DefinitionId, mission.TargetId, StringComparison.OrdinalIgnoreCase)))
+            {
+                progress.CurrentAmount = 1;
+                changed = true;
+            }
             if (mission.ResetType == MissionResetType.None && mission.ObjectiveType == MissionObjectiveType.ReachWave)
             {
                 foreach (TerritoryProgressData territory in saveData.TerritoryProgress)
@@ -326,6 +378,7 @@ public sealed class MissionSystem : MonoBehaviour
         }
 
         initializedSave = saveData;
+        lastResetCheck = today;
 
         if (changed)
             SaveProgress(force: true);

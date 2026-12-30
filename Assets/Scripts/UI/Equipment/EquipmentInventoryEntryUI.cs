@@ -101,7 +101,7 @@ namespace IdleHeroFortress.UI.Equipment
                 ownershipText.gameObject.SetActive(!string.IsNullOrWhiteSpace(ownershipText.text));
             }
 
-            if (equippedIndicator != null) equippedIndicator.SetActive(isEquippedBySelectedHero);
+            if (equippedIndicator != null) equippedIndicator.SetActive(false);
 
             bool isLocked = instance != null && instance.IsLocked;
             if (lockedIndicator != null) lockedIndicator.SetActive(isLocked);
@@ -109,16 +109,16 @@ namespace IdleHeroFortress.UI.Equipment
             RefreshRecommendation(evaluation);
 
             if (actionText != null)
-                actionText.text = isEquippedBySelectedHero ? "Equipped" : !string.IsNullOrWhiteSpace(ownerHeroId) ? "Transfer" : "Equip";
+                actionText.text = isEquippedBySelectedHero ? "Equipado" : !string.IsNullOrWhiteSpace(ownerHeroId) ? "Transferir" : "Equipar";
             if (actionButton != null)
             {
                 actionButton.interactable = instance != null && !isEquippedBySelectedHero;
                 actionButton.gameObject.SetActive(true);
             }
 
-            if (lockActionText != null) lockActionText.text = isLocked ? "Unlock" : "Lock";
+            if (lockActionText != null) lockActionText.text = isLocked ? "Desbloquear" : "Bloquear";
             if (lockButton != null) lockButton.interactable = instance != null;
-            if (detailsActionText != null) detailsActionText.text = isSelected ? "Selected" : "Details";
+            if (detailsActionText != null) detailsActionText.text = "Detalles";
             if (detailsButton != null) detailsButton.interactable = instance != null && !isSelected;
         }
 
@@ -130,12 +130,10 @@ namespace IdleHeroFortress.UI.Equipment
 
             if (upgradeText != null)
             {
-                upgradeText.gameObject.SetActive(showUpgrade || evaluation.IsEquippedBySelectedHero);
-                upgradeText.text = evaluation.IsEquippedBySelectedHero
-                    ? "EQUIPPED"
-                    : evaluation.IsBestRecommendation
-                        ? $"BEST  +{evaluation.ScoreDifference}"
-                        : showUpgrade ? $"UPGRADE  +{evaluation.ScoreDifference}" : string.Empty;
+                upgradeText.gameObject.SetActive(showUpgrade && !evaluation.IsEquippedBySelectedHero);
+                upgradeText.text = evaluation.IsBestRecommendation
+                    ? $"Mejor opción +{evaluation.ScoreDifference}"
+                    : $"Mejora +{evaluation.ScoreDifference}";
             }
         }
 

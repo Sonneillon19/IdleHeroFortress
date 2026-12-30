@@ -30,7 +30,7 @@ namespace IdleHeroFortress.UI.Loot
 
             if (messageText != null)
             {
-                messageText.text = Amount > 1 ? $"{displayName} x{Amount}" : displayName;
+                messageText.text = Amount > 1 ? $"{displayName} x{ResourceAmountFormatter.FormatAmount(Amount)}" : displayName;
                 messageText.color = hasEquipmentRarity ? RarityPalette.Text(rarity) : new Color32(255, 240, 212, 255);
             }
 
@@ -54,7 +54,7 @@ namespace IdleHeroFortress.UI.Loot
             Amount += Mathf.Max(1, amount);
             LastUpdatedAt = Time.unscaledTime;
             if (messageText != null)
-                messageText.text = $"{displayName} x{Amount}";
+                messageText.text = $"{displayName} x{ResourceAmountFormatter.FormatAmount(Amount)}";
         }
     }
 }

@@ -47,8 +47,11 @@ namespace IdleHeroFortress.UI.Producers
         [SerializeField] private string maxLevelLabel = "MAX";
 
         private ProducerDefinition definition;
+        internal Button UpgradeButton => upgradeButton;
+        internal string ProducerId => definition?.ProducerId;
         private int lastLevel;
         private int lastQuantity;
+        private int lastRequestedQuantity;
         private long batchCost;
         private Action<ProducerDefinition> onUpgradeClicked;
         private Action<ProducerDefinition> onUnlockClicked;
@@ -101,12 +104,12 @@ namespace IdleHeroFortress.UI.Producers
             bool isUnlocked = progress != null && progress.IsUnlocked;
             int level = progress != null ? Mathf.Max(1, progress.Level) : 1;
             bool isMaxLevel = ProducerCalculator.IsMaxLevel(definition, level);
-            int count = UpgradeBatch.Count(level, definition.MaxLevel, UpgradeBatch.Quantity);
-            if (lastLevel != level || lastQuantity != count)
+            if (lastLevel != level || lastRequestedQuantity != UpgradeBatch.Quantity)
             {
-                batchCost = ProducerCalculator.GetBatchCost(definition, level, count);
+                lastRequestedQuantity = UpgradeBatch.Quantity;
+                lastQuantity = ProducerCalculator.GetBatchCount(definition, level, lastRequestedQuantity);
+                batchCost = ProducerCalculator.GetBatchCost(definition, level, lastQuantity);
                 lastLevel = level;
-                lastQuantity = count;
             }
 
             if (nameText != null)
@@ -177,7 +180,7 @@ namespace IdleHeroFortress.UI.Producers
             }
 
             long cost = isUnlocked ? batchCost : definition.UnlockCost;
-            string amount = cost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            string amount = ResourceAmountFormatter.FormatAmount(cost);
             string caption = showCoin ? amount : $"{amount} {ResourceLabel(resource)}";
             if (costText.text == caption)
                 return;

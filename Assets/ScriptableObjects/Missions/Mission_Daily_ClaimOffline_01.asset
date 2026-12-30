@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mission_Daily_ClaimOffline_01
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: daily_claim_offline_01
-  DisplayName: Back to the fortress
-  Description: Claim offline rewards once
+  DisplayName: Regreso a la fortaleza
+  Description: Reclama las recompensas offline una vez.
   MissionType: 0
   ResetType: 1
   SortOrder: 20

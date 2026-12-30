@@ -195,7 +195,7 @@ namespace IdleHeroFortress.Progression.Prestige
                 long previousCurrency = progress.Prestige.UnspentCurrency;
                 saveData.Balance.FinishCycle(saveData.TotalPrestigeCount, cycleBestWave);
                 progress.Prestige.RegisterPrestige(cycleBestWave, reward, DateTime.UtcNow.Ticks);
-                progress.ResetExpeditionForPrestige();
+                progress.ResetExpedition();
                 ResetLevels(saveData);
 
                 ResetConfiguredResources();
@@ -234,27 +234,15 @@ namespace IdleHeroFortress.Progression.Prestige
 
         private static void ResetLevels(SaveData save)
         {
-            var miners = ProducerSystem.Instance?.GetProducersByBuildingId("mine");
-            if (miners != null)
-            {
-                foreach (ProducerDefinition miner in miners)
-                {
-                    if (miner == null) continue;
-                    ProducerProgressData producer = save.GetProducerProgress(miner.ProducerId);
-                    if (producer == null) continue;
-                    producer.Level = 1;
-                    producer.ProductionRemainder = 0;
-                }
-            }
-
-            foreach (HeroProgressData hero in save.HeroProgress.ToArray())
+            var previousLevels = new System.Collections.Generic.List<HeroLevelChangedEvent>();
+            foreach (var hero in save.HeroProgress)
             {
                 if (hero == null) continue;
-                int previous = hero.Level;
-                hero.Level = 1;
-                hero.Experience = 0;
-                EventBus.Publish(new HeroLevelChangedEvent(hero.HeroId, previous, 1, HeroProgressChangeReason.Prestige));
+                previousLevels.Add(new HeroLevelChangedEvent(hero.HeroId, hero.Level, 1, HeroProgressChangeReason.Prestige));
             }
+            save.ResetAdventureLevels(ProducerSystem.Instance?.GetProducersByBuildingId("mine") ?? new());
+            foreach (var change in previousLevels)
+                EventBus.Publish(change);
         }
 
         private static long ApplyRewardMultiplier(TerritoryDefinition territory, long baseReward)

@@ -15,14 +15,17 @@ namespace IdleHeroFortress.Offline
 {
     internal sealed class OfflineExpeditionSimulator
     {
-        internal const string SupportedTerritoryId = "forgotten_forest";
         private readonly LootResolver lootResolver = new();
+
+        internal static bool CanExplore(TerritoryDefinition territory, TerritoryProgressData progress) =>
+            territory != null && progress != null && progress.IsUnlocked &&
+            !string.IsNullOrWhiteSpace(territory.TerritoryId) && territory.TerritoryId == progress.TerritoryId;
 
         internal static bool TryDungeon(SaveData save, TerritoryDefinition territory, TerritoryProgressData progress,
             HeroSpawner heroes, EnemySpawner enemies, out string result)
         {
             result = "Necesitas un ejército preparado en Forgotten Forest.";
-            if (save == null || territory?.TerritoryId != SupportedTerritoryId || progress == null ||
+            if (save == null || territory?.TerritoryId != "forgotten_forest" || progress == null ||
                 heroes?.Database == null || heroes.Board == null || !heroes.Board.IsReady ||
                 enemies == null || !enemies.SupportsOfflineSimulation || enemies.IsDeveloperSandboxActive)
                 return false;
@@ -54,7 +57,7 @@ namespace IdleHeroFortress.Offline
         internal bool Simulate(SaveData save, TerritoryDefinition territory, TerritoryProgressData progress,
             HeroSpawner heroes, EnemySpawner enemies, float availableSeconds, OfflineProgressData report, bool quick = false)
         {
-            if (territory == null || territory.TerritoryId != SupportedTerritoryId || progress == null ||
+            if (!CanExplore(territory, progress) || save == null || report == null ||
                 heroes == null || heroes.Database == null || heroes.Board == null ||
                 enemies == null || !enemies.SupportsOfflineSimulation)
                 return false;
@@ -78,7 +81,7 @@ namespace IdleHeroFortress.Offline
             var rewards = new Dictionary<ResourceType, long>();
             float startingSeconds = availableSeconds;
             int initialWave = progress.CurrentWave;
-            bool resolvedEncounter = false;
+            OfflineExpeditionSummary expedition = null;
             while (availableSeconds >= 1f && progress.CurrentWave < int.MaxValue)
             {
                 int wave = progress.CurrentWave;
@@ -95,7 +98,7 @@ namespace IdleHeroFortress.Offline
                     break;
 
                 availableSeconds -= encounterSeconds;
-                resolvedEncounter = true;
+                expedition ??= report.GetExpedition(territory, initialWave);
                 if (bossEscaped)
                 {
                     progress.EnterBossFarm(wave, territory.GetPreviousFarmableWave(wave));
@@ -105,33 +108,31 @@ namespace IdleHeroFortress.Offline
                 }
 
                 CollectRewards(territory, context, lineup, rewards);
-                report.ExpeditionHighestClearedWave = Mathf.Max(report.ExpeditionHighestClearedWave, wave);
+                expedition.HighestClearedWave = Mathf.Max(expedition.HighestClearedWave, wave);
                 if (progress.IsFarming && !context.IsBoss)
                 {
-                    report.FarmVictories++;
+                    expedition.FarmVictories++;
                     progress.RegisterFarmVictory();
                     if (progress.FarmVictoriesSinceBossFailure >= Mathf.Max(1, territory.FarmVictoriesBeforeBossRetry))
                         progress.BeginBossRetry();
                 }
                 else
                 {
-                    report.WavesCleared++;
+                    expedition.WavesCleared++;
                     if (context.IsBoss && progress.IsFarming)
                         progress.ClearBossBlock(wave);
                     progress.RegisterWaveReached(wave + 1);
                 }
             }
 
-            if (!resolvedEncounter)
+            if (expedition == null)
                 return false;
 
             save.Balance.Current.Seconds += startingSeconds - availableSeconds;
-            if (report.ExpeditionStartWave == 0)
-                report.ExpeditionStartWave = initialWave;
-            report.ExpeditionCurrentWave = progress.CurrentWave;
-            report.BlockedBossWave = progress.IsFarming ? progress.BlockedBossWave : 0;
+            expedition.CurrentWave = progress.CurrentWave;
+            expedition.BlockedBossWave = progress.IsFarming ? progress.BlockedBossWave : 0;
             foreach (var reward in rewards)
-                report.AddExpeditionResource(reward.Key, reward.Value);
+                report.AddExpeditionResource(expedition, reward.Key, reward.Value);
             return true;
         }
 
@@ -229,6 +230,15 @@ namespace IdleHeroFortress.Offline
                     var scaling = enemy.Prefab.GetComponent<EnemyScalingComponent>();
                     AddReward(rewards, ResourceType.Gold, scaling != null ? scaling.GetScaledGold(enemy, context) : enemy.GoldReward);
                 }
+            }
+
+            if (territory.EncounterLootTable == null && (!context.IsBoss || territory.BossBonusLootTable == null))
+            {
+                var fallback = TerritoryEncounterRewardResolver.BuildLegacyRewardBundle(territory, encounter);
+                if (fallback != null)
+                    foreach (var reward in fallback.Rewards)
+                        AddReward(rewards, reward.ResourceType, reward.Amount);
+                return;
             }
 
             CollectTable(territory.EncounterLootTable, LootContextBuilder.FromEncounterCompletion(encounter, "TerritoryCompletion"), rewards);

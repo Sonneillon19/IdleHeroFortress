@@ -12,6 +12,19 @@ namespace IdleHeroFortress.Progression.Territories
     {
         public TerritoryDefinition DefaultTerritory;
         public List<TerritoryDefinition> Territories = new();
+        public const int RequiredClearedWave = 1000;
+
+        public TerritoryDefinition Previous(TerritoryDefinition territory)
+        {
+            TerritoryDefinition previous = null;
+            foreach (var current in Territories)
+            {
+                if (current == null) continue;
+                if (current == territory) return previous;
+                previous = current;
+            }
+            return null;
+        }
 
         public TerritoryDefinition GetById(string territoryId)
         {

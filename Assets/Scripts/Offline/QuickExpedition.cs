@@ -8,6 +8,7 @@ using IdleHeroFortress.Gameplay.Expedition;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
+using IdleHeroFortress.UI.Formatting;
 using UnityEngine;
 
 namespace IdleHeroFortress.Offline
@@ -27,6 +28,8 @@ namespace IdleHeroFortress.Offline
             public float Hours;
             public TerritoryProgressData Progress;
             public OfflineProgressData Report;
+            public OfflineExpeditionSummary Expedition => Report.Expeditions.Count == 0 ? null : Report.Expeditions[0];
+            public bool HasVictories => Expedition != null && (Expedition.WavesCleared > 0 || Expedition.FarmVictories > 0);
             public BossStall Stall;
             public double SimulatedSeconds;
         }
@@ -46,8 +49,8 @@ namespace IdleHeroFortress.Offline
             TerritoryProgressData original = manager?.ActiveProgress;
             if (current == null || original == null)
                 return Fail("La partida todavía no está lista.", out error);
-            if (territory == null || territory.TerritoryId != OfflineExpeditionSimulator.SupportedTerritoryId)
-                return Fail("Exploración rápida está disponible en Forgotten Forest.", out error);
+            if (!OfflineExpeditionSimulator.CanExplore(territory, original))
+                return Fail("El territorio activo todavía no está disponible.", out error);
 
             HeroSpawner heroes = UnityEngine.Object.FindAnyObjectByType<HeroSpawner>();
             EnemySpawner enemies = UnityEngine.Object.FindAnyObjectByType<EnemySpawner>();
@@ -58,7 +61,7 @@ namespace IdleHeroFortress.Offline
             SaveData snapshot = current.CreateSnapshot();
             TerritoryProgressData progress = snapshot.GetTerritoryProgress(territory.TerritoryId);
             if (progress == null)
-                return Fail("La partida no tiene progreso guardado para Forgotten Forest.", out error);
+                return Fail($"La partida no tiene progreso guardado para {territory.DisplayName}.", out error);
             if (snapshot.Army.SelectedHeroIds.Count == 0)
                 return Fail("Añade al menos un héroe al ejército.", out error);
 
@@ -67,7 +70,7 @@ namespace IdleHeroFortress.Offline
                 Source = current,
                 Inputs = CaptureInputs(current, original),
                 TerritoryId = territory.TerritoryId,
-                TerritoryName = territory.DisplayName,
+                TerritoryName = string.IsNullOrWhiteSpace(territory.DisplayName) ? territory.TerritoryId : territory.DisplayName,
                 StartingWave = progress.CurrentWave,
                 Hours = hours,
                 Progress = progress,
@@ -101,7 +104,7 @@ namespace IdleHeroFortress.Offline
                 manager.ActiveTerritory?.TerritoryId != preview.TerritoryId ||
                 !string.Equals(preview.Inputs, CaptureInputs(live, liveProgress), StringComparison.Ordinal))
                 return Fail("La expedición o la formación cambió. Vuelve a calcular la vista previa.", out error);
-            if (preview.Report.WavesCleared == 0 && preview.Report.FarmVictories == 0)
+            if (!preview.HasVictories)
                 return Fail("La formación no ganó ningún combate. La recarga sigue disponible.", out error);
 
             SaveData candidate = live.CreateSnapshot();
@@ -154,9 +157,9 @@ namespace IdleHeroFortress.Offline
             {
                 $"<b>{preview.TerritoryName} · {preview.Hours:0.##} h simuladas</b>",
                 $"Oleada {preview.StartingWave:N0} → {preview.Progress.CurrentWave:N0}",
-                $"Oleadas superadas: {preview.Report.WavesCleared:N0} · Farmeo: {preview.Report.FarmVictories:N0}",
-                preview.Report.ExpeditionHighestClearedWave > 0
-                    ? $"Mayor oleada vencida: {preview.Report.ExpeditionHighestClearedWave:N0}"
+                $"Oleadas superadas: {preview.Expedition?.WavesCleared ?? 0:N0} · Farmeo: {preview.Expedition?.FarmVictories ?? 0:N0}",
+                preview.Expedition?.HighestClearedWave > 0
+                    ? $"Mayor oleada vencida: {preview.Expedition.HighestClearedWave:N0}"
                     : "Sin oleadas vencidas."
             };
             if (preview.Progress.IsFarming)
@@ -168,7 +171,7 @@ namespace IdleHeroFortress.Offline
                 lines.Add("Sin recursos.");
             else
                 lines.Add(string.Join(" · ", preview.Report.Rewards.ConvertAll(entry =>
-                    $"+{entry.AmountProduced:N0} {ResourceName(entry.ResourceType)}")));
+                    $"+{ResourceAmountFormatter.FormatAmount(entry.AmountProduced)} {ResourceName(entry.ResourceType)}")));
             return string.Join("\n", lines);
         }
 

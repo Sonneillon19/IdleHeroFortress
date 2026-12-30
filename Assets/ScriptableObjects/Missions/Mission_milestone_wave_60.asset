@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_wave_60
   DisplayName: Más allá del bosque
-  Description: Alcanza la oleada 60.
+  Description: Alcanza la oleada 60 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
-  SortOrder: 30
+  SortOrder: 55
   ObjectiveType: 1
-  TargetId:
+  TargetId: forgotten_forest
   RequiredAmount: 60
   StartsUnlocked: 1
   RequiredFortressRating: 0

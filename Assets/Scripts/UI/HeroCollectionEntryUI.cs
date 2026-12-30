@@ -30,6 +30,7 @@ namespace IdleHeroFortress.UI
         [SerializeField] private GameObject rosterSelectedIndicator;
 
         private HeroDefinition heroDefinition;
+        internal Button RosterButton => rosterButton;
         private Action<HeroDefinition> onSelected;
         private Action<HeroDefinition> onUpgradeRequested;
         private Action<HeroDefinition> onRosterToggleRequested;
@@ -102,11 +103,11 @@ namespace IdleHeroFortress.UI
                 }
             }
             if (powerText != null)
-                powerText.text = $"Poder {CombatPowerCalculator.CalculateHeroPower(definition, level):N0}";
-            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, UpgradeBatch.Quantity);
+                powerText.text = $"Poder {ResourceAmountFormatter.FormatAmount(CombatPowerCalculator.CalculateHeroPower(definition, level))}";
+            int count = HeroRuntimeStatsCalculator.GetBatchCount(definition, level, UpgradeBatch.Quantity);
             upgradeCost = HeroRuntimeStatsCalculator.GetBatchCost(definition, level, count);
             if (upgradeButtonText != null)
-                upgradeButtonText.text = count == 0 ? "Nivel máximo" : $"Mejorar x{count}\n<size=85%>{upgradeCost:N0} oro</size>";
+                upgradeButtonText.text = count == 0 ? "Nivel máximo" : $"Mejorar x{count}\n<size=85%>{ResourceAmountFormatter.FormatAmount(upgradeCost)} oro</size>";
             if (upgradeButton != null)
                 upgradeButton.interactable = upgradeCallback != null && upgradeCost > 0 && upgradeCost <= (GoldSystem.Instance?.GetCurrentGold() ?? 0);
             if (portraitImage != null)

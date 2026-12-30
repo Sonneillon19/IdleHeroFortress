@@ -179,7 +179,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
             }
         }
 
-        private static RewardBundle BuildLegacyRewardBundle(
+        internal static RewardBundle BuildLegacyRewardBundle(
             TerritoryDefinition territory,
             EncounterRuntime encounter)
         {

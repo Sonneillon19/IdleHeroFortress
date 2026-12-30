@@ -9,6 +9,22 @@ namespace IdleHeroFortress.Save
     {
         public List<EquipmentInstanceData> Inventory = new();
         public List<HeroEquipmentData> HeroLoadouts = new();
+        [NonSerialized] private string activeTerritory;
+
+        internal void SetActiveTerritory(string territoryId)
+        {
+            if (string.IsNullOrWhiteSpace(territoryId) || activeTerritory == territoryId) return;
+            activeTerritory = territoryId;
+            // Old saves had one global loadout. Keep it in the territory where it was used.
+            if (HeroLoadouts == null) return;
+            foreach (var loadout in HeroLoadouts)
+                if (loadout != null && loadout.HeroId != PlayerProfileData.EquipmentOwner &&
+                    string.IsNullOrEmpty(loadout.TerritoryId))
+                    loadout.TerritoryId = territoryId;
+        }
+
+        internal string ScopeFor(string heroId) =>
+            heroId == PlayerProfileData.EquipmentOwner ? string.Empty : activeTerritory ?? string.Empty;
 
         public void EnsureDefaults()
         {
@@ -57,7 +73,7 @@ namespace IdleHeroFortress.Save
 
             foreach (HeroEquipmentData loadout in HeroLoadouts)
             {
-                if (loadout != null && loadout.HeroId == heroId)
+                if (loadout != null && loadout.HeroId == heroId && loadout.TerritoryId == ScopeFor(heroId))
                     return loadout;
             }
 
@@ -75,7 +91,8 @@ namespace IdleHeroFortress.Save
 
             HeroEquipmentData created = new HeroEquipmentData
             {
-                HeroId = heroId.Trim()
+                HeroId = heroId.Trim(),
+                TerritoryId = ScopeFor(heroId)
             };
             created.EnsureDefaults();
             HeroLoadouts.Add(created);
@@ -117,8 +134,8 @@ namespace IdleHeroFortress.Save
 
         private void SanitizeLoadouts()
         {
-            HashSet<string> seenHeroes = new();
-            HashSet<string> globallyEquippedInstances = new();
+            HashSet<(string, string)> seenHeroes = new();
+            Dictionary<string, HashSet<string>> equippedByTerritory = new();
 
             for (int index = HeroLoadouts.Count - 1; index >= 0; index--)
             {
@@ -130,14 +147,17 @@ namespace IdleHeroFortress.Save
                 }
 
                 loadout.HeroId = loadout.HeroId.Trim();
-                if (!seenHeroes.Add(loadout.HeroId))
+                loadout.TerritoryId ??= string.Empty;
+                if (!seenHeroes.Add((loadout.TerritoryId, loadout.HeroId)))
                 {
                     HeroLoadouts.RemoveAt(index);
                     continue;
                 }
 
                 loadout.EnsureDefaults();
-                loadout.RemoveInvalidAssignments(this, globallyEquippedInstances);
+                if (!equippedByTerritory.TryGetValue(loadout.TerritoryId, out var equipped))
+                    equippedByTerritory.Add(loadout.TerritoryId, equipped = new HashSet<string>());
+                loadout.RemoveInvalidAssignments(this, equipped);
             }
         }
     }
@@ -201,6 +221,7 @@ namespace IdleHeroFortress.Save
     public sealed class HeroEquipmentData
     {
         public string HeroId;
+        public string TerritoryId;
         public List<EquippedEquipmentSlotData> Slots = new();
 
         public void EnsureDefaults()
@@ -256,7 +277,7 @@ namespace IdleHeroFortress.Save
 
         internal void RemoveInvalidAssignments(
             EquipmentSaveData equipmentSave,
-            HashSet<string> globallyEquippedInstances
+            HashSet<string> equippedInstances
         )
         {
             for (int index = Slots.Count - 1; index >= 0; index--)
@@ -264,7 +285,7 @@ namespace IdleHeroFortress.Save
                 EquippedEquipmentSlotData assignment = Slots[index];
                 if (assignment == null ||
                     !equipmentSave.ContainsInventoryInstance(assignment.InstanceId) ||
-                    !globallyEquippedInstances.Add(assignment.InstanceId))
+                    !equippedInstances.Add(assignment.InstanceId))
                 {
                     Slots.RemoveAt(index);
                 }

@@ -2,6 +2,7 @@ using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Progression.Prestige;
 using IdleHeroFortress.UI.Framework;
+using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -69,8 +70,8 @@ namespace IdleHeroFortress.UI.Prestige
             if (cycleBestWaveText != null) cycleBestWaveText.text = $"Récord del ciclo: {preview.CycleBestWave:N0}";
             if (historicalBestWaveText != null) historicalBestWaveText.text = $"Récord histórico: {preview.HistoricalBestWave:N0}";
             if (prestigeCountText != null) prestigeCountText.text = $"Renacimientos: {preview.PrestigeCount:N0}";
-            if (currencyBalanceText != null) currencyBalanceText.text = $"{preview.CurrencyName}: {preview.CurrentCurrency:N0}";
-            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"+{preview.Reward:N0} {preview.CurrencyName}" : "Renacer bloqueado";
+            if (currencyBalanceText != null) currencyBalanceText.text = $"{preview.CurrencyName}: {ResourceAmountFormatter.FormatAmount(preview.CurrentCurrency)}";
+            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"+{ResourceAmountFormatter.FormatAmount(preview.Reward)} {preview.CurrencyName}" : "Renacer bloqueado";
             if (nextRewardHintText != null) nextRewardHintText.text = preview.CanPrestige
                 ? $"La recompensa aumenta en la oleada {preview.NextRewardWave:N0}."
                 : settings != null ? $"Alcanza la oleada {settings.SafeMinimumCycleWave:N0} en este ciclo." : string.Empty;
@@ -98,7 +99,7 @@ namespace IdleHeroFortress.UI.Prestige
                 return;
 
             if (confirmationText != null)
-                confirmationText.text = $"¿Renacer por +{preview.Reward:N0} {preview.CurrencyName}?\nLa oleada, los héroes y los mineros vuelven a 1. Pierdes el oro.";
+                confirmationText.text = $"¿Renacer por +{ResourceAmountFormatter.FormatAmount(preview.Reward)} {preview.CurrencyName}?\nLa oleada, los héroes y los mineros vuelven a 1. Pierdes el oro.";
             if (confirmationPanel != null) confirmationPanel.SetActive(true);
         }
 

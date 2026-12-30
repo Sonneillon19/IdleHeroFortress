@@ -74,13 +74,23 @@ namespace IdleHeroFortress.Characters.Runtime
 
         private static int PriceForLevel(HeroRarityStats stats, int level, float multiplier)
         {
-            return Mathf.Max(1, Mathf.RoundToInt(stats.UpgradeCostPerLevel * Mathf.Max(1, level) * multiplier));
+            double price = stats.UpgradeCostPerLevel * (double)Mathf.Max(1, level) * multiplier;
+            return (int)System.Math.Clamp(System.Math.Round(price * UpgradeBatch.LateGameMultiplier(level)), 1d, int.MaxValue);
         }
 
         public static int CalculateUpgradeCost(HeroDefinition definition, int level)
         {
             HeroRarityStats stats = definition != null ? definition.Stats : HeroRarityTable.Get(HeroRarity.Common);
             return PriceForLevel(stats, level, 1f);
+        }
+
+        public static int GetBatchCount(HeroDefinition definition, int level, int quantity)
+        {
+            if (definition == null) return 0;
+            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, quantity);
+            HeroRarityStats stats = definition.Stats;
+            float multiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
+            return UpgradeBatch.CountWithinWallet(level, count, current => PriceForLevel(stats, current, multiplier));
         }
 
         public static long GetBatchCost(HeroDefinition definition, int level, int quantity)

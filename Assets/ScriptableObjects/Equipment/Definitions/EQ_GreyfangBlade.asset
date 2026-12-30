@@ -17,6 +17,7 @@ MonoBehaviour:
   description: Botín exclusivo de Colmillo Gris en Forgotten Forest.
   slot: 10
   baseRarity: 30
+  excludeFromChests: 1
   maxLevel: 100
   baseStats:
   - statType: 20

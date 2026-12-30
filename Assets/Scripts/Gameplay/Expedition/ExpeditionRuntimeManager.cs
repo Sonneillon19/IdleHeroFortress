@@ -1,4 +1,6 @@
 using System.Collections;
+using IdleHeroFortress.Army;
+using IdleHeroFortress.Characters;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Managers;
@@ -49,6 +51,9 @@ namespace IdleHeroFortress.Gameplay.Expedition
             if (!territoryManager.IsUnlocked(territoryId))
                 return Fail("The selected territory is locked.");
 
+            if (territoryManager.ActiveTerritory?.TerritoryId == territoryId)
+                return Fail("Ya estás en este territorio.");
+
             return BeginTransition(TravelRoutine(territoryId));
         }
 
@@ -86,10 +91,13 @@ namespace IdleHeroFortress.Gameplay.Expedition
             TerritoryManager manager = TerritoryManager.Instance;
             if (manager == null || !manager.TrySetActiveTerritory(territoryId))
             {
+                RestartWaveRuntime();
                 FinishWithFailure("The active territory could not be changed.");
                 yield break;
             }
 
+            HeroSelectionManager.Instance?.ClearSelection();
+            ArmyManager.Instance?.RefreshFromSave("TerritoryTravel");
             yield return null;
             if (!RestartWaveRuntime())
             {
@@ -104,6 +112,9 @@ namespace IdleHeroFortress.Gameplay.Expedition
         {
             IsTransitioning = true;
             CancelCurrentEncounter("Save runtime rebuild started.");
+            HeroSelectionManager.Instance?.ClearSelection();
+            // The new save replaces the entire roster, including an empty first-run army.
+            ArmyManager.Instance?.RefreshFromSave("SaveRebuilt");
             yield return WaitForCleanupFrames();
 
             TerritoryManager manager = TerritoryManager.Instance;
