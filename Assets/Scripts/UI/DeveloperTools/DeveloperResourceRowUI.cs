@@ -15,14 +15,18 @@ namespace IdleHeroFortress.UI.DeveloperTools
         [SerializeField] private Button setButton;
 
         private ResourceType resourceType;
-        private Action<ResourceType, int, bool> operationRequested;
+        private Action<ResourceType, long, bool> operationRequested;
 
-        public void Bind(ResourceType type, Action<ResourceType, int, bool> callback)
+        public void Bind(ResourceType type, Action<ResourceType, long, bool> callback)
         {
             resourceType = type;
             operationRequested = callback;
             if (nameText != null) nameText.text = type.ToString();
-            if (valueInput != null && string.IsNullOrWhiteSpace(valueInput.text)) valueInput.text = "1000";
+            if (valueInput != null)
+            {
+                if (type == ResourceType.Gold) valueInput.characterLimit = 19;
+                if (string.IsNullOrWhiteSpace(valueInput.text)) valueInput.text = "1000";
+            }
 
             addButton?.onClick.RemoveAllListeners();
             setButton?.onClick.RemoveAllListeners();
@@ -33,13 +37,13 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         public void RefreshAmount()
         {
-            int amount = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(resourceType) : 0;
+            long amount = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(resourceType) : 0;
             if (amountText != null) amountText.text = amount.ToString("N0");
         }
 
         private void Request(bool setExact)
         {
-            if (valueInput == null || !int.TryParse(valueInput.text, out int value))
+            if (valueInput == null || !long.TryParse(valueInput.text, out long value))
                 return;
             operationRequested?.Invoke(resourceType, value, setExact);
         }

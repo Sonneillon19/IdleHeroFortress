@@ -24,6 +24,11 @@ namespace IdleHeroFortress.UI
         [SerializeField] private float displaySeconds = 18f;
 
         private GameObject panel;
+        private Button retryButton;
+        private TMP_Text retryText;
+        private int retryWave;
+        private int farmWave;
+        private Combat.WaveManager waves;
         private TMP_Text headline;
         private TMP_Text status;
         private SaveData shownFor;
@@ -59,6 +64,39 @@ namespace IdleHeroFortress.UI
             CreateButton("Revisar equipo", OpenEquipment, new Vector2(.51f, .07f), new Vector2(.975f, .40f), false);
             CreateButton("×", Dismiss, new Vector2(.905f, .70f), new Vector2(.98f, .97f), false);
             panel.SetActive(false);
+
+            waves = FindAnyObjectByType<Combat.WaveManager>();
+            retryButton = CreateButton("Volver a intentar", Retry, new Vector2(.18f, 1f), new Vector2(.82f, 1f), true);
+            var retryRect = (RectTransform)retryButton.transform;
+            retryRect.SetParent(transform, false);
+            retryRect.offsetMin = new Vector2(0f, -ResponsiveCombatLayout.CombatHeight + 12f);
+            retryRect.offsetMax = new Vector2(0f, -ResponsiveCombatLayout.CombatHeight + 112f);
+            retryText = retryButton.GetComponentInChildren<TMP_Text>(true);
+            retryText.fontSizeMax = 34f;
+            retryButton.gameObject.SetActive(false);
+        }
+
+        private void Retry()
+        {
+            if (waves?.RetryDefeatedWave() == true)
+                retryButton.gameObject.SetActive(false);
+        }
+
+        private void RefreshRetry(TerritoryProgressData progress)
+        {
+            if (retryButton == null) return;
+            var screen = ScreenManager.Instance?.CurrentScreen;
+            bool visible = progress?.RequiresManualRetry == true &&
+                screen?.ScreenId != "offline_progress" && screen?.ScreenId != DeveloperTools.DeveloperToolsScreen.Id;
+            if (retryButton.gameObject.activeSelf != visible)
+                retryButton.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            retryButton.interactable = ArmyManager.Instance?.GetSelectedHeroIds()?.Count > 0;
+            if (retryWave == progress.PendingRetryWave && farmWave == progress.FarmWave) return;
+            retryWave = progress.PendingRetryWave;
+            farmWave = progress.FarmWave;
+            retryText.text = $"Farmeo en la oleada {farmWave}\nVolver a intentar la oleada {retryWave}";
         }
 
         private void OnEnable()
@@ -70,6 +108,7 @@ namespace IdleHeroFortress.UI
         {
             EventBus.Unsubscribe<BossEscapedEvent>(OnBossEscaped);
             Dismiss();
+            if (retryButton != null) retryButton.gameObject.SetActive(false);
         }
 
         private void OnBossEscaped(BossEscapedEvent evt)
@@ -91,8 +130,9 @@ namespace IdleHeroFortress.UI
 
         private void Update()
         {
-            if (shownFor == null) return;
             TerritoryProgressData progress = TerritoryManager.Instance?.ActiveProgress;
+            RefreshRetry(progress);
+            if (shownFor == null) return;
             if (shownFor != SaveManager.Instance?.CurrentSave || progress == null ||
                 progress.TerritoryId != territoryId || !progress.IsFarming || progress.BlockedBossWave != bossWave)
             {
@@ -175,7 +215,7 @@ namespace IdleHeroFortress.UI
             return label;
         }
 
-        private void CreateButton(string caption, UnityEngine.Events.UnityAction action, Vector2 min, Vector2 max, bool primary)
+        private Button CreateButton(string caption, UnityEngine.Events.UnityAction action, Vector2 min, Vector2 max, bool primary)
         {
             Button button = Instantiate(buttonTemplate, panel.transform);
             button.name = caption;
@@ -190,6 +230,7 @@ namespace IdleHeroFortress.UI
             label.fontSizeMin = 20f;
             label.fontSizeMax = 32f;
             Place((RectTransform)button.transform, min, max);
+            return button;
         }
 
         private static void Place(RectTransform rect, Vector2 min, Vector2 max)

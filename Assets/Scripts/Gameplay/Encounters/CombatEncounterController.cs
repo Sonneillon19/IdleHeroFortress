@@ -16,6 +16,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
 
         private int resolvedEnemies;
         private bool resolving;
+        private bool hadHeroes;
         private EncounterRuntime activeEncounter;
 
         private void Awake()
@@ -48,11 +49,34 @@ namespace IdleHeroFortress.Gameplay.Encounters
         {
             activeEncounter = eventData.Encounter;
             resolvedEnemies = 0;
+            hadHeroes = false;
             resolving = false;
             spawnedEnemies.Clear();
 
             if (waveManager != null && activeEncounter != null)
                 waveManager.ConfigureEncounterEnemyCount(activeEncounter.PlannedEnemies.Count);
+        }
+
+        private void LateUpdate()
+        {
+            var registry = CombatRegistry.Instance;
+            if (resolving || activeEncounter?.State != EncounterState.Running ||
+                waveManager?.ActiveProgress == null || registry == null)
+                return;
+
+            if (registry.HeroCount > 0)
+            {
+                hadHeroes = true;
+                return;
+            }
+
+            // Empty formations and the initial deployment frame are not defeats.
+            if (!hadHeroes || Army.ArmyManager.Instance?.GetSelectedHeroIds()?.Count is not > 0)
+                return;
+
+            resolving = true;
+            if (EncounterDirector.Instance?.FailCurrentEncounter(resolvedEnemies, "All heroes defeated.") != null)
+                waveManager.HandleDefeat();
         }
 
         private void OnEncounterEnemySpawned(EncounterEnemySpawnedEvent eventData)
@@ -65,6 +89,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
             }
 
             spawnedEnemies.Add(eventData.EnemyObject);
+            hadHeroes |= CombatRegistry.Instance?.HeroCount > 0;
         }
 
         private void OnEncounterResolved(EncounterResolvedEvent eventData)

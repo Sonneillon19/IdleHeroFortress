@@ -87,6 +87,8 @@ namespace IdleHeroFortress.Gameplay.Encounters
             bossHealthMultiplier = ResolveModifier(
                 MetaModifierType.BossHealthMultiplier,
                 territory.GetModifier(TerritoryModifierType.BossHealthMultiplier, 1f));
+            if (IsBoss)
+                bossHealthMultiplier *= territory.GetBossHealthCurve(waveNumber);
             bossTimerMultiplier = territory.GetModifier(
                 TerritoryModifierType.BossTimerMultiplier,
                 1f);

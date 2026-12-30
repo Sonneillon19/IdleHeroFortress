@@ -28,9 +28,12 @@ namespace IdleHeroFortress.UI
         [SerializeField] private BarracksScreen barracks;
         [SerializeField] private HeroEquipmentScreen equipmentScreen;
         [SerializeField] private GameObject details;
+        private HeroCatalogPopup catalog;
 
         private void OnEnable()
         {
+            if (catalog == null && heroDatabase != null && collectionTitle != null && rosterCountText != null && barracks != null)
+                catalog = new HeroCatalogPopup(heroDatabase, collectionTitle, rosterCountText, barracks.transform);
             EventBus.Subscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
             EventBus.Subscribe<HeroStateChangedEvent>(HandleHeroReward);
             EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
@@ -40,6 +43,7 @@ namespace IdleHeroFortress.UI
 
         private void OnDisable()
         {
+            catalog?.Close();
             ShowDetails(false);
             EventBus.Unsubscribe<HeroLevelChangedEvent>(HandleHeroLevelChanged);
             EventBus.Unsubscribe<HeroStateChangedEvent>(HandleHeroReward);
@@ -60,8 +64,9 @@ namespace IdleHeroFortress.UI
 
             int? slot = barracks?.ChoosingSlot;
             if (collectionTitle != null)
-                collectionTitle.text = slot.HasValue ? $"Elegir para el puesto {slot.Value + 1}" : "Colección";
+                collectionTitle.text = slot.HasValue ? $"Elegir para el puesto {slot.Value + 1}" : "Mis héroes";
             if (rosterCountText != null) rosterCountText.text = $"{selectedCount}/{max} en combate";
+            catalog?.Refresh(saveData);
 
             foreach (HeroDefinition hero in heroDatabase.Heroes)
             {

@@ -1,5 +1,6 @@
 using System.Collections;
 using IdleHeroFortress.Characters;
+using IdleHeroFortress.Combat;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using UnityEngine;
@@ -19,8 +20,37 @@ namespace IdleHeroFortress.Army
         [SerializeField] private bool clearBoardBeforeDeploy = true;
         [SerializeField] private bool redeployWhenArmyChanges = true;
 
-        private void OnEnable() => EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
-        private void OnDisable() => EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
+        private void OnEnable()
+        {
+            EventBus.Subscribe<ArmyChangedEvent>(HandleArmyChanged);
+            EventBus.Subscribe<EncounterPreparedEvent>(PrepareFormation);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<ArmyChangedEvent>(HandleArmyChanged);
+            EventBus.Unsubscribe<EncounterPreparedEvent>(PrepareFormation);
+        }
+
+        private void PrepareFormation(EncounterPreparedEvent evt)
+        {
+            if (evt.Encounter?.Context.IsCombat != true || boardManager?.IsReady != true) return;
+
+            foreach (var slot in boardManager.Slots)
+            {
+                if (!slot.IsOccupied) continue;
+                var hero = slot.CurrentHero;
+                if (hero == null || !hero.TryGetComponent<HealthComponent>(out var health) || !health.IsAlive)
+                {
+                    DeployActiveArmy();
+                    return;
+                }
+
+                health.ResetHealth();
+                hero.GetComponent<AutoAttackComponent>()?.ResetCooldown();
+                hero.GetComponent<HeroSkillComponent>()?.ResetCooldown();
+            }
+        }
 
         private IEnumerator Start()
         {

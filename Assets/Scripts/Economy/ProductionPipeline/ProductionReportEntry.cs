@@ -10,7 +10,8 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
         public string ProducerName;
         public string BuildingId;
         public ResourceType ResourceType;
-        public int AmountProduced;
+        public long AmountProduced;
+        // Older pending rewards stored the part above int.MaxValue separately.
         public long Overflow;
         public long GrossAmount => AmountProduced + Overflow;
         public float SecondsWorked;
@@ -40,8 +41,8 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
 
         internal void SetGrossAmount(long amount)
         {
-            AmountProduced = (int)Math.Min(int.MaxValue, amount);
-            Overflow = amount - AmountProduced;
+            AmountProduced = amount;
+            Overflow = 0;
         }
     }
 }

@@ -110,7 +110,10 @@ namespace IdleHeroFortress.Characters
                     continue;
 
                 if (slot.CurrentHero != null)
+                {
+                    slot.CurrentHero.SetActive(false);
                     Destroy(slot.CurrentHero);
+                }
 
                 slot.ClearSlot();
             }

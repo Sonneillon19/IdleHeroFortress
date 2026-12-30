@@ -31,7 +31,7 @@ namespace IdleHeroFortress.Economy.Resources
             EnsureResourceSaveData();
         }
 
-        public int GetAmount(ResourceType resourceType)
+        public long GetAmount(ResourceType resourceType)
         {
             SaveData saveData = GetOrCreateSaveData();
 
@@ -41,7 +41,7 @@ namespace IdleHeroFortress.Economy.Resources
             return saveData.GetResourceAmount(resourceType);
         }
 
-        public bool CanSpend(ResourceType resourceType, int amount)
+        public bool CanSpend(ResourceType resourceType, long amount)
         {
             return amount > 0 && GetAmount(resourceType) >= amount;
         }
@@ -56,8 +56,8 @@ namespace IdleHeroFortress.Economy.Resources
             if (saveData == null)
                 return;
 
-            int previousAmount = saveData.GetResourceAmount(resourceType);
-            int newAmount = saveData.CreditResource(resourceType, amount, out long lost);
+            long previousAmount = saveData.GetResourceAmount(resourceType);
+            long newAmount = saveData.CreditResource(resourceType, amount, out long lost);
             saveData.Balance.Current.LiveLost += lost;
             if (newAmount == previousAmount) return;
 
@@ -66,7 +66,7 @@ namespace IdleHeroFortress.Economy.Resources
             Debug.Log($"[ResourceSystem] Added {newAmount - previousAmount} {resourceType}. Total: {newAmount}");
         }
 
-        public bool TrySpend(ResourceType resourceType, int amount)
+        public bool TrySpend(ResourceType resourceType, long amount)
         {
             if (amount <= 0)
                 return false;
@@ -76,7 +76,7 @@ namespace IdleHeroFortress.Economy.Resources
             if (saveData == null)
                 return false;
 
-            int previousAmount = saveData.GetResourceAmount(resourceType);
+            long previousAmount = saveData.GetResourceAmount(resourceType);
 
             if (previousAmount < amount)
             {
@@ -84,7 +84,7 @@ namespace IdleHeroFortress.Economy.Resources
                 return false;
             }
 
-            int newAmount = previousAmount - amount;
+            long newAmount = previousAmount - amount;
             saveData.SetResourceAmount(resourceType, newAmount);
 
             PublishResourceChanged(resourceType, previousAmount, newAmount);
@@ -94,15 +94,15 @@ namespace IdleHeroFortress.Economy.Resources
             return true;
         }
 
-        public void SetAmount(ResourceType resourceType, int amount)
+        public void SetAmount(ResourceType resourceType, long amount)
         {
             SaveData saveData = GetOrCreateSaveData();
 
             if (saveData == null)
                 return;
 
-            int safeAmount = Mathf.Max(0, amount);
-            int previousAmount = saveData.GetResourceAmount(resourceType);
+            long safeAmount = SaveData.ClampResourceAmount(resourceType, amount);
+            long previousAmount = saveData.GetResourceAmount(resourceType);
 
             if (previousAmount == safeAmount)
                 return;
@@ -140,7 +140,7 @@ namespace IdleHeroFortress.Economy.Resources
             return SaveManager.Instance.CurrentSave;
         }
 
-        internal void PublishResourceChanged(ResourceType resourceType, int previousAmount, int newAmount)
+        internal void PublishResourceChanged(ResourceType resourceType, long previousAmount, long newAmount)
         {
             EventBus.Publish(new ResourceChangedEvent(resourceType, previousAmount, newAmount));
 

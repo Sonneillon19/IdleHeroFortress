@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: EQ_Armor_LeatherArmor
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.EquipmentDefinition
   equipmentId: armor_leather_armor
-  displayName: Leather Armor
-  description: Lightweight armor offering basic protection.
+  displayName: Armadura de cuero
+  description: Una coraza ligera para los primeros combates.
   slot: 30
   baseRarity: 10
   maxLevel: 100

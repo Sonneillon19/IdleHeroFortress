@@ -42,6 +42,8 @@ namespace IdleHeroFortress.Progression.Territories
         [Tooltip("Use the order of the Bosses list. Retries keep the same boss.")]
         public bool RotateBossesInOrder;
         [Min(0)] public int BossHealthPerRotation;
+        [Min(0f)] public float BossHealthGrowthPerWave;
+        [Min(0f)] public float BossHealthGrowthAfterWave100;
 
         [Header("Enemy Pools")]
         public List<EnemyDefinition> NormalEnemies = new();
@@ -82,6 +84,13 @@ namespace IdleHeroFortress.Progression.Territories
 
         internal int GetBossEncounterIndex(int waveNumber) =>
             Mathf.Max(0, waveNumber / Mathf.Max(2, BossInterval) - 1);
+
+        internal float GetBossHealthCurve(int waveNumber)
+        {
+            int earlyWaves = Mathf.Clamp(waveNumber - 40, 0, 60);
+            int laterWaves = Mathf.Max(0, waveNumber - 100);
+            return 1f + earlyWaves * BossHealthGrowthPerWave + laterWaves * BossHealthGrowthAfterWave100;
+        }
 
         internal double GetBossRotationHealthBonus(int waveNumber)
         {

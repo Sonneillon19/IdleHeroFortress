@@ -14,6 +14,8 @@ namespace IdleHeroFortress.Combat
 
         private float attackTimer;
 
+        internal void ResetCooldown() => attackTimer = 0f;
+
         private void Update()
         {
             if (selfHealth == null || autoTarget == null)

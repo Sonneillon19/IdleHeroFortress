@@ -20,13 +20,13 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: cda69a3e655e4fe47906867aa4d74326, type: 3}
   lockedIcon: {fileID: 0}
   resourceType: 0
-  baseProductionPerSecond: 120
-  productionGrowthPerLevel: 0.2
+  baseProductionPerSecond: 300
+  productionGrowthPerLevel: 1.42105263
   upgradeCostResource: 0
-  baseUpgradeCost: 7500
-  upgradeCostGrowth: 1.35
+  baseUpgradeCost: 37632
+  upgradeCostGrowth: 1.15
   extraCostPerLevelAfter100: 100
   maxLevel: 5000
   startsUnlocked: 0
   unlockCostResource: 0
-  unlockCost: 25000
+  unlockCost: 33600

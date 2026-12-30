@@ -16,6 +16,8 @@ namespace IdleHeroFortress.Characters
         private float skillTimer;
         private HealthComponent selfHealth;
 
+        internal void ResetCooldown() => skillTimer = 0f;
+
         private void Awake()
         {
             if (heroUnit == null)

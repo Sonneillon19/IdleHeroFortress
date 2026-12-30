@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: ForgeRecipe_IronSword
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Forge.Recipes.ForgeRecipeDefinition
   recipeId: craft_iron_sword
-  displayName: Iron Sword
-  description: A reliable weapon forged for new adventurers.
+  displayName: Espada de hierro
+  description: Una espada de hierro para los primeros combates.
   resultDefinition: {fileID: 11400000, guid: 940819d91fd63ad42bf58fff0ede3c05, type: 2}
   overrideRarity: 0
   resultRarity: 10

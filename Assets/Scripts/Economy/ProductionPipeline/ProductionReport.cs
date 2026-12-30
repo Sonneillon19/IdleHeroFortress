@@ -24,27 +24,22 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
             entries.Add(entry);
         }
 
-        public int GetTotalForResource(ResourceType resourceType)
-        {
-            return (int)System.Math.Min(int.MaxValue, GetGrossTotal(resourceType));
-        }
-
-        internal long GetGrossTotal(ResourceType resourceType)
+        public long GetTotalForResource(ResourceType resourceType)
         {
             long total = 0;
 
             foreach (ProductionReportEntry entry in entries)
             {
                 if (entry != null && entry.ResourceType == resourceType)
-                    total += entry.GrossAmount;
+                    total += System.Math.Min(entry.GrossAmount, long.MaxValue - total);
             }
 
             return total;
         }
 
-        public int GetTotalForBuilding(string buildingId, ResourceType resourceType)
+        public long GetTotalForBuilding(string buildingId, ResourceType resourceType)
         {
-            int total = 0;
+            long total = 0;
 
             if (string.IsNullOrWhiteSpace(buildingId))
                 return total;
@@ -55,7 +50,7 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
                     continue;
 
                 if (entry.BuildingId == buildingId && entry.ResourceType == resourceType)
-                    total = (int)System.Math.Min(int.MaxValue, (long)total + entry.AmountProduced);
+                    total += System.Math.Min(entry.GrossAmount, long.MaxValue - total);
             }
 
             return total;

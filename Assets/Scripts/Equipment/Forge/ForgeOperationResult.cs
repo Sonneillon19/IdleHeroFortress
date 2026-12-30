@@ -8,12 +8,12 @@ namespace IdleHeroFortress.Equipment.Forge
         public string InstanceId { get; }
         public int PreviousLevel { get; }
         public int NewLevel { get; }
-        public int GoldAmount { get; }
+        public long GoldAmount { get; }
         public int ForgeDustAmount { get; }
         public string Message { get; }
 
         private ForgeOperationResult(bool success, ForgeOperationType operation, ForgeFailureReason failureReason,
-            string instanceId, int previousLevel, int newLevel, int goldAmount, int forgeDustAmount, string message)
+            string instanceId, int previousLevel, int newLevel, long goldAmount, int forgeDustAmount, string message)
         {
             Success = success;
             Operation = operation;
@@ -27,7 +27,7 @@ namespace IdleHeroFortress.Equipment.Forge
         }
 
         public static ForgeOperationResult Succeeded(ForgeOperationType operation, string instanceId,
-            int previousLevel, int newLevel, int goldAmount, int forgeDustAmount, string message)
+            int previousLevel, int newLevel, long goldAmount, int forgeDustAmount, string message)
         {
             return new ForgeOperationResult(true, operation, ForgeFailureReason.None, instanceId,
                 previousLevel, newLevel, goldAmount, forgeDustAmount, message);

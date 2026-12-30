@@ -81,7 +81,7 @@ namespace IdleHeroFortress.Characters
                 return false;
             }
 
-            if (upgradeCost > int.MaxValue || !GoldSystem.Instance.TrySpendGold((int)upgradeCost))
+            if (!GoldSystem.Instance.TrySpendGold(upgradeCost))
             {
                 Debug.LogWarning(
                     $"[HeroUpgradeSystem] Not enough gold. Required: {upgradeCost}"
@@ -89,6 +89,8 @@ namespace IdleHeroFortress.Characters
                 return false;
             }
 
+            var save = SaveManager.Instance.CurrentSave;
+            save.GetTerritoryProgress(save.ActiveTerritoryId)?.RecordGoldInvestment(upgradeCost);
             progress.Level = previousLevel + count;
             SaveManager.Instance.Save();
 

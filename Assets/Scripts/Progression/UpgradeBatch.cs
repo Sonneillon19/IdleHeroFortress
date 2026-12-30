@@ -29,18 +29,6 @@ namespace IdleHeroFortress.Progression
             return Math.Min(Math.Min(requested, MaxQuantity), maximum - level);
         }
 
-        // Late-game batches may exceed the maximum gold balance even with a full wallet.
-        internal static int CountWithinWallet(int level, int count, Func<int, int> price)
-        {
-            long total = 0;
-            for (int i = 0; i < count; i++)
-            {
-                total += price(level + i);
-                if (total > int.MaxValue) return i;
-            }
-            return count;
-        }
-
         // Charge the rounded price of each level, just as for individual purchases.
         public static long Total(int level, int count, Func<int, long> price)
         {

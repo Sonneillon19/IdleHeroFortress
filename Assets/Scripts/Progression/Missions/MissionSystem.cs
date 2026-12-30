@@ -77,7 +77,7 @@ public sealed class MissionSystem : MonoBehaviour
         int total = 0;
         foreach (var hero in heroDatabase.Heroes)
         {
-            if (hero == null || hero.ExcludeFromChests || hero.HeroPrefab == null || string.IsNullOrEmpty(hero.HeroId)) continue;
+            if (hero == null || !hero.IsCollectible) continue;
             total++;
             if (save.UnlockedHeroes.Contains(hero.HeroId) &&
                 save.FindHeroProgress(hero.HeroId)?.Level >= UpgradeBatch.MaxCharacterLevel)

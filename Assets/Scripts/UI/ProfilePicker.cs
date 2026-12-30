@@ -57,6 +57,7 @@ namespace IdleHeroFortress.UI
                 int index = i;
                 var card = ProfileScreen.Box(window, "Option", 20 + i % 2 * 452, 82 + i / 2 * 190, 436, 174, Panel);
                 options[i] = card.gameObject.AddComponent<Button>();
+                options[i].targetGraphic = card;
                 options[i].onClick.AddListener(() => Select(index));
                 previews[i] = Preview(card.transform, 14, 16, 142);
                 borders[i] = Preview(card.transform, 0, 2, 170);
@@ -137,6 +138,7 @@ namespace IdleHeroFortress.UI
             selected = index;
             for (int i = 0; i < options.Length; i++)
             {
+                if (!options[i].gameObject.activeSelf) continue;
                 options[i].image.color = i == index ? Gold : Panel;
                 captions[i].color = i == index ? Ink : Color.white;
             }

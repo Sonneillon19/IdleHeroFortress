@@ -84,7 +84,8 @@ namespace IdleHeroFortress.UI.Territories
                 float enemy = TerritoryPrestigeProgressData.EnemyMultiplier(count) - 1f;
                 float production = TerritoryPrestigeProgressData.ProductionMultiplier(total) - 1f;
                 prestigeSummary.text = $"<b>Renacer: {count:N0}</b> · Este territorio\n" +
-                    $"Héroes: +{hero:P0} daño, vida y curación · Enemigos: +{enemy:P0} vida\n" +
+                    $"Héroes: +{hero:P0} daño, vida y cura · Enemigos: +{enemy:P0} vida y daño\n" +
+                    (count > 0 ? "Jefes: −20 % de vida tras el primer Renacer\n" : string.Empty) +
                     $"Mina: +{production:P0} producción · {total:N0} renacimientos en total";
             }
 

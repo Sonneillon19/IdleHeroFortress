@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: EQ_Weapon_IronSword
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.EquipmentDefinition
   equipmentId: weapon_iron_sword
-  displayName: Iron Sword
-  description: A reliable iron sword used by new fortress warriors.
+  displayName: Espada de hierro
+  description: La primera espada de los guerreros de la fortaleza.
   slot: 10
   baseRarity: 10
   maxLevel: 100

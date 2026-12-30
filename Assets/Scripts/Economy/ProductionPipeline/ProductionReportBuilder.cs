@@ -32,11 +32,11 @@ namespace IdleHeroFortress.Economy.ProductionPipeline
                 progress.Level
             );
 
-            float totalProduced = productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
+            double totalProduced = (double)productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
             long wholeAmount = totalProduced >= long.MaxValue ? long.MaxValue : (long)System.Math.Floor(totalProduced);
 
             if (updateRemainder)
-                progress.ProductionRemainder = wholeAmount >= int.MaxValue ? 0f : totalProduced - wholeAmount;
+                progress.ProductionRemainder = wholeAmount == long.MaxValue ? 0f : (float)(totalProduced - wholeAmount);
 
             if (wholeAmount <= 0)
                 return report;

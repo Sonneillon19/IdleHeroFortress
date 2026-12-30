@@ -87,10 +87,7 @@ namespace IdleHeroFortress.Characters.Runtime
         public static int GetBatchCount(HeroDefinition definition, int level, int quantity)
         {
             if (definition == null) return 0;
-            int count = UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, quantity);
-            HeroRarityStats stats = definition.Stats;
-            float multiplier = TerritoryRuntimeModifierResolver.ResolveActive(MetaModifierType.HeroUpgradeCostMultiplier);
-            return UpgradeBatch.CountWithinWallet(level, count, current => PriceForLevel(stats, current, multiplier));
+            return UpgradeBatch.Count(level, UpgradeBatch.MaxCharacterLevel, quantity);
         }
 
         public static long GetBatchCost(HeroDefinition definition, int level, int quantity)

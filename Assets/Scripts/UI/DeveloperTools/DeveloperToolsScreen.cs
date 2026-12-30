@@ -550,11 +550,11 @@ namespace IdleHeroFortress.UI.DeveloperTools
 
         private void AddForgeResources()
         {
-            int gold = 0;
+            long gold = 0;
             int dust = 0;
             string goldText = forgeGoldInput?.text;
             string dustText = forgeDustInput?.text;
-            if ((!string.IsNullOrWhiteSpace(goldText) && (!int.TryParse(goldText, out gold) || gold < 0)) ||
+            if ((!string.IsNullOrWhiteSpace(goldText) && (!long.TryParse(goldText, out gold) || gold < 0)) ||
                 (!string.IsNullOrWhiteSpace(dustText) && (!int.TryParse(dustText, out dust) || dust < 0)) ||
                 (gold == 0 && dust == 0))
             {
@@ -646,7 +646,7 @@ namespace IdleHeroFortress.UI.DeveloperTools
             }
         }
 
-        private void ResourceOperationRequested(ResourceType type, int value, bool setExact)
+        private void ResourceOperationRequested(ResourceType type, long value, bool setExact)
         {
             DeveloperToolsService service = DeveloperToolsService.Instance;
             Execute(service == null ? DeveloperToolResult.Fail("DeveloperToolsService is unavailable.") : setExact ? service.SetResource(type, value) : service.AddResource(type, value));

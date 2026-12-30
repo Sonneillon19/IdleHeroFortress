@@ -277,7 +277,7 @@ namespace IdleHeroFortress.DeveloperTools
             int wave = TerritoryManager.Instance?.ActiveProgress?.CurrentWave ?? 0;
             var text = new StringBuilder();
             text.AppendLine($"<b>Balance · {cycle:N0} Renacer · Oleada {wave:N0}</b>");
-            text.AppendLine($"Tiempo registrado {FormatBalanceTime(current.Seconds)} · Oro {save.Gold:N0} / {int.MaxValue:N0}");
+            text.AppendLine($"Tiempo registrado {FormatBalanceTime(current.Seconds)} · Oro {save.Gold:N0} / {long.MaxValue:N0}");
             text.AppendLine($"<b>Oro perdido por límite · Total {balance.LifetimeLost:N0}</b>");
             text.AppendLine($"Este ciclo · En vivo {current.LiveLost:N0} · Offline {current.OfflineLost:N0} · Exploración {current.QuickLost:N0}");
             AppendStall(text, "Primer atasco del ciclo", current.Stall);
@@ -546,7 +546,7 @@ namespace IdleHeroFortress.DeveloperTools
                 : DeveloperToolResult.Fail("Mission could not be reset.");
         }
 
-        public DeveloperToolResult AddResource(ResourceType resourceType, int amount)
+        public DeveloperToolResult AddResource(ResourceType resourceType, long amount)
         {
             if (!TryBegin(out DeveloperToolResult failure)) return failure;
             if (amount <= 0) return DeveloperToolResult.Fail("Amount must be greater than zero.");
@@ -555,11 +555,11 @@ namespace IdleHeroFortress.DeveloperTools
             return Success($"Added {amount:N0} {resourceType}.");
         }
 
-        public DeveloperToolResult SetResource(ResourceType resourceType, int amount)
+        public DeveloperToolResult SetResource(ResourceType resourceType, long amount)
         {
             if (!TryBegin(out DeveloperToolResult failure)) return failure;
             if (ResourceSystem.Instance == null) return DeveloperToolResult.Fail("ResourceSystem is unavailable.");
-            int safeAmount = Mathf.Max(0, amount); ResourceSystem.Instance.SetAmount(resourceType, safeAmount); SaveManager.Instance?.TrySave(logSuccess: false);
+            long safeAmount = SaveData.ClampResourceAmount(resourceType, amount); ResourceSystem.Instance.SetAmount(resourceType, safeAmount); SaveManager.Instance?.TrySave(logSuccess: false);
             return Success($"Set {resourceType} to {safeAmount:N0}.");
         }
 

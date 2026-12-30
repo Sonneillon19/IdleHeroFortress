@@ -25,12 +25,12 @@ namespace IdleHeroFortress.UI.Forge
             if (iconImage != null) { iconImage.sprite = recipe?.Icon; iconImage.enabled = iconImage.sprite != null; }
             if (nameText != null)
             {
-                nameText.text = recipe != null ? recipe.DisplayName : "Missing recipe";
+                nameText.text = recipe != null ? recipe.DisplayName : "Receta no disponible";
                 nameText.color = recipe != null && recipe.IsValid
                     ? RarityPalette.Text(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)
                     : Color.white;
             }
-            if (costText != null) costText.text = recipe != null ? $"{ResourceAmountFormatter.FormatAmount(recipe.GoldCost)} Gold · {ResourceAmountFormatter.FormatAmount(recipe.ForgeDustCost)} Dust" : string.Empty;
+            if (costText != null) costText.text = recipe != null ? $"{ResourceAmountFormatter.FormatAmount(recipe.GoldCost)} oro · {ResourceAmountFormatter.FormatAmount(recipe.ForgeDustCost)} polvo" : string.Empty;
             if (selectedIndicator != null) selectedIndicator.SetActive(selected);
             if (selectButton != null)
             {

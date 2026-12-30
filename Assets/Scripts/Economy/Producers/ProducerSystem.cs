@@ -147,9 +147,10 @@ namespace IdleHeroFortress.Economy.Producers
             int count = ProducerCalculator.GetBatchCount(definition, progress.Level, quantity);
             if (count == 0) return false;
             long cost = ProducerCalculator.GetBatchCost(definition, progress.Level, count);
-            if (cost > int.MaxValue || !TrySpendResource(definition.UpgradeCostResource, (int)cost))
+            if (!TrySpendResource(definition.UpgradeCostResource, cost))
                 return false;
 
+            RecordMineInvestment(definition, definition.UpgradeCostResource, cost);
             int previousLevel = progress.Level;
             progress.Level += count;
 
@@ -184,6 +185,7 @@ namespace IdleHeroFortress.Economy.Producers
             if (!TrySpendResource(definition.UnlockCostResource, definition.UnlockCost))
                 return false;
 
+            RecordMineInvestment(definition, definition.UnlockCostResource, definition.UnlockCost);
             progress.IsUnlocked = true;
 
             EventBus.Publish(new ProducerUnlockedEvent(
@@ -196,6 +198,13 @@ namespace IdleHeroFortress.Economy.Producers
             Debug.Log($"[ProducerSystem] {definition.ProducerId} unlocked.");
 
             return true;
+        }
+
+        private static void RecordMineInvestment(ProducerDefinition definition, ResourceType resource, long cost)
+        {
+            if (definition.BuildingId != "mine" || resource != ResourceType.Gold) return;
+            var save = SaveManager.Instance?.CurrentSave;
+            save?.GetTerritoryProgress(save.ActiveTerritoryId)?.RecordGoldInvestment(cost);
         }
 
         public ProductionReport ApplyProduction(float elapsedSeconds, bool saveAfterApply)
@@ -275,7 +284,7 @@ namespace IdleHeroFortress.Economy.Producers
             return report;
         }
 
-        private bool TrySpendResource(ResourceType resourceType, int amount)
+        private bool TrySpendResource(ResourceType resourceType, long amount)
         {
             if (ResourceSystem.Instance == null)
             {
@@ -306,10 +315,10 @@ namespace IdleHeroFortress.Economy.Producers
 
             foreach (ResourceType resourceType in System.Enum.GetValues(typeof(ResourceType)))
             {
-                long amount = report.GetGrossTotal(resourceType);
+                long amount = report.GetTotalForResource(resourceType);
 
                 if (amount > 0)
-                    ResourceSystem.Instance.Add(resourceType, amount * safeMultiplier);
+                    ResourceSystem.Instance.Add(resourceType, amount > long.MaxValue / safeMultiplier ? long.MaxValue : amount * safeMultiplier);
             }
         }
 

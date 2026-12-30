@@ -21,6 +21,6 @@ namespace IdleHeroFortress.Combat
         public float AttackCooldown = 1f;
 
         [Header("Rewards")]
-        public int GoldReward = 0;
+        public long GoldReward = 0;
     }
 }

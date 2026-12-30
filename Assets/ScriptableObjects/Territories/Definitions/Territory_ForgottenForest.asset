@@ -33,6 +33,8 @@ MonoBehaviour:
   FarmVictoriesBeforeBossRetry: 1
   RotateBossesInOrder: 1
   BossHealthPerRotation: 6800
+  BossHealthGrowthPerWave: 0.1
+  BossHealthGrowthAfterWave100: 0.015
   NormalEnemies:
   - {fileID: 11400000, guid: 9d0c3229330d4953800fd0b051199a86, type: 2}
   - {fileID: 11400000, guid: 439baa2061c2406f857c41f316b94cac, type: 2}

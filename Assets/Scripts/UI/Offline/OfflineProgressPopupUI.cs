@@ -173,7 +173,7 @@ namespace IdleHeroFortress.UI.Offline
                     : $"Tiempo fuera: {actual}";
             }
 
-            int totalGold = report != null
+            long totalGold = report != null
                 ? report.GetTotalForResource(ResourceType.Gold)
                 : 0;
 
@@ -190,7 +190,9 @@ namespace IdleHeroFortress.UI.Offline
                     {
                         if (summary.Length > 0) summary += "\n";
                         summary += $"{expedition.TerritoryName} · {expedition.WavesCleared} oleadas superadas · {expedition.FarmVictories} de farmeo";
-                        summary += expedition.BlockedBossWave > 0
+                        summary += expedition.PendingRetryWave > 0
+                            ? $"\nFarmeo en {expedition.CurrentWave} · Reintento manual de la oleada {expedition.PendingRetryWave}"
+                            : expedition.BlockedBossWave > 0
                             ? $"\nOleada {expedition.CurrentWave} · Jefe pendiente en {expedition.BlockedBossWave}"
                             : $"\nSiguiente oleada: {expedition.CurrentWave}";
                     }

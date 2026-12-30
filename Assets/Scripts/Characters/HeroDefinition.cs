@@ -31,6 +31,7 @@ namespace IdleHeroFortress.Characters
         [Header("Progression")]
         public HeroRarity Rarity;
         public bool ExcludeFromChests;
+        internal bool IsCollectible => !ExcludeFromChests && HeroPrefab != null && !string.IsNullOrWhiteSpace(HeroId);
         public const int PiecesPerEvolution = 3;
         public const int MaxRarityCompensation = 5;
         private static readonly HeroRarity[] EvolutionOrder =

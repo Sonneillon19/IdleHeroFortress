@@ -71,7 +71,9 @@ namespace IdleHeroFortress.UI.Prestige
             if (historicalBestWaveText != null) historicalBestWaveText.text = $"Récord histórico: {preview.HistoricalBestWave:N0}";
             if (prestigeCountText != null) prestigeCountText.text = $"Renacimientos: {preview.PrestigeCount:N0}";
             if (currencyBalanceText != null) currencyBalanceText.text = $"{preview.CurrencyName}: {ResourceAmountFormatter.FormatAmount(preview.CurrentCurrency)}";
-            if (rewardText != null) rewardText.text = preview.CanPrestige ? $"+{ResourceAmountFormatter.FormatAmount(preview.Reward)} {preview.CurrencyName}" : "Renacer bloqueado";
+            if (rewardText != null) rewardText.text = preview.CanPrestige
+                ? $"+{ResourceAmountFormatter.FormatAmount(preview.Reward)} {preview.CurrencyName} · {ResourceAmountFormatter.FormatAmount(preview.GoldRefund)} oro"
+                : "Renacer bloqueado";
             if (nextRewardHintText != null) nextRewardHintText.text = preview.CanPrestige
                 ? $"La recompensa aumenta en la oleada {preview.NextRewardWave:N0}."
                 : settings != null ? $"Alcanza la oleada {settings.SafeMinimumCycleWave:N0} en este ciclo." : string.Empty;
@@ -84,9 +86,9 @@ namespace IdleHeroFortress.UI.Prestige
             }
 
             if (willResetText != null)
-                willResetText.text = "<b>Vuelve al nivel 1</b>\nOleada, héroes y mineros.\nEl oro vuelve a cero.\nConservas equipo y desbloqueos.";
+                willResetText.text = "<b>Vuelves al nivel 1</b>\nOleada, héroes y mineros.\nTu saldo se sustituye por el 25 %\nde lo invertido en Héroes y Mina.\nConservas equipo y desbloqueos.";
             if (willKeepText != null)
-                willKeepText.text = "<b>Por cada Renacer</b>\nHéroes: +25 % daño, vida y cura\nMineros: +20 % de producción\nEnemigos: +10 % de vida\nUsa la esencia en Mejoras.";
+                willKeepText.text = "<b>Por cada Renacer</b>\nHéroes: +25 % daño, vida y cura\nMina: +20 % de producción\nEnemigos: +10 % vida y daño\nPrimer Renacer: −20 % vida de jefes";
         }
 
         private void OpenConfirmation()
@@ -99,7 +101,7 @@ namespace IdleHeroFortress.UI.Prestige
                 return;
 
             if (confirmationText != null)
-                confirmationText.text = $"¿Renacer por +{ResourceAmountFormatter.FormatAmount(preview.Reward)} {preview.CurrencyName}?\nLa oleada, los héroes y los mineros vuelven a 1. Pierdes el oro.";
+                confirmationText.text = $"¿Renacer por +{ResourceAmountFormatter.FormatAmount(preview.Reward)} {preview.CurrencyName}?\nOleada, héroes y mineros vuelven a 1.\nTu nuevo saldo será de {ResourceAmountFormatter.FormatAmount(preview.GoldRefund)} oro.";
             if (confirmationPanel != null) confirmationPanel.SetActive(true);
         }
 

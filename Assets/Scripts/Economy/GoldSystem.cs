@@ -48,7 +48,7 @@ namespace IdleHeroFortress.Economy
             AddGold(eventData.GoldReward);
         }
 
-        public int GetCurrentGold()
+        public long GetCurrentGold()
         {
             if (ResourceSystem.Instance != null)
                 return ResourceSystem.Instance.GetAmount(ResourceType.Gold);
@@ -60,7 +60,7 @@ namespace IdleHeroFortress.Economy
             return SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
         }
 
-        public void AddGold(int amount)
+        public void AddGold(long amount)
         {
             if (amount <= 0)
                 return;
@@ -74,7 +74,7 @@ namespace IdleHeroFortress.Economy
             AddGoldFallback(amount);
         }
 
-        public bool CanSpendGold(int amount)
+        public bool CanSpendGold(long amount)
         {
             if (ResourceSystem.Instance != null)
                 return ResourceSystem.Instance.CanSpend(ResourceType.Gold, amount);
@@ -82,7 +82,7 @@ namespace IdleHeroFortress.Economy
             return amount > 0 && GetCurrentGold() >= amount;
         }
 
-        public bool TrySpendGold(int amount)
+        public bool TrySpendGold(long amount)
         {
             if (amount <= 0)
                 return false;
@@ -93,7 +93,7 @@ namespace IdleHeroFortress.Economy
             return TrySpendGoldFallback(amount);
         }
 
-        private void AddGoldFallback(int amount)
+        private void AddGoldFallback(long amount)
         {
             if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
             {
@@ -108,13 +108,13 @@ namespace IdleHeroFortress.Economy
             SaveManager.Instance.TrySave();
         }
 
-        private bool TrySpendGoldFallback(int amount)
+        private bool TrySpendGoldFallback(long amount)
         {
             if (SaveManager.Instance == null || SaveManager.Instance.CurrentSave == null)
                 return false;
 
             SaveManager.Instance.CurrentSave.EnsureDefaults();
-            int current = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
+            long current = SaveManager.Instance.CurrentSave.GetResourceAmount(ResourceType.Gold);
 
             if (current < amount)
                 return false;

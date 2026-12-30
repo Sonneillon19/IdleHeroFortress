@@ -57,7 +57,7 @@ namespace IdleHeroFortress.Progression
             if (save == null || heroes == null || database == null || inventory == null || resources == null)
                 return false;
 
-            int gems = save.GetResourceAmount(ResourceType.Gems);
+            int gems = save.Gems;
             int price = count * Price;
             if (gems < price)
             {
@@ -65,8 +65,7 @@ namespace IdleHeroFortress.Progression
                 return false;
             }
 
-            var roster = heroes.Heroes.Where(h => h != null && !h.ExcludeFromChests &&
-                !string.IsNullOrWhiteSpace(h.HeroId) && h.HeroPrefab != null).ToArray();
+            var roster = heroes.Heroes.Where(h => h != null && h.IsCollectible).ToArray();
             var items = database.EquipmentDefinitions.Where(e => e != null && !e.ExcludeFromChests &&
                 !string.IsNullOrWhiteSpace(e.EquipmentId) && e.Slot != EquipmentSlot.None).ToArray();
             if (roster.Length == 0 || items.Length == 0) return false;

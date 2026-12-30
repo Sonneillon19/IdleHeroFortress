@@ -28,6 +28,8 @@ namespace IdleHeroFortress.Progression.Meta
                 result *= TerritoryPrestigeProgressData.HeroMultiplier(cycles);
             else if (modifierType == MetaModifierType.EnemyHealthMultiplier)
                 result *= TerritoryPrestigeProgressData.EnemyMultiplier(cycles);
+            else if (modifierType == MetaModifierType.BossHealthMultiplier)
+                result *= TerritoryPrestigeProgressData.BossMultiplier(cycles);
 
             TerritoryMetaTreeDefinition tree = territory.LegacyTree;
             if (tree == null)

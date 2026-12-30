@@ -122,12 +122,12 @@ namespace IdleHeroFortress.Offline
                 if (!(candidate.Balance.FirstStall?.BossWave > 0))
                     candidate.Balance.FirstStall = preview.Stall;
             }
-            var balances = new Dictionary<ResourceType, (int Previous, int Updated)>();
+            var balances = new Dictionary<ResourceType, (long Previous, long Updated)>();
             foreach (var entry in preview.Report.Rewards)
             {
                 ResourceType type = entry.ResourceType;
-                int previous = candidate.GetResourceAmount(type);
-                int updated = candidate.CreditResource(type, entry.GrossAmount, out long lost);
+                long previous = candidate.GetResourceAmount(type);
+                long updated = candidate.CreditResource(type, entry.GrossAmount, out long lost);
                 candidate.Balance.Current.QuickLost += lost;
                 balances[type] = (previous, updated);
             }
@@ -162,7 +162,9 @@ namespace IdleHeroFortress.Offline
                     ? $"Mayor oleada vencida: {preview.Expedition.HighestClearedWave:N0}"
                     : "Sin oleadas vencidas."
             };
-            if (preview.Progress.IsFarming)
+            if (preview.Progress.RequiresManualRetry)
+                lines.Add($"Farmeo: {preview.Progress.FarmWave:N0} · Volver a intentar la oleada {preview.Progress.PendingRetryWave:N0}");
+            else if (preview.Progress.IsFarming)
                 lines.Add($"Jefe pendiente: {preview.Progress.BlockedBossWave:N0} · Farmeo: {preview.Progress.FarmWave:N0}");
 
             lines.Add(string.Empty);
@@ -171,7 +173,7 @@ namespace IdleHeroFortress.Offline
                 lines.Add("Sin recursos.");
             else
                 lines.Add(string.Join(" · ", preview.Report.Rewards.ConvertAll(entry =>
-                    $"+{ResourceAmountFormatter.FormatAmount(entry.AmountProduced)} {ResourceName(entry.ResourceType)}")));
+                    $"+{ResourceAmountFormatter.FormatAmount(entry.GrossAmount)} {ResourceName(entry.ResourceType)}")));
             return string.Join("\n", lines);
         }
 
@@ -203,6 +205,7 @@ namespace IdleHeroFortress.Offline
             to.IsFarming = from.IsFarming;
             to.FarmWave = from.FarmWave;
             to.BlockedBossWave = from.BlockedBossWave;
+            to.PendingRetryWave = from.PendingRetryWave;
             to.BossRetryCount = from.BossRetryCount;
             to.FarmVictoriesSinceBossFailure = from.FarmVictoriesSinceBossFailure;
         }

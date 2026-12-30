@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47651936c02c2114d845ab1877a54d3d, type: 3}
+  m_Name: EQ_MoonWatch
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.EquipmentDefinition
+  equipmentId: reloj_siesta
+  displayName: Reloj de la siesta
+  description: Da la hora de dormir dos veces al día.
+  slot: 60
+  baseRarity: 30
+  excludeFromChests: 0
+  maxLevel: 100
+  baseStats:
+  - statType: 30
+    value: 6
+  - statType: 40
+    value: 0.6
+  minimumAffixes: 1
+  maximumAffixes: 2
+  affixPool:
+  - definition: {fileID: 11400000, guid: 2a10c93cefb73214798b70f5427a9e4c, type: 2}
+    weight: 10
+  - definition: {fileID: 11400000, guid: 0ac9551dd6ed73f4ba7c9b2557048df4, type: 2}
+    weight: 7
+  - definition: {fileID: 11400000, guid: a3a0a85ec3af40c4d8920cbf130547a0, type: 2}
+    weight: 4
+  icon: {fileID: 21300004, guid: 1013974518344d5caaee86d8b1928912, type: 3}

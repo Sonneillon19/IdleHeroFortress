@@ -737,64 +737,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!1 &2137800000
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2137800001}
-  - component: {fileID: 2137800002}
-  m_Layer: 5
-  m_Name: ShopScreen
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &2137800001
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2137800000}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 31998207}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 0.6}
-  m_AnchoredPosition: {x: 0, y: 79}
-  m_SizeDelta: {x: 0, y: -158}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &2137800002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2137800000}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5ac1c4468a0a4d20809c00db3004c8b6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Framework.ShopScreen
-  screenId: shop
-  hideOnAwake: 1
-  changeGameStateOnOpen: 0
-  targetGameState: 2
-  root: {fileID: 2137800000}
-  canvasGroup: {fileID: 0}
-  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
-  template: {fileID: 1969502994}
-  frame: {fileID: 21300000, guid: 6dc2bd026f81465390a59857075414fc, type: 3}
-  chestIcon: {fileID: 21300000, guid: 12cd88dbbaee453c934e298ca8878473, type: 3}
 --- !u!224 &31998207
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1242,7 +1184,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Select recipe.
+  m_text: Elige una receta
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1793,7 +1735,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: No forge recipes are available.
+  m_text: No hay recetas disponibles.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2277,7 +2219,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3672,7 +3614,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5949,7 +5891,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7808,7 +7750,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8673,7 +8615,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0.46, y: 0.5}
-  m_AnchoredPosition: {x: 10, y: 0}
+  m_AnchoredPosition: {x: 10.000046, y: 0}
   m_SizeDelta: {x: -20, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &284476642
@@ -8706,7 +8648,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -10265,7 +10207,7 @@ RectTransform:
   m_Father: {fileID: 1809102306}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.69, y: 0}
-  m_AnchorMax: {x: 1.0, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 59}
   m_SizeDelta: {x: -18, y: 94}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -10294,7 +10236,7 @@ MonoBehaviour:
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.654902, g: 0.749020, b: 0.807843, a: 1}
+    m_DisabledColor: {r: 0.654902, g: 0.74902, b: 0.807843, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -10863,7 +10805,6 @@ MonoBehaviour:
   spawnDelay: 0.5
   clearPreviousEncounterEnemies: 1
   keepEnemiesStationary: 1
-  disableEnemyOffense: 1
 --- !u!4 &354548751
 Transform:
   m_ObjectHideFlags: 0
@@ -11023,7 +10964,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -11675,7 +11616,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12313,7 +12254,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -12568,7 +12509,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -12990,7 +12931,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -14058,7 +13999,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -14430,7 +14371,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -15898,7 +15839,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -17311,7 +17252,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -18221,7 +18162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -19184,7 +19125,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -19311,7 +19252,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Viajar reinicia el oro, la oleada y los niveles de héroes y mineros.
+  m_text: "Viajar reinicia el oro, la oleada y los niveles de h\xE9roes y mineros."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -19494,7 +19435,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -19742,7 +19683,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -19896,7 +19837,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -21535,7 +21476,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -22076,7 +22017,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -22554,7 +22495,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Recipes
+  m_text: Recetas
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -22856,7 +22797,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -22948,7 +22889,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -23844,7 +23785,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -24439,7 +24380,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -24684,7 +24625,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -24963,7 +24904,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -25679,7 +25620,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -28109,7 +28050,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -28446,7 +28387,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -29252,7 +29193,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0.48, y: 1}
-  m_AnchoredPosition: {x: 10, y: -34}
+  m_AnchoredPosition: {x: 10.000046, y: -34}
   m_SizeDelta: {x: -20, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &910765722
@@ -29285,7 +29226,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -29635,7 +29576,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &918407588
 CanvasRenderer:
@@ -30210,7 +30151,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -30319,23 +30260,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &935276817
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 935276814}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 42a54c898f9149ce9a038b293c2153bc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.BossEscapeHintUI
-  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
-  equipmentScreen: {fileID: 1559286094}
-  buttonTemplate: {fileID: 1924916668}
-  textTemplate: {fileID: 2091400520}
-  displaySeconds: 18
 --- !u!114 &935276816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30348,11 +30272,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c35d82dc1aaece43a4fcb82a02fec0f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.CombatDebugUI
+  waveManager: {fileID: 394013477}
   profileAtlas: {fileID: 2800000, guid: 7e55086a5aed44c1adfc38a346eac95b, type: 3}
   territoryOutfits: {fileID: 2800000, guid: 176ed0a6da214e5cbb45f2c3ef8aee3b, type: 3}
   territoryFrames: {fileID: 2800000, guid: b52ef8e1fc074f13ad619da0e218502b, type: 3}
   equipmentScreen: {fileID: 1559286094}
-  waveManager: {fileID: 394013477}
   territoryText: {fileID: 2091400520}
   waveText: {fileID: 456599216}
   enemiesText: {fileID: 0}
@@ -30369,6 +30293,23 @@ MonoBehaviour:
   bossWaveColor: {r: 1, g: 0.45, b: 0.2, a: 1}
   enemyRefreshInterval: 0.2
   appendEncounterRemaining: 0
+--- !u!114 &935276817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 935276814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42a54c898f9149ce9a038b293c2153bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.BossEscapeHintUI
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  equipmentScreen: {fileID: 1559286094}
+  buttonTemplate: {fileID: 1924916668}
+  textTemplate: {fileID: 2091400520}
+  displaySeconds: 18
 --- !u!1 &938966153
 GameObject:
   m_ObjectHideFlags: 0
@@ -31762,7 +31703,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -31854,7 +31795,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -32967,7 +32908,7 @@ RectTransform:
   m_Father: {fileID: 1809102306}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.37, y: 0}
-  m_AnchorMax: {x: 0.6799999999999999, y: 0}
+  m_AnchorMax: {x: 0.68, y: 0}
   m_AnchoredPosition: {x: 0, y: 59}
   m_SizeDelta: {x: -18, y: 94}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -32996,7 +32937,7 @@ MonoBehaviour:
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.654902, g: 0.749020, b: 0.807843, a: 1}
+    m_DisabledColor: {r: 0.654902, g: 0.74902, b: 0.807843, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -33028,7 +32969,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -33736,7 +33677,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Confirmar acción
+  m_text: "Confirmar acci\xF3n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -33977,7 +33918,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1065976158
 MonoBehaviour:
@@ -34029,7 +33970,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -34941,7 +34882,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -36920,7 +36861,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -37392,7 +37333,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -37469,7 +37410,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -39365,7 +39306,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1826043167}
   m_HandleRect: {fileID: 1826043166}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -39804,7 +39745,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -39921,7 +39862,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -40060,7 +40001,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Recipes
+  m_text: Recetas
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -40728,7 +40669,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -41167,7 +41108,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -42010,7 +41951,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -42340,7 +42281,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -43936,7 +43877,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -44354,7 +44295,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -47182,7 +47123,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -48128,7 +48069,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -49375,7 +49316,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -51101,7 +51042,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -52057,21 +51998,6 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 0
---- !u!114 &1578453499
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1578453481}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94a0d63e411d41f6898fb70eb3e7c471, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Framework.ResponsiveCombatLayout
-  combatCamera: {fileID: 1161679878}
-  screenLayer: {fileID: 31998207}
-  bottomNavigation: {fileID: 2091400301}
 --- !u!223 &1578453486
 Canvas:
   m_ObjectHideFlags: 0
@@ -52096,6 +52022,21 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &1578453499
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578453481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94a0d63e411d41f6898fb70eb3e7c471, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Framework.ResponsiveCombatLayout
+  combatCamera: {fileID: 1161679878}
+  screenLayer: {fileID: 31998207}
+  bottomNavigation: {fileID: 2091400301}
 --- !u!1 &1584321359
 GameObject:
   m_ObjectHideFlags: 0
@@ -52336,7 +52277,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -52635,7 +52576,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -52772,7 +52713,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -52792,7 +52733,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -53849,7 +53790,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -54679,7 +54620,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -55379,7 +55320,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -55528,7 +55469,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
+  m_Color: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -55960,7 +55901,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -57821,7 +57762,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -57938,7 +57879,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -57958,7 +57899,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -58075,7 +58016,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -58610,7 +58551,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -59002,13 +58943,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Fortress.Barracks.BarracksArmyTabUI
   barracksController: {fileID: 1277907687}
   heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  barracks: {fileID: 1277907683}
   slotParent: {fileID: 1367990246}
   slotPrefab: {fileID: 6260805300675572646, guid: 902fe62f27c830e4bb4fe20f0c9b3242, type: 3}
   assignSelectedHeroButton: {fileID: 1035700912}
   removeSelectedSlotButton: {fileID: 321167052}
   selectedSlotText: {fileID: 1726798290}
   teamSummaryText: {fileID: 1472606262}
-  barracks: {fileID: 1277907683}
   assignLabel: {fileID: 1596835529}
 --- !u!1 &1815306188
 GameObject:
@@ -59762,7 +59703,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  m_Color: {r: 1, g: 0.768627, b: 0.278431, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -62230,7 +62171,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -63524,7 +63465,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -63712,8 +63653,8 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 397862485}
   m_HandleRect: {fileID: 397862484}
   m_Direction: 2
-  m_Value: 0.99999964
-  m_Size: 0.4
+  m_Value: 0.9999989
+  m_Size: 0.61333334
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -64424,7 +64365,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -64974,7 +64915,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -65564,7 +65505,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0.48, y: 1}
-  m_AnchoredPosition: {x: 10, y: -34}
+  m_AnchoredPosition: {x: 10.000046, y: -34}
   m_SizeDelta: {x: -20, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2043505462
@@ -65587,7 +65528,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Colección
+  m_text: "Colecci\xF3n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -65597,7 +65538,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -66442,7 +66383,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -67710,9 +67651,9 @@ MonoBehaviour:
   - building: {fileID: 11400000, guid: 84688eb5a9003154da09547aa326054d, type: 2}
     label: Forja
     position: 4
-  inactiveBackground: {r: 0.219608, g: 0.349020, b: 0.439216, a: 1}
-  inactiveText: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
-  activeBackground: {r: 1.000000, g: 0.768627, b: 0.278431, a: 1}
+  inactiveBackground: {r: 0.219608, g: 0.34902, b: 0.439216, a: 1}
+  inactiveText: {r: 1, g: 0.945098, b: 0.839216, a: 1}
+  activeBackground: {r: 1, g: 0.768627, b: 0.278431, a: 1}
 --- !u!1 &2091400401
 GameObject:
   m_ObjectHideFlags: 0
@@ -69142,8 +69083,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 753618f3f70d7f64da3bd60b44e89805, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   movementMultiplier: 1
   loopMode: 1
   loopDistance: 15
@@ -69166,8 +69107,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7de0da1da6ff4484b99c2fc13497682b, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   territory: {fileID: 11400000, guid: 19136df38d7e7e24bb7741b7a8cfef11, type: 2}
   territoryVisuals:
   - {fileID: 2091400801}
@@ -69236,8 +69177,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 753618f3f70d7f64da3bd60b44e89805, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   movementMultiplier: 0.75
   loopMode: 3
   loopDistance: 20
@@ -69800,7 +69741,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292276735
-  m_fontColor: {r: 1.000000, g: 0.945098, b: 0.839216, a: 1}
+  m_fontColor: {r: 1, g: 0.945098, b: 0.839216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -70337,6 +70278,64 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2134902556}
   m_CullTransparentMesh: 1
+--- !u!1 &2137800000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2137800001}
+  - component: {fileID: 2137800002}
+  m_Layer: 5
+  m_Name: ShopScreen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2137800001
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2137800000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 31998207}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 0.6}
+  m_AnchoredPosition: {x: 0, y: 79}
+  m_SizeDelta: {x: 0, y: -158}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2137800002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2137800000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ac1c4468a0a4d20809c00db3004c8b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.UI.Framework.ShopScreen
+  screenId: shop
+  hideOnAwake: 1
+  changeGameStateOnOpen: 0
+  targetGameState: 2
+  root: {fileID: 2137800000}
+  canvasGroup: {fileID: 0}
+  heroDatabase: {fileID: 11400000, guid: 852032c83370c5e47915c0b3ca6ca63a, type: 2}
+  template: {fileID: 1969502994}
+  frame: {fileID: 21300000, guid: 6dc2bd026f81465390a59857075414fc, type: 3}
+  chestIcon: {fileID: 21300000, guid: 12cd88dbbaee453c934e298ca8878473, type: 3}
 --- !u!1 &2143009126
 GameObject:
   m_ObjectHideFlags: 0

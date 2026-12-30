@@ -251,8 +251,8 @@ namespace IdleHeroFortress.UI.Producers
             if (ResourceSystem.Instance == null || definition == null || ProducerSystem.Instance == null)
                 return false;
 
-            return batchCost > 0 && batchCost <= int.MaxValue &&
-                ResourceSystem.Instance.CanSpend(definition.UpgradeCostResource, (int)batchCost);
+            return batchCost > 0 &&
+                ResourceSystem.Instance.CanSpend(definition.UpgradeCostResource, batchCost);
         }
 
         private bool CanAffordUnlock()

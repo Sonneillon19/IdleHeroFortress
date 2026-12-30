@@ -162,10 +162,10 @@ namespace IdleHeroFortress.Economy.Production
                 float productionPerSecond =
                     ProductionCalculator.GetProductionPerSecond(definition, progress.Level);
 
-                float totalProduced = productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
+                double totalProduced = (double)productionPerSecond * elapsedSeconds + progress.ProductionRemainder;
 
-                int wholeAmount = Mathf.FloorToInt(totalProduced);
-                progress.ProductionRemainder = totalProduced - wholeAmount;
+                long wholeAmount = totalProduced >= long.MaxValue ? long.MaxValue : (long)System.Math.Floor(totalProduced);
+                progress.ProductionRemainder = wholeAmount == long.MaxValue ? 0f : (float)(totalProduced - wholeAmount);
 
                 if (wholeAmount <= 0)
                     continue;
@@ -189,7 +189,7 @@ namespace IdleHeroFortress.Economy.Production
             return false;
         }
 
-        private void ApplyResource(ResourceType resourceType, int amount)
+        private void ApplyResource(ResourceType resourceType, long amount)
         {
             if (ResourceSystem.Instance != null)
             {

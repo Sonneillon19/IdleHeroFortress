@@ -5,11 +5,11 @@ namespace IdleHeroFortress.Core.Events
     public readonly struct ResourceChangedEvent
     {
         public readonly ResourceType ResourceType;
-        public readonly int PreviousAmount;
-        public readonly int NewAmount;
-        public readonly int Difference;
+        public readonly long PreviousAmount;
+        public readonly long NewAmount;
+        public readonly long Difference;
 
-        public ResourceChangedEvent(ResourceType resourceType, int previousAmount, int newAmount)
+        public ResourceChangedEvent(ResourceType resourceType, long previousAmount, long newAmount)
         {
             ResourceType = resourceType;
             PreviousAmount = previousAmount;

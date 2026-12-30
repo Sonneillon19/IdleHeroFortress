@@ -87,7 +87,7 @@ namespace IdleHeroFortress.Save
         public int FarmWave;
         public string Source;
         public double Seconds;
-        public int Gold;
+        public long Gold;
         public float GoldPerSecond;
         public List<BalanceLevel> Heroes = new();
         public List<BalanceLevel> Miners = new();

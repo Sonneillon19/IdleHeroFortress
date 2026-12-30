@@ -8,7 +8,7 @@ namespace IdleHeroFortress.Save
     [Serializable]
     public sealed class SaveData
     {
-        public int Gold;
+        public long Gold;
         public int Gems;
         public int CurrentStage;
         public CombatProgressData CombatProgress = new();
@@ -148,10 +148,10 @@ namespace IdleHeroFortress.Save
             EnsureResourceExists(ResourceType.ForgeDust, 0);
 
             Gold = GetResourceAmount(ResourceType.Gold);
-            Gems = GetResourceAmount(ResourceType.Gems);
+            Gems = (int)GetResourceAmount(ResourceType.Gems);
         }
 
-        private void EnsureResourceExists(ResourceType resourceType, int initialAmount)
+        private void EnsureResourceExists(ResourceType resourceType, long initialAmount)
         {
             if (GetResourceData(resourceType) != null)
                 return;
@@ -163,30 +163,37 @@ namespace IdleHeroFortress.Save
             });
         }
 
-        public int GetResourceAmount(ResourceType resourceType)
+        public long GetResourceAmount(ResourceType resourceType)
         {
             ResourceAmountData resourceData = GetOrCreateResourceData(resourceType);
-            return resourceData != null ? Math.Max(0, resourceData.Amount) : 0;
+            return resourceData != null ? ClampResourceAmount(resourceType, resourceData.Amount) : 0;
         }
 
-        public void SetResourceAmount(ResourceType resourceType, int amount)
+        private static long ResourceLimit(ResourceType type) =>
+            type == ResourceType.Gold ? long.MaxValue : int.MaxValue;
+
+        internal static long ClampResourceAmount(ResourceType type, long amount) =>
+            Math.Clamp(amount, 0L, ResourceLimit(type));
+
+        public void SetResourceAmount(ResourceType resourceType, long amount)
         {
             ResourceAmountData resourceData = GetOrCreateResourceData(resourceType);
 
             if (resourceData == null)
                 return;
 
-            resourceData.Amount = Math.Max(0, amount);
+            resourceData.Amount = ClampResourceAmount(resourceType, amount);
             SyncLegacyResourceFields(resourceType, resourceData.Amount);
         }
 
-        internal int CreditResource(ResourceType type, long amount, out long goldLost)
+        internal long CreditResource(ResourceType type, long amount, out long goldLost)
         {
-            int previous = GetResourceAmount(type);
-            int credited = (int)Math.Min(int.MaxValue - previous, amount);
-            int updated = previous + credited;
-            goldLost = type == ResourceType.Gold ? amount - credited : 0;
-            if (goldLost > 0) Balance.LifetimeLost += goldLost;
+            long previous = GetResourceAmount(type);
+            long limit = ResourceLimit(type);
+            long credited = Math.Clamp(amount, 0L, limit - previous);
+            long updated = previous + credited;
+            goldLost = type == ResourceType.Gold ? Math.Max(0L, amount - credited) : 0;
+            if (goldLost > 0) Balance.LifetimeLost += Math.Min(goldLost, long.MaxValue - Balance.LifetimeLost);
             SetResourceAmount(type, updated);
             return updated;
         }
@@ -200,7 +207,7 @@ namespace IdleHeroFortress.Save
             if (existing != null)
                 return existing;
 
-            int initialAmount = GetLegacyInitialAmount(resourceType);
+            long initialAmount = GetLegacyInitialAmount(resourceType);
 
             ResourceAmountData resourceData = new ResourceAmountData
             {
@@ -226,7 +233,7 @@ namespace IdleHeroFortress.Save
             return null;
         }
 
-        private int GetLegacyInitialAmount(ResourceType resourceType)
+        private long GetLegacyInitialAmount(ResourceType resourceType)
         {
             switch (resourceType)
             {
@@ -239,7 +246,7 @@ namespace IdleHeroFortress.Save
             }
         }
 
-        private void SyncLegacyResourceFields(ResourceType resourceType, int amount)
+        private void SyncLegacyResourceFields(ResourceType resourceType, long amount)
         {
             switch (resourceType)
             {
@@ -247,7 +254,7 @@ namespace IdleHeroFortress.Save
                     Gold = amount;
                     break;
                 case ResourceType.Gems:
-                    Gems = amount;
+                    Gems = (int)amount;
                     break;
             }
         }
@@ -555,7 +562,7 @@ namespace IdleHeroFortress.Save
     public sealed class ResourceAmountData
     {
         public ResourceType ResourceType;
-        public int Amount;
+        public long Amount;
     }
 
     [Serializable]

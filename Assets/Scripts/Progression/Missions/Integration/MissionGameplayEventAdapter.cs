@@ -103,7 +103,7 @@ public sealed class MissionGameplayEventAdapter : MonoBehaviour
         }
 
         if (evt.Difference < 0)
-            Report(MissionObjectiveType.SpendResource, evt.ResourceType.ToString(), Mathf.Abs(evt.Difference), false);
+            Report(MissionObjectiveType.SpendResource, evt.ResourceType.ToString(), -evt.Difference, false);
     }
 
     private static void HandleFortressRatingChanged(FortressRatingChangedEvent evt)

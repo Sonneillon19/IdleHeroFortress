@@ -64,6 +64,7 @@ namespace IdleHeroFortress.Progression.Prestige
                 progress.Prestige.PrestigeCount,
                 progress.Prestige.UnspentCurrency,
                 reward,
+                progress.GoldRefund,
                 TerritoryPrestigeRewardCalculator.FindNextWaveForHigherReward(
                     progress.HighestWaveThisPrestigeCycle,
                     settings),
@@ -193,12 +194,13 @@ namespace IdleHeroFortress.Progression.Prestige
                 EncounterDirector.Instance?.CancelCurrentEncounter("Territory Prestige started.");
 
                 long previousCurrency = progress.Prestige.UnspentCurrency;
+                long goldRefund = progress.GoldRefund;
                 saveData.Balance.FinishCycle(saveData.TotalPrestigeCount, cycleBestWave);
                 progress.Prestige.RegisterPrestige(cycleBestWave, reward, DateTime.UtcNow.Ticks);
                 progress.ResetExpedition();
                 ResetLevels(saveData);
 
-                ResetConfiguredResources();
+                ResetConfiguredResources(goldRefund);
                 territoryManager.PersistActiveProgress(saveToDisk: false);
 
                 ResolveWaveManager()?.ResetActiveTerritoryAfterPrestige();
@@ -216,7 +218,7 @@ namespace IdleHeroFortress.Progression.Prestige
                     cycleBestWave,
                     reward,
                     progress.Prestige.UnspentCurrency,
-                    $"Renacer completado. Recibiste {reward:N0} {territory.LegacyTree?.CurrencyDisplayName ?? settings.DefaultCurrencyName}.");
+                    $"Renacer completado. +{reward:N0} {territory.LegacyTree?.CurrencyDisplayName ?? settings.DefaultCurrencyName} · {goldRefund:N0} oro devuelto.");
 
                 EventBus.Publish(new TerritoryPrestigeCompletedEvent(result));
 
@@ -254,7 +256,7 @@ namespace IdleHeroFortress.Progression.Prestige
             return Math.Max(0L, (long)Math.Floor(baseReward * multiplier));
         }
 
-        private void ResetConfiguredResources()
+        private void ResetConfiguredResources(long goldRefund)
         {
             if (settings.ResourcesResetToZero == null || ResourceSystem.Instance == null)
                 return;
@@ -270,7 +272,7 @@ namespace IdleHeroFortress.Progression.Prestige
                     continue;
                 }
 
-                ResourceSystem.Instance.SetAmount(resourceType, 0);
+                ResourceSystem.Instance.SetAmount(resourceType, resourceType == ResourceType.Gold ? goldRefund : 0);
             }
         }
 

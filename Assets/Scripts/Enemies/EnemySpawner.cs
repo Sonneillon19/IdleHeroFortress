@@ -25,7 +25,6 @@ namespace IdleHeroFortress.Enemies
 
         [Header("Expedition Enemy Behavior")]
         [SerializeField] private bool keepEnemiesStationary = true;
-        [SerializeField] private bool disableEnemyOffense = true;
 
         private readonly List<GameObject> activeEnemies = new();
         private Coroutine spawnCoroutine;
@@ -38,7 +37,7 @@ namespace IdleHeroFortress.Enemies
         public bool IsDeveloperSandboxActive => developerSandboxActive;
         internal float SpawnDelay => Mathf.Max(0f, spawnDelay);
         internal EnemyDeploymentLayout DeploymentLayout => deploymentLayout;
-        internal bool SupportsOfflineSimulation => keepEnemiesStationary && disableEnemyOffense && deploymentLayout != null;
+        internal bool SupportsOfflineSimulation => keepEnemiesStationary && deploymentLayout != null;
         public int DeveloperSandboxEnemyCount
         {
             get
@@ -350,16 +349,8 @@ namespace IdleHeroFortress.Enemies
                     movement.SetBaseTarget(baseTarget);
             }
 
-            if (!disableEnemyOffense)
-                return;
-
-            AutoTargetComponent autoTarget = enemy.GetComponent<AutoTargetComponent>();
-            if (autoTarget != null)
-                autoTarget.enabled = false;
-
-            AutoAttackComponent autoAttack = enemy.GetComponent<AutoAttackComponent>();
-            if (autoAttack != null)
-                autoAttack.enabled = false;
+            if (keepEnemiesStationary && enemy.TryGetComponent<HealthComponent>(out var health))
+                health.GetStats().AttackRange = EnemyScalingComponent.ExpeditionRange(health.GetStats().AttackRange);
         }
 
         private void OnEnemyDied(EnemyDiedEvent eventData)
@@ -385,7 +376,10 @@ namespace IdleHeroFortress.Enemies
             for (int i = activeEnemies.Count - 1; i >= 0; i--)
             {
                 if (activeEnemies[i] != null)
+                {
+                    activeEnemies[i].SetActive(false);
                     Destroy(activeEnemies[i]);
+                }
             }
 
             activeEnemies.Clear();

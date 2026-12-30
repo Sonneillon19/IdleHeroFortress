@@ -36,8 +36,8 @@ namespace IdleHeroFortress.UI.Framework
                 UnityEngine.Object.FindAnyObjectByType<HeroSpawner>(), UnityEngine.Object.FindAnyObjectByType<EnemySpawner>(), out string result);
             info.text = result;
             if (!won) return;
-            int previous = save.GetResourceAmount(ResourceType.ForgeDust);
-            int updated = (int)Math.Min(int.MaxValue, (long)previous + DustReward);
+            long previous = save.GetResourceAmount(ResourceType.ForgeDust);
+            int updated = (int)Math.Min(int.MaxValue, previous + DustReward);
             long oldTime = save.DungeonReadyAtUtcTicks;
             save.SetResourceAmount(ResourceType.ForgeDust, updated);
             save.DungeonReadyAtUtcTicks = DateTime.UtcNow.AddHours(24).Ticks;

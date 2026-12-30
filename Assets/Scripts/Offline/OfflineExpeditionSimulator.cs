@@ -43,8 +43,13 @@ namespace IdleHeroFortress.Offline
             var lineup = EncounterCompositionBuilder.Build(territory, context);
             if (lineup.Count == 0) return false;
             float limit = Mathf.Max(1f, territory.BossTimeLimitSeconds * context.BossTimerMultiplier);
-            float seconds = EstimateFight(party, enemies, context, lineup);
+            float seconds = EstimateFight(party, enemies, context, lineup, limit, out bool defeated);
             result = $"{lineup[0].DisplayName} · Oleada {wave}\n";
+            if (defeated)
+            {
+                result += "Tu formación fue derrotada. Mejora a tus héroes y vuelve a intentar.";
+                return false;
+            }
             if (seconds >= limit)
             {
                 result += $"Tiempo agotado ({limit:0.#} s). Mejora tu equipo y vuelve a intentar.";
@@ -66,7 +71,7 @@ namespace IdleHeroFortress.Offline
             if (party.Count == 0)
                 return false;
 
-            if (progress.IsFarming)
+            if (progress.IsFarming && !progress.RequiresManualRetry)
             {
                 if (!territory.IsBossWave(progress.BlockedBossWave))
                     progress.CancelBossFarm(progress.CurrentWave);
@@ -90,15 +95,21 @@ namespace IdleHeroFortress.Offline
                 if (lineup.Count == 0)
                     break;
 
-                float winSeconds = EstimateFight(party, enemies, context, lineup);
                 float bossLimit = Mathf.Max(1f, territory.BossTimeLimitSeconds * context.BossTimerMultiplier);
-                bool bossEscaped = context.IsBoss && winSeconds >= bossLimit;
-                float encounterSeconds = bossEscaped ? bossLimit : winSeconds;
+                float timeLimit = context.IsBoss ? Mathf.Min(availableSeconds, bossLimit) : availableSeconds;
+                float fightSeconds = EstimateFight(party, enemies, context, lineup, timeLimit, out bool defeated);
+                bool bossEscaped = context.IsBoss && fightSeconds >= bossLimit;
+                float encounterSeconds = bossEscaped ? bossLimit : fightSeconds;
                 if (encounterSeconds > availableSeconds)
                     break;
 
                 availableSeconds -= encounterSeconds;
                 expedition ??= report.GetExpedition(territory, initialWave);
+                if (defeated)
+                {
+                    progress.EnterDefeatFarm(wave);
+                    continue;
+                }
                 if (bossEscaped)
                 {
                     progress.EnterBossFarm(wave, territory.GetPreviousFarmableWave(wave));
@@ -109,20 +120,9 @@ namespace IdleHeroFortress.Offline
 
                 CollectRewards(territory, context, lineup, rewards);
                 expedition.HighestClearedWave = Mathf.Max(expedition.HighestClearedWave, wave);
-                if (progress.IsFarming && !context.IsBoss)
-                {
-                    expedition.FarmVictories++;
-                    progress.RegisterFarmVictory();
-                    if (progress.FarmVictoriesSinceBossFailure >= Mathf.Max(1, territory.FarmVictoriesBeforeBossRetry))
-                        progress.BeginBossRetry();
-                }
-                else
-                {
-                    expedition.WavesCleared++;
-                    if (context.IsBoss && progress.IsFarming)
-                        progress.ClearBossBlock(wave);
-                    progress.RegisterWaveReached(wave + 1);
-                }
+                if (progress.IsFarming) expedition.FarmVictories++;
+                else expedition.WavesCleared++;
+                progress.AdvanceAfterVictory(wave, context.IsBoss, territory.FarmVictoriesBeforeBossRetry);
             }
 
             if (expedition == null)
@@ -131,6 +131,7 @@ namespace IdleHeroFortress.Offline
             save.Balance.Current.Seconds += startingSeconds - availableSeconds;
             expedition.CurrentWave = progress.CurrentWave;
             expedition.BlockedBossWave = progress.IsFarming ? progress.BlockedBossWave : 0;
+            expedition.PendingRetryWave = progress.PendingRetryWave;
             foreach (var reward in rewards)
                 report.AddExpeditionResource(expedition, reward.Key, reward.Value);
             return true;
@@ -165,52 +166,136 @@ namespace IdleHeroFortress.Offline
             return party;
         }
 
-        // The current expedition has stationary enemies with offense disabled. Estimate
-        // time to defeat each target from the reachable party's sustained attack rate.
+        private struct Fighter
+        {
+            public Vector3 Position;
+            public int Health;
+            public int MaxHealth;
+            public int Damage;
+            public float Range;
+            public float Cooldown;
+            public float SpawnTime;
+            public float NextAttack;
+            public HeroSkillStats Skill;
+            public float NextSkill;
+        }
+
+        // Resolve only attack and skill times. The formation starts each wave at full health.
         private static float EstimateFight(
             List<(HeroSkillStats Skill, HeroRuntimeStats Stats, Vector3 Position)> party,
-            EnemySpawner spawner, EncounterContext context, List<EnemyDefinition> lineup)
+            EnemySpawner spawner, EncounterContext context, List<EnemyDefinition> lineup,
+            float timeLimit, out bool defeated)
         {
-            float seconds = 0f;
-            for (int i = 0; i < lineup.Count; i++)
+            defeated = false;
+            var heroes = new Fighter[party.Count];
+            for (int i = 0; i < party.Count; i++)
             {
-                Vector3 target = spawner.DeploymentLayout.GetWorldPosition(i, lineup.Count, context.IsBoss);
-                float damagePerSecond = 0f;
-                float firstAttack = float.PositiveInfinity;
-                foreach (var hero in party)
+                var hero = party[i];
+                float cooldown = Mathf.Max(0.05f, hero.Stats.AttackCooldown);
+                heroes[i] = new Fighter
                 {
-                    if (!CombatDistanceUtility.IsWithinRange(hero.Position, target, hero.Stats.AttackRange))
-                        continue;
-
-                    float cooldown = Mathf.Max(0.05f, hero.Stats.AttackCooldown);
-                    int damage = ScaleDamage(hero.Stats.AttackDamage, context);
-                    if (damage > 0)
-                    {
-                        firstAttack = Mathf.Min(firstAttack, cooldown);
-                        damagePerSecond += damage / cooldown;
-                    }
-
-                    // The party takes no damage in this simulation, so healing
-                    // has no effect on time to defeat the target.
-                    int skillDamage = ScaleDamage(hero.Skill.Power, context);
-                    if (hero.Skill.DamageHits > 0 && skillDamage > 0)
-                    {
-                        float skillCooldown = hero.Skill.Cooldown;
-                        firstAttack = Mathf.Min(firstAttack, skillCooldown);
-                        damagePerSecond += skillDamage / skillCooldown;
-                    }
-                }
-
-                if (damagePerSecond <= 0f)
-                    return float.PositiveInfinity;
-
-                EnemyDefinition enemy = lineup[i];
-                EnemyScalingComponent scaling = enemy.Prefab.GetComponent<EnemyScalingComponent>();
-                int hp = scaling != null ? scaling.GetScaledHealth(enemy, context) : enemy.MaxHealth;
-                seconds = Mathf.Max(seconds, i * spawner.SpawnDelay) + Mathf.Max(firstAttack, hp / damagePerSecond);
+                    Position = hero.Position,
+                    Health = hero.Stats.MaxHealth,
+                    MaxHealth = hero.Stats.MaxHealth,
+                    Damage = ScaleDamage(hero.Stats.AttackDamage, context),
+                    Range = hero.Stats.AttackRange,
+                    Cooldown = cooldown,
+                    NextAttack = cooldown,
+                    Skill = hero.Skill,
+                    NextSkill = hero.Skill.Type == HeroSkillType.None ? float.PositiveInfinity : hero.Skill.Cooldown
+                };
             }
 
-            return Mathf.Max(1f, seconds + 0.5f);
+            var enemies = new Fighter[lineup.Count];
+            for (int i = 0; i < lineup.Count; i++)
+            {
+                var enemy = lineup[i];
+                var scaling = enemy.Prefab.GetComponent<EnemyScalingComponent>();
+                float spawn = i * spawner.SpawnDelay;
+                float cooldown = Mathf.Max(0.05f, enemy.AttackCooldown);
+                enemies[i] = new Fighter
+                {
+                    Position = spawner.DeploymentLayout.GetWorldPosition(i, lineup.Count, context.IsBoss),
+                    Health = scaling != null ? scaling.GetScaledHealth(enemy, context) : enemy.MaxHealth,
+                    Damage = EnemyScalingComponent.GetAttackDamage(enemy, context),
+                    Range = EnemyScalingComponent.ExpeditionRange(enemy.AttackRange),
+                    SpawnTime = spawn,
+                    Cooldown = cooldown,
+                    NextAttack = spawn + cooldown,
+                    NextSkill = float.PositiveInfinity
+                };
+            }
+
+            int aliveHeroes = heroes.Length;
+            int aliveEnemies = enemies.Length;
+            while (true)
+            {
+                float time = Mathf.Min(NextAction(heroes), NextAction(enemies));
+                if (time > timeLimit || (context.IsBoss && time >= timeLimit)) return float.PositiveInfinity;
+
+                for (int i = 0; i < heroes.Length; i++)
+                {
+                    ref var hero = ref heroes[i];
+                    if (hero.Health <= 0 || (hero.NextAttack > time && hero.NextSkill > time)) continue;
+
+                    int damage = 0;
+                    if (hero.NextAttack <= time)
+                    {
+                        damage = hero.Damage;
+                        hero.NextAttack += hero.Cooldown;
+                    }
+                    if (hero.NextSkill <= time)
+                    {
+                        hero.NextSkill += hero.Skill.Cooldown;
+                        if (hero.Skill.Healing > 0)
+                            hero.Health += Mathf.Min(hero.Skill.Healing, hero.MaxHealth - hero.Health);
+                        else if (hero.Skill.DamageHits > 0)
+                            damage += Mathf.Min(int.MaxValue - damage, ScaleDamage(hero.Skill.Power, context));
+                    }
+                    if (HitNearest(hero, enemies, time, damage) && --aliveEnemies == 0)
+                        return Mathf.Max(1f, time);
+                }
+
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    ref var enemy = ref enemies[i];
+                    if (enemy.Health <= 0 || enemy.NextAttack > time) continue;
+                    enemy.NextAttack += enemy.Cooldown;
+                    if (HitNearest(enemy, heroes, time, enemy.Damage) && --aliveHeroes == 0)
+                    {
+                        defeated = true;
+                        return Mathf.Max(1f, time);
+                    }
+                }
+            }
+        }
+
+        private static float NextAction(Fighter[] party)
+        {
+            float next = float.PositiveInfinity;
+            foreach (var fighter in party)
+                if (fighter.Health > 0)
+                    next = Mathf.Min(next, Mathf.Min(fighter.NextAttack, fighter.NextSkill));
+            return next;
+        }
+
+        private static bool HitNearest(Fighter attacker, Fighter[] targets, float time, int damage)
+        {
+            if (damage <= 0) return false;
+            int nearest = -1;
+            float closest = float.PositiveInfinity;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i].Health <= 0 || targets[i].SpawnTime > time) continue;
+                float distance = CombatDistanceUtility.SqrDistance(attacker.Position, targets[i].Position);
+                if (distance > attacker.Range * attacker.Range || distance >= closest) continue;
+                closest = distance;
+                nearest = i;
+            }
+
+            if (nearest < 0) return false;
+            targets[nearest].Health -= damage;
+            return targets[nearest].Health <= 0;
         }
 
         private static int ScaleDamage(int damage, EncounterContext context) =>
@@ -258,10 +343,10 @@ namespace IdleHeroFortress.Offline
             }
         }
 
-        private static void AddReward(Dictionary<ResourceType, long> rewards, ResourceType type, int amount)
+        private static void AddReward(Dictionary<ResourceType, long> rewards, ResourceType type, long amount)
         {
             rewards.TryGetValue(type, out long previous);
-            rewards[type] = previous + Mathf.Max(0, amount);
+            rewards[type] = previous + System.Math.Clamp(amount, 0L, long.MaxValue - previous);
         }
     }
 }

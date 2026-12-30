@@ -11,11 +11,21 @@ namespace IdleHeroFortress.Save
         public int HighestWaveReached = 1;
         public int HighestWaveThisPrestigeCycle = 1;
         public bool HasStartedNewExpedition;
+        public long GoldInvestedThisCycle;
+        public long GoldRefund => GoldInvestedThisCycle / 4;
+
+        internal void RecordGoldInvestment(long amount)
+        {
+            if (amount > 0)
+                GoldInvestedThisCycle += Math.Min(amount, long.MaxValue - GoldInvestedThisCycle);
+        }
 
         // Expedition loop state.
         public bool IsFarming;
         public int FarmWave = 1;
         public int BlockedBossWave;
+        public int PendingRetryWave;
+        public bool RequiresManualRetry => PendingRetryWave > 0;
         public int BossRetryCount;
         public int FarmVictoriesSinceBossFailure;
 
@@ -24,6 +34,7 @@ namespace IdleHeroFortress.Save
 
         public void EnsureDefaults()
         {
+            GoldInvestedThisCycle = Math.Max(0L, GoldInvestedThisCycle);
             CurrentWave = Math.Max(1, CurrentWave);
             HighestWaveReached = Math.Max(1, HighestWaveReached);
             HighestWaveThisPrestigeCycle = Math.Max(1, HighestWaveThisPrestigeCycle);
@@ -44,7 +55,13 @@ namespace IdleHeroFortress.Save
             else
                 HighestWaveThisPrestigeCycle = Math.Max(HighestWaveThisPrestigeCycle, CurrentWave);
 
-            if (!IsFarming)
+            if (RequiresManualRetry)
+            {
+                IsFarming = true;
+                BlockedBossWave = 0;
+                CurrentWave = FarmWave = Math.Clamp(FarmWave, 1, Math.Max(1, PendingRetryWave - 1));
+            }
+            else if (!IsFarming)
             {
                 FarmWave = Math.Max(1, HighestWaveReached);
                 BlockedBossWave = 0;
@@ -72,18 +89,22 @@ namespace IdleHeroFortress.Save
 
         public void ResetExpedition()
         {
+            GoldInvestedThisCycle = 0;
             HasStartedNewExpedition = true;
             CurrentWave = 1;
             HighestWaveThisPrestigeCycle = 1;
             IsFarming = false;
             FarmWave = 1;
             BlockedBossWave = 0;
+            PendingRetryWave = 0;
             BossRetryCount = 0;
             FarmVictoriesSinceBossFailure = 0;
         }
 
         public void EnterBossFarm(int bossWave, int farmWave)
         {
+            if (RequiresManualRetry) return;
+
             int safeBossWave = Math.Max(2, bossWave);
             int safeFarmWave = Math.Max(1, Math.Min(farmWave, safeBossWave - 1));
 
@@ -100,6 +121,7 @@ namespace IdleHeroFortress.Save
             int safeWave = Math.Max(1, resumeWave);
             IsFarming = false;
             BlockedBossWave = 0;
+            PendingRetryWave = 0;
             BossRetryCount = 0;
             FarmVictoriesSinceBossFailure = 0;
             FarmWave = safeWave;
@@ -108,8 +130,39 @@ namespace IdleHeroFortress.Save
 
         public void RegisterFarmVictory()
         {
-            if (IsFarming)
+            if (IsFarming && FarmVictoriesSinceBossFailure < int.MaxValue)
                 FarmVictoriesSinceBossFailure++;
+        }
+
+        public void EnterDefeatFarm(int defeatedWave)
+        {
+            // A second loss while farming must never replace the original challenge.
+            int pending = RequiresManualRetry ? PendingRetryWave : Math.Max(defeatedWave, BlockedBossWave);
+            int previous = Math.Max(1, defeatedWave - 1);
+            CancelBossFarm(previous);
+            PendingRetryWave = Math.Max(1, pending);
+            IsFarming = true;
+        }
+
+        public bool TryResumeDefeatedWave()
+        {
+            if (!RequiresManualRetry) return false;
+            CancelBossFarm(PendingRetryWave);
+            return true;
+        }
+
+        public void AdvanceAfterVictory(int wave, bool boss, int victoriesBeforeRetry)
+        {
+            if (IsFarming && !boss)
+            {
+                RegisterFarmVictory();
+                if (!RequiresManualRetry && FarmVictoriesSinceBossFailure >= Math.Max(1, victoriesBeforeRetry))
+                    BeginBossRetry();
+                return;
+            }
+
+            if (boss && IsFarming) ClearBossBlock(wave);
+            RegisterWaveReached(wave + 1);
         }
 
         public void BeginBossRetry()
@@ -127,6 +180,7 @@ namespace IdleHeroFortress.Save
             int safeBossWave = Math.Max(1, clearedBossWave);
             IsFarming = false;
             BlockedBossWave = 0;
+            PendingRetryWave = 0;
             BossRetryCount = 0;
             FarmVictoriesSinceBossFailure = 0;
             FarmWave = safeBossWave;

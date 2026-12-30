@@ -26,7 +26,7 @@ namespace IdleHeroFortress.UI.Offline
                 producerNameText.text = entry.ProducerName;
 
             if (amountText != null)
-                amountText.text = $"+{ResourceAmountFormatter.FormatAmount(entry.AmountProduced)} {entry.ResourceType}";
+                amountText.text = $"+{ResourceAmountFormatter.FormatAmount(entry.GrossAmount)} {entry.ResourceType}";
 
             if (detailsText != null)
                 detailsText.text = entry.ProducerLevel > 0

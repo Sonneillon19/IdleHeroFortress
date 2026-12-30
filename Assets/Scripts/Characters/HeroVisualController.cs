@@ -54,6 +54,7 @@ namespace IdleHeroFortress.Characters
             {
                 attackMotion.StopWalking();
                 combatSpriteRenderer.gameObject.SetActive(false);
+                targetRenderer.forceRenderingOff = false;
                 targetRenderer.enabled = true;
             }
 
@@ -93,6 +94,8 @@ namespace IdleHeroFortress.Characters
             walkPhase = (int)definition.Role * 0.85f;
             attackMotion.Configure(style);
             combatSpriteRenderer.gameObject.SetActive(true);
+            // A new encounter resets health and re-enables all child renderers.
+            targetRenderer.forceRenderingOff = true;
             targetRenderer.enabled = false;
         }
     }

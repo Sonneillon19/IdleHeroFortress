@@ -145,7 +145,7 @@ namespace IdleHeroFortress.Equipment.Forge
             if (recipeDatabase == null) Debug.LogWarning("[ForgeSystem] ForgeRecipeDatabase is not assigned.", this);
         }
 
-        public bool TryGetUpgradeCost(string instanceId, out int goldCost, out int dustCost, int quantity = 1)
+        public bool TryGetUpgradeCost(string instanceId, out long goldCost, out int dustCost, int quantity = 1)
         {
             goldCost = dustCost = 0;
             if (!TryGetContext(instanceId, out EquipmentInstanceData item, out EquipmentDefinition definition)) return false;
@@ -153,8 +153,8 @@ namespace IdleHeroFortress.Equipment.Forge
             if (count == 0 || settings == null) return false;
             long gold = UpgradeBatch.Total(item.Level, count, level => settings.GetUpgradeGoldCost(level, item.Rarity));
             long dust = UpgradeBatch.Total(item.Level, count, level => settings.GetUpgradeDustCost(level, item.Rarity));
-            if (gold > int.MaxValue || dust > int.MaxValue) return false;
-            goldCost = (int)gold;
+            if (dust > int.MaxValue) return false;
+            goldCost = gold;
             dustCost = (int)dust;
             return true;
         }
@@ -179,7 +179,7 @@ namespace IdleHeroFortress.Equipment.Forge
                 return Publish(ForgeOperationResult.Failed(ForgeOperationType.Upgrade, ForgeFailureReason.MaximumLevelReached, instanceId, "This item has reached its maximum level."));
 
             int count = UpgradeBatch.Count(item.Level, definition.MaxLevel, quantity);
-            if (!TryGetUpgradeCost(instanceId, out int goldCost, out int dustCost, count))
+            if (!TryGetUpgradeCost(instanceId, out long goldCost, out int dustCost, count))
                 return Publish(ForgeOperationResult.Failed(ForgeOperationType.Upgrade, ForgeFailureReason.InsufficientGold, instanceId, "Selecciona un lote menor."));
             if (!TrySpend(goldCost, dustCost, ForgeOperationType.Upgrade, instanceId, out ForgeOperationResult failure)) return failure;
 
@@ -268,7 +268,7 @@ namespace IdleHeroFortress.Equipment.Forge
             return null;
         }
 
-        private bool TrySpend(int gold, int dust, ForgeOperationType operation, string instanceId, out ForgeOperationResult failure)
+        private bool TrySpend(long gold, int dust, ForgeOperationType operation, string instanceId, out ForgeOperationResult failure)
         {
             failure = default;
             if (ResourceSystem.Instance == null)

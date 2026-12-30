@@ -14,3 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Equipment.Forge.Recipes.ForgeRecipeDatabase
   recipes:
   - {fileID: 11400000, guid: 1cd5a8972a06a2349be21ba81ba877ed, type: 2}
+  - {fileID: 11400000, guid: c35dee9ce99a41d5b90646c5f438e2ce, type: 2}
+  - {fileID: 11400000, guid: 06353048724f48ddbb34245cf7b9e0a3, type: 2}
+  - {fileID: 11400000, guid: 5fce6ac02afe47a2b5cc013402012881, type: 2}
+  - {fileID: 11400000, guid: 03d9ef6b05b84553b2e74e249087e1ea, type: 2}
+  - {fileID: 11400000, guid: 3414843544e648c6ab40c761eb3490a2, type: 2}
+  - {fileID: 11400000, guid: b488b93a491545c58020930eb21cda86, type: 2}

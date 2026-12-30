@@ -126,7 +126,7 @@ namespace IdleHeroFortress.Progression.Territories
                 if (!saveManager.TrySaveSnapshot(candidate)) return false;
             }
 
-            int previousGold = saveData.Gold;
+            long previousGold = saveData.Gold;
             StartAdventure(saveData, progress, miners);
             ActiveTerritory = territory;
             ActiveProgress = progress;

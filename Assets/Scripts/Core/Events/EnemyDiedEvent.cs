@@ -5,9 +5,9 @@ namespace IdleHeroFortress.Core.Events
     public readonly struct EnemyDiedEvent
     {
         public readonly GameObject EnemyObject;
-        public readonly int GoldReward;
+        public readonly long GoldReward;
 
-        public EnemyDiedEvent(GameObject enemyObject, int goldReward)
+        public EnemyDiedEvent(GameObject enemyObject, long goldReward)
         {
             EnemyObject = enemyObject;
             GoldReward = goldReward;

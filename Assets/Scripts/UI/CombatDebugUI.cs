@@ -226,7 +226,7 @@ namespace IdleHeroFortress.UI
         private void OnResourceChanged(ResourceChangedEvent change)
         {
             if (change.ResourceType == ResourceType.Gems)
-                UpdateGems(change.NewAmount);
+                UpdateGems((int)change.NewAmount);
         }
 
         private void UpdateGems(int gems)
@@ -368,7 +368,7 @@ namespace IdleHeroFortress.UI
 
         private void UpdateGoldFromSave()
         {
-            int gold = 0;
+            long gold = 0;
 
             if (SaveManager.Instance != null && SaveManager.Instance.CurrentSave != null)
                 gold = SaveManager.Instance.CurrentSave.Gold;
@@ -376,7 +376,7 @@ namespace IdleHeroFortress.UI
             UpdateGold(gold);
         }
 
-        private void UpdateGold(int goldAmount)
+        private void UpdateGold(long goldAmount)
         {
             if (goldText != null)
                 goldText.text = $"{goldPrefix}{ResourceAmountFormatter.FormatAmount(goldAmount)}";

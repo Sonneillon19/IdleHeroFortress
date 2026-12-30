@@ -10,6 +10,7 @@ namespace IdleHeroFortress.Progression.Prestige
         public int PrestigeCount { get; }
         public long CurrentCurrency { get; }
         public long Reward { get; }
+        public long GoldRefund { get; }
         public int NextRewardWave { get; }
         public bool CanPrestige { get; }
         public string CurrencyName { get; }
@@ -23,6 +24,7 @@ namespace IdleHeroFortress.Progression.Prestige
             int prestigeCount,
             long currentCurrency,
             long reward,
+            long goldRefund,
             int nextRewardWave,
             bool canPrestige,
             string currencyName)
@@ -35,6 +37,7 @@ namespace IdleHeroFortress.Progression.Prestige
             PrestigeCount = prestigeCount;
             CurrentCurrency = currentCurrency;
             Reward = reward;
+            GoldRefund = goldRefund;
             NextRewardWave = nextRewardWave;
             CanPrestige = canPrestige;
             CurrencyName = currencyName;

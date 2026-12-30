@@ -259,13 +259,14 @@ namespace IdleHeroFortress.Gameplay.Encounters
             TerritoryDefinition territory, int waveNumber, TerritoryProgressData progress, bool offlineSimulation)
         {
             TerritoryProgressData snapshot = offlineSimulation ? progress : null;
-            if (territory.IsBossWave(waveNumber))
+            if (territory.IsBossWave(waveNumber) && progress?.RequiresManualRetry != true)
                 return CreateContext(territory, waveNumber, progress?.BossRetryCount ?? 0, offlineSimulation, snapshot);
 
             int farmSeed = progress?.IsFarming == true
                 ? unchecked(progress.BossRetryCount * 397 ^ progress.FarmVictoriesSinceBossFailure)
                 : 0;
-            return new EncounterContext(territory, waveNumber, ResolveEncounterType(territory, waveNumber),
+            // A farm wave immediately after a boss uses the regular enemy pool.
+            return new EncounterContext(territory, waveNumber, EncounterType.NormalCombat,
                 BuildDeterministicSeed(territory.TerritoryId, waveNumber, farmSeed), 0, offlineSimulation, snapshot);
         }
 

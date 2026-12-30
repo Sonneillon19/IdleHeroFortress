@@ -37,7 +37,7 @@ namespace IdleHeroFortress.Combat
             : null;
 
         public TerritoryProgressData ActiveProgress => TerritoryManager.Instance?.ActiveProgress;
-        public bool IsBossWave => ActiveTerritory != null && ActiveTerritory.IsBossWave(CurrentWave);
+        public bool IsBossWave => ActiveTerritory != null && ActiveTerritory.IsBossWave(CurrentWave) && ActiveProgress?.RequiresManualRetry != true;
         public bool IsFarming => ActiveProgress != null && ActiveProgress.IsFarming && !IsBossWave;
 
         private Coroutine initializationCoroutine;
@@ -200,43 +200,30 @@ namespace IdleHeroFortress.Combat
                 return;
             }
 
-            if (IsBossWave)
-            {
-                int clearedBossWave = CurrentWave;
+            progress.AdvanceAfterVictory(CurrentWave, IsBossWave, territory.FarmVictoriesBeforeBossRetry);
+            StartWave(progress.CurrentWave);
+        }
 
-                if (progress.IsFarming && progress.BlockedBossWave == clearedBossWave)
-                    progress.ClearBossBlock(clearedBossWave);
-                else
-                    progress.SetWaveProgress(clearedBossWave + 1, Mathf.Max(BestWaveReached, clearedBossWave));
+        internal void HandleDefeat()
+        {
+            var progress = ActiveProgress;
+            if (progress == null) return;
+            progress.EnterDefeatFarm(CurrentWave);
+            StartWave(progress.FarmWave);
+        }
 
-                BestWaveReached = Mathf.Max(BestWaveReached, clearedBossWave);
-                TerritoryManager.Instance.PersistActiveProgress(true);
-                StartWave(clearedBossWave + 1);
-                return;
-            }
+        public bool RetryDefeatedWave()
+        {
+            var progress = ActiveProgress;
+            if (progress?.RequiresManualRetry != true || ActiveTerritory == null ||
+                Gameplay.Expedition.ExpeditionRuntimeManager.Instance?.IsTransitioning == true ||
+                Army.ArmyManager.Instance?.GetSelectedHeroIds()?.Count is not > 0)
+                return false;
 
-            if (progress.IsFarming)
-            {
-                progress.RegisterFarmVictory();
-                int requiredFarmVictories = Mathf.Max(1, territory.FarmVictoriesBeforeBossRetry);
-
-                if (progress.FarmVictoriesSinceBossFailure >= requiredFarmVictories)
-                {
-                    int bossWave = progress.BlockedBossWave;
-                    progress.BeginBossRetry();
-                    TerritoryManager.Instance.PersistActiveProgress(true);
-                    StartWave(bossWave);
-                }
-                else
-                {
-                    TerritoryManager.Instance.PersistActiveProgress(true);
-                    StartWave(progress.FarmWave);
-                }
-
-                return;
-            }
-
-            StartWave(CurrentWave + 1);
+            EncounterDirector.Instance?.CancelCurrentEncounter("Manual wave retry.");
+            progress.TryResumeDefeatedWave();
+            StartWave(progress.CurrentWave);
+            return true;
         }
 
         public void HandleBossEscape(int bossWave)
@@ -299,7 +286,7 @@ namespace IdleHeroFortress.Combat
             TerritoryProgressData progress,
             TerritoryDefinition territory)
         {
-            if (progress == null || territory == null || !progress.IsFarming)
+            if (progress == null || territory == null || !progress.IsFarming || progress.RequiresManualRetry)
                 return;
 
             int blockedBossWave = progress.BlockedBossWave;
@@ -365,7 +352,7 @@ namespace IdleHeroFortress.Combat
             TerritoryDefinition territory = ActiveTerritory;
 
             if (territory != null)
-                return territory.IsBossWave(waveNumber) ? 1 : territory.CalculateEnemiesForWave(waveNumber);
+                return IsBossWave ? 1 : territory.CalculateEnemiesForWave(waveNumber);
 
             int safeInterval = Mathf.Max(1, enemiesIncreaseEveryWaves);
             int extraEnemies = (waveNumber - 1) / safeInterval;

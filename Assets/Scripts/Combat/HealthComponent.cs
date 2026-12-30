@@ -169,7 +169,7 @@ namespace IdleHeroFortress.Combat
                 return;
 
             int previousHealth = CurrentHealth;
-            CurrentHealth = Mathf.Min(CurrentHealth + amount, combatStats.MaxHealth);
+            CurrentHealth += Mathf.Min(amount, combatStats.MaxHealth - CurrentHealth);
             int appliedHealing = CurrentHealth - previousHealth;
 
             if (appliedHealing > 0)

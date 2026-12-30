@@ -18,6 +18,7 @@ namespace IdleHeroFortress.Save
         public int WavesCleared;
         public int FarmVictories;
         public int BlockedBossWave;
+        public int PendingRetryWave;
     }
 
     [Serializable]
@@ -99,7 +100,7 @@ namespace IdleHeroFortress.Save
                 return;
             }
 
-            previous.SetGrossAmount(previous.GrossAmount + entry.GrossAmount);
+            previous.SetGrossAmount(previous.GrossAmount + System.Math.Min(entry.GrossAmount, long.MaxValue - previous.GrossAmount));
             previous.SecondsWorked += entry.SecondsWorked;
         }
     }

@@ -376,7 +376,8 @@ namespace IdleHeroFortress.UI.Forge
 
         private void RefreshUpgradePanel(EquipmentInstanceData item, EquipmentDefinition definition)
         {
-            int goldCost = 0, dustCost = 0;
+            long goldCost = 0;
+            int dustCost = 0;
             bool canQuery = item != null && definition != null && ForgeSystem.Instance != null;
             int count = canQuery ? UpgradeBatch.Count(item.Level, definition.MaxLevel, UpgradeBatch.Quantity) : 0;
             bool hasCost = canQuery && ForgeSystem.Instance.TryGetUpgradeCost(item.InstanceId, out goldCost, out dustCost, count);
@@ -407,10 +408,10 @@ namespace IdleHeroFortress.UI.Forge
             ForgeRecipeDefinition recipe = viewModel.GetSelectedRecipe();
             if (craftPreviewText != null)
                 craftPreviewText.text = recipe != null && recipe.IsValid
-                    ? $"{recipe.DisplayName}\n{recipe.ResultDefinition.Slot} · {EquipmentUIFormatter.FormatRarity(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)} · Lv. {recipe.ResultLevel}"
-                    : "Select a recipe";
+                    ? $"{recipe.DisplayName}\n{EquipmentUIFormatter.SlotLabel(recipe.ResultDefinition.Slot)} · {EquipmentUIFormatter.FormatRarity(recipe.OverrideRarity ? recipe.ResultRarity : recipe.ResultDefinition.BaseRarity)} · Nv. {recipe.ResultLevel}"
+                    : "Elige una receta";
             if (craftCostText != null)
-                craftCostText.text = recipe != null ? $"Cost: {ResourceAmountFormatter.FormatAmount(recipe.GoldCost)} Gold + {ResourceAmountFormatter.FormatAmount(recipe.ForgeDustCost)} Forge Dust" : string.Empty;
+                craftCostText.text = recipe != null ? $"{ResourceAmountFormatter.FormatAmount(recipe.GoldCost)} oro + {ResourceAmountFormatter.FormatAmount(recipe.ForgeDustCost)} polvo de forja" : string.Empty;
             if (craftButton != null) craftButton.interactable = recipe != null && recipe.IsValid;
         }
 
@@ -444,8 +445,8 @@ namespace IdleHeroFortress.UI.Forge
 
         private void RefreshResources()
         {
-            int gold = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.Gold) : 0;
-            int dust = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.ForgeDust) : 0;
+            long gold = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.Gold) : 0;
+            long dust = ResourceSystem.Instance != null ? ResourceSystem.Instance.GetAmount(ResourceType.ForgeDust) : 0;
             if (goldText != null) goldText.text = $"Oro: {ResourceAmountFormatter.FormatAmount(gold)}";
             if (forgeDustText != null) forgeDustText.text = $"Polvo: {ResourceAmountFormatter.FormatAmount(dust)}";
         }
