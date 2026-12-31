@@ -41,6 +41,7 @@ namespace IdleHeroFortress.UI.Equipment
         private Action<string> onSelectionRequested;
 
         public string InstanceId => item?.InstanceId;
+        internal RectTransform EquipButton => actionButton?.transform as RectTransform;
 
         private void Awake()
         {

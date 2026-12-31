@@ -245,6 +245,8 @@ namespace IdleHeroFortress.Combat
 
             EncounterDirector.Instance?.CancelCurrentEncounter("Manual wave retry.");
             progress.TryResumeDefeatedWave();
+            var save = SaveManager.Instance?.CurrentSave;
+            if (save != null) save.FirstDefeatHintShown = true;
             StartWave(progress.CurrentWave);
             return true;
         }

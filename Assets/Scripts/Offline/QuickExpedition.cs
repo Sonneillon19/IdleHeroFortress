@@ -180,7 +180,7 @@ namespace IdleHeroFortress.Offline
             if (ForestStory.WaitingForPlayer(preview.Chapter))
                 lines.Add("La expedición se detiene para continuar la historia del bosque.");
             else if (preview.Progress.RequiresManualRetry)
-                lines.Add($"Farmeo: {preview.Progress.FarmWave:N0} · Volver a intentar la oleada {preview.Progress.PendingRetryWave:N0}");
+                lines.Add($"Farmeo: {preview.Progress.FarmWave:N0} · Continuar exploración en la oleada {preview.Progress.PendingRetryWave:N0}");
             else if (preview.Progress.IsFarming)
                 lines.Add($"Jefe pendiente: {preview.Progress.BlockedBossWave:N0} · Farmeo: {preview.Progress.FarmWave:N0}");
 

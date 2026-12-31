@@ -260,7 +260,11 @@ namespace IdleHeroFortress.Gameplay.Encounters
         {
             TerritoryProgressData snapshot = offlineSimulation ? progress : null;
             if (territory.IsBossWave(waveNumber) && progress?.RequiresManualRetry != true)
-                return CreateContext(territory, waveNumber, progress?.BossRetryCount ?? 0, offlineSimulation, snapshot);
+            {
+                var boss = CreateContext(territory, waveNumber, progress?.BossRetryCount ?? 0, offlineSimulation, snapshot);
+                boss.BossLootCycle = progress?.Prestige?.PrestigeCount ?? 0;
+                return boss;
+            }
 
             int farmSeed = progress?.IsFarming == true
                 ? unchecked(progress.BossRetryCount * 397 ^ progress.FarmVictoriesSinceBossFailure)

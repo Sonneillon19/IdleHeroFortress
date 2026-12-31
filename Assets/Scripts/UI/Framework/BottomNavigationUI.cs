@@ -19,6 +19,7 @@ namespace IdleHeroFortress.UI.Framework
             public TMP_Text label;
             public string[] screenIds;
             [NonSerialized] public Image underline;
+            [NonSerialized] public Button button;
         }
 
         [Serializable]
@@ -187,7 +188,7 @@ namespace IdleHeroFortress.UI.Framework
             label.alignment = TextAlignmentOptions.Center;
             label.raycastTarget = false;
 
-            return new Tab { background = background, label = label, icon = icon, screenIds = new[] { screenId } };
+            return new Tab { background = background, label = label, icon = icon, button = button, screenIds = new[] { screenId } };
         }
 
         private void OnEnable()
@@ -204,6 +205,16 @@ namespace IdleHeroFortress.UI.Framework
             ResetIcon();
             if (screenManager != null)
                 screenManager.CurrentScreenChanged -= Refresh;
+        }
+
+        private void Update()
+        {
+            if (shopTab == null) return;
+            bool unlocked = ForestStory.ShopUnlocked(Managers.SaveManager.Instance?.CurrentSave);
+            var button = shopTab.button;
+            if (button.interactable == unlocked) return;
+            button.interactable = unlocked;
+            shopTab.label.text = unlocked ? "Tienda" : "Tienda 25";
         }
 
         private void Refresh(UIScreen screen)

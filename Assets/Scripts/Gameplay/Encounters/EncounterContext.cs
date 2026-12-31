@@ -30,6 +30,7 @@ namespace IdleHeroFortress.Gameplay.Encounters
         public int WaveNumber => waveNumber;
         public EncounterType EncounterType => encounterType;
         public int DeterministicSeed => deterministicSeed;
+        internal int BossLootCycle { get; set; }
         public int RetryCount => retryCount;
         public bool OfflineSimulation => offlineSimulation;
 

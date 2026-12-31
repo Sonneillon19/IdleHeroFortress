@@ -55,7 +55,7 @@ namespace IdleHeroFortress.UI.Framework
             Label(transform, "Tienda", 20, 12, 470, 85, 54, Cream);
             balance = Label(transform, "", 500, 12, 550, 85, 40, Cyan);
             BuildChest(ChestType.Heroes, 110, "Cofre de héroes",
-                $"Repetido: +1 pieza · {HeroDefinition.PiecesPerEvolution} piezas suben la rareza\nPrismático repetido: +{HeroDefinition.MaxRarityCompensation} gemas", Gold);
+                $"Común 50% · Poco común 25% · Raro 13%\nÉpico 7% · Legendario 4% · Prismático 1%", Gold);
             BuildChest(ChestType.Equipment, 388, "Cofre de equipo",
                 "Armas y armaduras para tus héroes.\nMejora y fusiona las piezas en Forja.", Cyan);
             notice = Label(transform, "", 48, 656, 984, 44, 30, Cream);

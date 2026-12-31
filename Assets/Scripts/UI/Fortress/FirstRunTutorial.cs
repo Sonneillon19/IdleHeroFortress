@@ -3,8 +3,11 @@ using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
+using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Progression;
+using IdleHeroFortress.Progression.Territories;
+using IdleHeroFortress.UI.Equipment;
 using IdleHeroFortress.UI.Fortress.Barracks;
 using IdleHeroFortress.UI.Forge;
 using IdleHeroFortress.UI.Framework;
@@ -42,6 +45,8 @@ namespace IdleHeroFortress.UI.Fortress
         private ForestChapter shownChapter;
         private Save.SaveData storySave;
         private bool saveError;
+        private bool defeatHint;
+        private HeroEquipmentScreen bootsScreen;
         private Step shownStep = (Step)(-1);
 
         internal FirstRunTutorial(Canvas canvas, BottomNavigationUI navigation)
@@ -111,14 +116,25 @@ namespace IdleHeroFortress.UI.Fortress
             if (root == null) return;
             var save = SaveManager.Instance?.CurrentSave;
             var screen = ScreenManager.Instance?.CurrentScreen;
+            if (screen != bootsScreen) bootsScreen = null;
             bool choice = save != null && ForestStory.IsChoice(save.ForestChapter);
             bool training = save?.ForestChapter == ForestChapter.Training;
             bool guide = save?.FirstRunTutorialPending == true && save.ForestChapter != ForestChapter.FirstPatrol;
-            bool visible = (choice || training || guide) && screen != null &&
+            var active = TerritoryManager.Instance?.ActiveProgress;
+            bool farming = active?.RequiresManualRetry == true;
+            defeatHint = !choice && !training && farming && save?.FirstDefeatHintShown == false;
+            bool storyGuide = guide && save.ForestChapter != ForestChapter.Legacy;
+            if (storyGuide && !choice && !training)
+                guide = GuideReady(save);
+            bool visible = (choice || training || guide || defeatHint) && screen != null &&
                 screen.ScreenId != "developer_tools" && screen.ScreenId != "offline_progress" &&
                 screen is not ShopScreen { ShowingRewards: true } && screen is not ForgeScreen { ShowingFusion: true };
             if (root.gameObject.activeSelf != visible) root.gameObject.SetActive(visible);
             if (!visible) return;
+
+            float bottom = -ResponsiveCombatLayout.CombatHeight + (farming ? 120 : 18);
+            banner.offsetMin = new Vector2(0, bottom);
+            banner.offsetMax = new Vector2(0, bottom + 210);
 
             story.gameObject.SetActive(choice);
             banner.gameObject.SetActive(!choice);
@@ -133,6 +149,18 @@ namespace IdleHeroFortress.UI.Fortress
                 shownStep = (Step)(-1);
                 progress.text = "Primera patrulla";
                 ShowTraining(save, screen);
+                return;
+            }
+
+            if (defeatHint)
+            {
+                progress.text = "Reagrupación";
+                Prompt($"Vuelves a la oleada {active.FarmWave} a reunir oro. Mejora a tus mineros y héroes. Toca Continuar exploración para volver a la {active.PendingRetryWave}.", null, "Entendido");
+                return;
+            }
+            if (storyGuide)
+            {
+                ShowForestGuide(save, screen);
                 return;
             }
 
@@ -151,6 +179,157 @@ namespace IdleHeroFortress.UI.Fortress
             ShowStep(step, screen);
         }
 
+        internal static bool GuideReady(Save.SaveData save)
+        {
+            switch (save.ForestGuide)
+            {
+                case ForestGuide.Mine:
+                case ForestGuide.MinerUpgrade:
+                    return true;
+                case ForestGuide.Formation:
+                case ForestGuide.Boots:
+                    return save.ForestChapter is ForestChapter.SearchLast or ForestChapter.LastRescue or ForestChapter.Complete;
+                case ForestGuide.Equipment:
+                    return save.GetTerritoryProgress(ForestStory.TerritoryId)?.HighestWaveReached > 10;
+                default:
+                    return ForestStory.ShopUnlocked(save);
+            }
+        }
+
+        private void AdvanceGuide(Save.SaveData save)
+        {
+            var previous = save.ForestGuide;
+            save.ForestGuide = previous switch
+            {
+                ForestGuide.Formation => ForestGuide.Boots,
+                ForestGuide.Boots => ForestGuide.Equipment,
+                _ => previous + 1
+            };
+            saveError = !SaveManager.Instance.TrySave(logSuccess: false);
+            if (saveError) save.ForestGuide = previous;
+        }
+
+        private void AcknowledgeDefeat(Save.SaveData save)
+        {
+            save.FirstDefeatHintShown = true;
+            saveError = !SaveManager.Instance.TrySave(logSuccess: false);
+            if (saveError) save.FirstDefeatHintShown = false;
+        }
+
+        private void ShowForestGuide(Save.SaveData save, UIScreen screen)
+        {
+            switch (save.ForestGuide)
+            {
+                case ForestGuide.Mine:
+                    progress.text = "La mina";
+                    if (screen.ScreenId == Mine) AdvanceGuide(save);
+                    else Navigate(Mine, "Tu héroe ya es más fuerte. Abre Mina para aumentar la producción de oro.");
+                    break;
+                case ForestGuide.MinerUpgrade:
+                    progress.text = "La mina";
+                    if (save.Producers.Exists(p => p?.ProducerId == "novice_miner" && p.Level > 1))
+                        AdvanceGuide(save);
+                    else if (screen is ProducerBuildingScreenUI mine)
+                        Prompt("Mejora al Minero novato para ganar más oro por segundo. Úsalo para entrenar a tu héroe.",
+                            mine.GetUpgradeButton("novice_miner")?.transform as RectTransform, "Seguir");
+                    else Navigate(Mine, "Abre Mina y mejora al Minero novato.");
+                    break;
+                case ForestGuide.Formation:
+                    progress.text = "Rescate · 5";
+                    if (screen is not BarracksScreen barracks)
+                        Navigate(Heroes, "¡Rescate logrado! Recibiste 10 gemas y unas Botas de patrulla. Abre Héroes para organizar tu formación.");
+                    else if (!barracks.ShowingArmy)
+                        Prompt("Entra en Ejército para ver a los dos combatientes.", barracks.ArmyButton);
+                    else
+                        Prompt("Arrastra a cada héroe a su casilla. Coloca al defensor delante y luego equipa las botas.", null, "Seguir");
+                    break;
+                case ForestGuide.Boots:
+                    ShowBootsGuide(save, screen);
+                    break;
+                case ForestGuide.Equipment:
+                    progress.text = "Victoria · 10";
+                    if (screen is HeroEquipmentScreen)
+                    {
+                        string tip = save.Equipment.Inventory.Count == 0
+                            ? "Busca piezas en el botín de los jefes o fabrica una en Forja. Vuelve aquí para equiparla."
+                            : "Elige una ranura, selecciona una pieza de la lista y toca Equipar. Las armas aumentan el daño y la armadura te protege.";
+                        Prompt(tip, null, "Seguir");
+                    }
+                    else if (screen is BarracksScreen heroes)
+                    {
+                        if (heroes.ShowingArmy)
+                            Prompt("Toca Héroes para elegir a quién equipar.", heroes.HeroesButton);
+                        else
+                        {
+                            var entry = heroes.GetComponentInChildren<HeroCollectionEntryUI>();
+                            Prompt("Toca el retrato de un héroe para revisar sus armas y armaduras.", entry?.EquipmentButton);
+                        }
+                    }
+                    else Navigate(Heroes, "¡Primer jefe derrotado! Abre Héroes para preparar el equipo del grupo.");
+                    break;
+                case ForestGuide.Missions:
+                    progress.text = "Rescate · 25";
+                    if (screen is MissionScreenUI) AdvanceGuide(save);
+                    else Navigate(Missions, "¡Arbolardo se une al ejército y abre la tienda! Entra en Misiones para recoger tus gemas.");
+                    break;
+                case ForestGuide.Achievements:
+                    progress.text = "Gemas";
+                    if (save.MissionProgress.Exists(m => m?.MissionId == "achievement_reach_wave_10" && m.IsClaimed))
+                        AdvanceGuide(save);
+                    else if (screen is MissionScreenUI missions)
+                    {
+                        if (missions.ShowingAchievements)
+                            Prompt("Reclama las 10 gemas del logro Primer cofre. También puedes recoger las de tus hitos y misiones.", null, "Seguir");
+                        else Prompt("Abre Logros para recoger las gemas de tu primera victoria.", missions.AchievementsButton);
+                    }
+                    else Navigate(Missions, "Abre Misiones para reclamar las gemas de tus logros.");
+                    break;
+                case ForestGuide.Shop:
+                    progress.text = "La tienda";
+                    if (screen is ShopScreen shop)
+                        Prompt("Por 10 gemas puedes abrir un cofre de héroes o uno de equipo. Los héroes repetidos dan piezas de evolución.",
+                            shop.transform.Find("Chest_Heroes_1") as RectTransform, "Seguir");
+                    else Navigate("shop", "Abre Tienda para gastar tus gemas en el primer cofre.");
+                    break;
+            }
+        }
+
+        private void ShowBootsGuide(Save.SaveData save, UIScreen screen)
+        {
+            var boots = save.Equipment.Inventory.Find(item => item?.DefinitionId == ForestStory.PatrolBootsId);
+            if (boots == null || InventoryService.Instance?.IsEquipped(boots.InstanceId) == true)
+            {
+                AdvanceGuide(save);
+                return;
+            }
+
+            progress.text = "Botas de patrulla";
+            if (screen is HeroEquipmentScreen equipment)
+            {
+                if (bootsScreen != equipment)
+                {
+                    bootsScreen = equipment;
+                    equipment.ShowBootsForGuide();
+                }
+                var button = equipment.GuideEquipButton(boots.InstanceId);
+                if (button != null)
+                    Prompt("Toca Equipar junto a las Botas de patrulla. Este héroe ganará 30 de vida.", button, "Seguir");
+                else
+                    Prompt("En el inventario, elige Botas y todas las rarezas. Busca las Botas de patrulla.", null, "Seguir");
+            }
+            else if (screen is BarracksScreen heroes)
+            {
+                if (heroes.ShowingArmy)
+                    Prompt("Toca Héroes para elegir quién llevará las botas.", heroes.HeroesButton);
+                else
+                {
+                    var entry = heroes.GetComponentInChildren<HeroCollectionEntryUI>();
+                    Prompt("Toca el retrato del héroe que quieras proteger para abrir su equipo.", entry?.EquipmentButton);
+                }
+            }
+            else Navigate(Heroes, "Abre Héroes para equipar las Botas de patrulla que ganaste en el rescate.");
+        }
+
         private void ShowStory(Save.SaveData save)
         {
             if (storySave == save && shownChapter == save.ForestChapter) return;
@@ -164,8 +343,8 @@ namespace IdleHeroFortress.UI.Fortress
             chapterText.text = starter
                 ? "Una señal de auxilio llega desde Forgotten Forest. Dos compañeros siguen ahí fuera. ¿Quién irá a buscarlos?"
                 : first
-                    ? "Superaste la oleada 5. Dos voces se oyen entre las raíces. Elige a quién rescatar primero."
-                    : "Superaste la oleada 15. Una última señal te guía hasta tu compañero. Las raíces se mueven bajo tus pies.";
+                    ? "Superaste la oleada 5. Elige a quién rescatar. Recibirás 10 gemas y las Botas de patrulla."
+                    : "Superaste la oleada 15. Tu compañero te señala un sendero entre las raíces. Arbolardo espera ayuda al final de la oleada 25.";
 
             int count = 0;
             foreach (var id in ForestStory.Heroes)
@@ -200,7 +379,11 @@ namespace IdleHeroFortress.UI.Fortress
             var save = manager?.CurrentSave;
             if (save != storySave || save.ForestChapter != shownChapter) return;
             var candidate = save.CreateSnapshot();
-            if (!ForestStory.Recruit(candidate, hero.HeroId)) return;
+            if (!ForestStory.Recruit(candidate, hero.HeroId, out var boots))
+            {
+                chapterText.text = "No se pudo entregar la recompensa. Vuelve a tocar el retrato.";
+                return;
+            }
             if (!manager.TrySaveSnapshot(candidate))
             {
                 chapterText.text = "No se pudo guardar. Vuelve a tocar el retrato.";
@@ -215,6 +398,11 @@ namespace IdleHeroFortress.UI.Fortress
             save.Army.SelectedHeroIds = candidate.Army.SelectedHeroIds;
             save.Army.RebuildCompatibilitySlots();
             save.SetResourceAmount(ResourceType.Gems, candidate.Gems);
+            if (boots != null)
+            {
+                save.Equipment.Inventory.Add(boots);
+                EventBus.Publish(new InventoryChangedEvent(boots.InstanceId, "ForestStory", save.Equipment.Inventory.Count));
+            }
             ArmyManager.Instance?.RefreshFromSave("ForestStory");
             EventBus.Publish(new HeroStateChangedEvent(hero.HeroId, HeroStateChangeReason.Reward));
             if (previousGems != save.Gems)
@@ -265,7 +453,7 @@ namespace IdleHeroFortress.UI.Fortress
                 step = Step.Missions;
             if (step == Step.Missions && screen is MissionScreenUI) step = Step.Achievements;
             if (step == Step.Achievements && screen is MissionScreenUI { ShowingAchievements: true }) step = Step.Shop;
-            if (step == Step.Shop && screen is ShopScreen) step = Step.Forge;
+            if (step == Step.Shop && (screen is ShopScreen || !ForestStory.ShopUnlocked(save))) step = Step.Forge;
             if (step == Step.Forge && screen.ScreenId == "ForgeScreen") step = Step.Finish;
 
             return step;
@@ -356,6 +544,19 @@ namespace IdleHeroFortress.UI.Fortress
         private void Continue()
         {
             var save = SaveManager.Instance.CurrentSave;
+            if (defeatHint)
+            {
+                AcknowledgeDefeat(save);
+                return;
+            }
+            if (save.ForestChapter != ForestChapter.Legacy)
+            {
+                if (save.ForestGuide == ForestGuide.Shop)
+                    Complete();
+                else
+                    AdvanceGuide(save);
+                return;
+            }
             if (save.FirstRunTutorialStep == (int)Step.Upgrade)
             {
                 save.FirstRunTutorialStep = (int)Step.Missions;
@@ -369,6 +570,11 @@ namespace IdleHeroFortress.UI.Fortress
         {
             var manager = SaveManager.Instance;
             var save = manager.CurrentSave;
+            if (defeatHint)
+            {
+                AcknowledgeDefeat(save);
+                return;
+            }
             bool training = save.ForestChapter == ForestChapter.Training;
             if (training) save.ForestChapter = ForestChapter.Search;
             save.FirstRunTutorialPending = false;

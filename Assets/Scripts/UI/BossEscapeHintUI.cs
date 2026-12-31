@@ -3,6 +3,7 @@ using IdleHeroFortress.Characters;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Equipment;
@@ -66,7 +67,7 @@ namespace IdleHeroFortress.UI
             panel.SetActive(false);
 
             waves = FindAnyObjectByType<Combat.WaveManager>();
-            retryButton = CreateButton("Volver a intentar", Retry, new Vector2(.18f, 1f), new Vector2(.82f, 1f), true);
+            retryButton = CreateButton("Continuar exploración", Retry, new Vector2(.18f, 1f), new Vector2(.82f, 1f), true);
             var retryRect = (RectTransform)retryButton.transform;
             retryRect.SetParent(transform, false);
             retryRect.offsetMin = new Vector2(0f, -ResponsiveCombatLayout.CombatHeight + 12f);
@@ -96,7 +97,7 @@ namespace IdleHeroFortress.UI
             if (retryWave == progress.PendingRetryWave && farmWave == progress.FarmWave) return;
             retryWave = progress.PendingRetryWave;
             farmWave = progress.FarmWave;
-            retryText.text = $"Farmeo en la oleada {farmWave}\nVolver a intentar la oleada {retryWave}";
+            retryText.text = $"Farmeo en la oleada {farmWave}\nContinuar exploración · {retryWave}";
         }
 
         private void OnEnable()
@@ -141,7 +142,9 @@ namespace IdleHeroFortress.UI
             }
 
             UIScreen screen = ScreenManager.Instance?.CurrentScreen;
-            bool visible = !shownFor.FirstRunTutorialPending && screen != null &&
+            bool guiding = shownFor.FirstRunTutorialPending &&
+                (shownFor.ForestChapter == ForestChapter.Legacy || FirstRunTutorial.GuideReady(shownFor));
+            bool visible = !guiding && screen != null &&
                 screen.ScreenId != "offline_progress" && screen.ScreenId != DeveloperTools.DeveloperToolsScreen.Id;
             panel.SetActive(visible);
             if (!visible) return;

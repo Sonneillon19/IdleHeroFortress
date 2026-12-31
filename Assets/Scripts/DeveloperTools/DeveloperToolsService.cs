@@ -639,6 +639,8 @@ namespace IdleHeroFortress.DeveloperTools
 
             save.FirstRunTutorialPending = true;
             save.FirstRunTutorialStep = 0;
+            save.ForestGuide = Progression.ForestGuide.Mine;
+            save.FirstDefeatHintShown = false;
             screens.OpenScreen(FortressHubScreen.DefaultScreenId, false);
             return Success("Guía de primera partida activada. La formación, las oleadas y los recursos se conservan.");
         }

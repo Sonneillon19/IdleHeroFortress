@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Bastión_Definition
   m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroDefinition
   HeroId: bastion
+  StoryTerritoryId: forgotten_forest
+  RecruitAfterWave: 25
   Role: 0
   HeroName: Arbolardo
   Description: Cuida un bonsái que cree ser un bosque entero.

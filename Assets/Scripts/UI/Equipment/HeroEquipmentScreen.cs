@@ -86,6 +86,22 @@ namespace IdleHeroFortress.UI.Equipment
             }
         }
 
+        internal RectTransform GuideEquipButton(string instanceId)
+        {
+            var entry = spawnedEntries.Find(row => row.InstanceId == instanceId);
+            if (entry == null) return null;
+            return entry.EquipButton;
+        }
+
+        internal void ShowBootsForGuide()
+        {
+            SelectSlot(EquipmentSlot.Boots);
+            RefreshInventory();
+            if (screenScroll == null) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(screenScroll.content);
+            screenScroll.verticalNormalizedPosition = 0f;
+        }
+
         internal void SelectSlot(EquipmentSlot slot)
         {
             if (slotFilterDropdown == null) return;

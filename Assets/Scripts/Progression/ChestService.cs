@@ -45,6 +45,17 @@ namespace IdleHeroFortress.Progression
         internal const int Price = 10;
         internal const int BatchSize = 10;
 
+        internal static int HeroWeight(HeroRarity rarity) => rarity switch
+        {
+            HeroRarity.Common => 50,
+            HeroRarity.Uncommon => 25,
+            HeroRarity.Rare => 13,
+            HeroRarity.Epic => 7,
+            HeroRarity.Legendary => 4,
+            HeroRarity.Prismatic => 1,
+            _ => 0
+        };
+
         internal static bool TryOpen(HeroDatabase heroes, ChestType type, int count, out ChestReward[] rewards, out string error)
         {
             rewards = null;
@@ -56,6 +67,11 @@ namespace IdleHeroFortress.Progression
             error = "El cofre todavía no está disponible.";
             if (count != 1 && count != BatchSize) return false;
             if (save == null || resources == null) return false;
+            if (!ForestStory.ShopUnlocked(save))
+            {
+                error = "Rescata a Arbolardo al superar la oleada 25 del bosque.";
+                return false;
+            }
             if (type == ChestType.Heroes && heroes == null) return false;
             if (type == ChestType.Equipment && (database == null || inventory == null)) return false;
             if (type != ChestType.Heroes && type != ChestType.Equipment) return false;
@@ -76,12 +92,23 @@ namespace IdleHeroFortress.Progression
             {
                 var roster = heroes.Heroes.Where(h => h != null && h.IsCollectible &&
                     ForestStory.CanDraw(save, h.HeroId) &&
-                    (!h.IsStoryRecruit || save.UnlockedHeroes.Contains(h.HeroId))).ToArray();
-                if (roster.Length == 0) return false;
+                    (!h.IsStoryRecruit || save.UnlockedHeroes.Contains(h.HeroId)))
+                    .GroupBy(h => h.Rarity)
+                    .Select(group => (Weight: HeroWeight(group.Key), Heroes: group.ToArray()))
+                    .ToArray();
+                int total = roster.Sum(group => group.Weight);
+                if (total == 0) return false;
                 for (int i = 0; i < count; i++)
                 {
-                    var hero = roster[Random.Range(0, roster.Length)];
-                    batch[i] = new ChestReward(hero, candidate);
+                    int roll = Random.Range(0, total);
+                    foreach (var group in roster)
+                    {
+                        roll -= group.Weight;
+                        if (roll >= 0) continue;
+                        var hero = group.Heroes[Random.Range(0, group.Heroes.Length)];
+                        batch[i] = new ChestReward(hero, candidate);
+                        break;
+                    }
                 }
             }
             else
@@ -99,6 +126,8 @@ namespace IdleHeroFortress.Progression
                 }
             }
 
+            if (candidate.ForestChapter != ForestChapter.Legacy && candidate.ForestGuide == ForestGuide.Shop)
+                candidate.FirstRunTutorialPending = false;
             if (!manager.TrySaveSnapshot(candidate))
             {
                 error = "No se pudo guardar el cofre. Conservas tus gemas.";
@@ -106,6 +135,7 @@ namespace IdleHeroFortress.Progression
             }
 
             save.SetResourceAmount(ResourceType.Gems, candidate.Gems);
+            save.FirstRunTutorialPending = candidate.FirstRunTutorialPending;
             foreach (var result in batch)
             {
                 if (result.Item != null)

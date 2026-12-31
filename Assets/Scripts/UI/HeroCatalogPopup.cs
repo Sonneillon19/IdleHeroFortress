@@ -100,9 +100,7 @@ namespace IdleHeroFortress.UI
                 card.portrait.enabled = card.portrait.sprite != null;
                 card.portrait.color = owned ? Color.white : new Color32(7, 19, 30, 255);
                 card.label.text = owned ? card.hero.HeroName : card.hero.IsStoryRecruit
-                    ? $"Desierto · Oleada {card.hero.RecruitAfterWave}"
-                    : card.hero.HeroId == "bastion"
-                    ? "??? · Oleada 25"
+                    ? $"{(card.hero.StoryTerritoryId == ForestStory.TerritoryId ? "Bosque" : "Desierto")} · Oleada {card.hero.RecruitAfterWave}"
                     : ForestStory.IsCompanion(card.hero.HeroId)
                         ? "??? · Rescate del bosque"
                         : "???  ·  " + RarityPalette.HeroLabel(card.hero.Rarity);

@@ -25,6 +25,8 @@ namespace IdleHeroFortress.Save
         public Progression.ForestChapter ForestChapter;
         public string StarterHeroId;
         public bool FirstBossEscapeHintShown;
+        public bool FirstDefeatHintShown;
+        public Progression.ForestGuide ForestGuide;
         public RenacerBalance Balance = new();
 
         public List<ResourceAmountData> Resources = new();

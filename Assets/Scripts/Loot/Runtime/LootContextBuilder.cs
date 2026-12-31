@@ -25,7 +25,7 @@ namespace IdleHeroFortress.Loot
 
             int? seed = encounterContext == null
                 ? null
-                : BuildSeed(encounterContext.DeterministicSeed, enemyId, defeatSequence);
+                : BuildSeed(LootSeed(encounterContext), enemyId, defeatSequence);
 
             float territoryDropMultiplier = encounterContext?.ResourceDropMultiplier ?? 1f;
             float finalLuck = System.Math.Max(0f, luckMultiplier * territoryDropMultiplier);
@@ -57,7 +57,7 @@ namespace IdleHeroFortress.Loot
             bool isBoss = encounterContext?.IsBoss ?? false;
             int? seed = encounterContext == null
                 ? null
-                : BuildSeed(encounterContext.DeterministicSeed, safeRole, 0x43A7);
+                : BuildSeed(LootSeed(encounterContext), safeRole, 0x43A7);
 
             float territoryDropMultiplier = encounterContext?.ResourceDropMultiplier ?? 1f;
             float finalLuck = System.Math.Max(0f, luckMultiplier * territoryDropMultiplier);
@@ -70,6 +70,11 @@ namespace IdleHeroFortress.Loot
                 finalLuck,
                 seed);
         }
+
+        // Keep combat and the first expedition stable while rerolling boss loot after Renacer.
+        private static int LootSeed(EncounterContext context) => context.BossLootCycle > 0
+            ? BuildSeed(context.DeterministicSeed, "BossPrestige", context.BossLootCycle)
+            : context.DeterministicSeed;
 
         private static int BuildSeed(int encounterSeed, string discriminator, int sequence)
         {

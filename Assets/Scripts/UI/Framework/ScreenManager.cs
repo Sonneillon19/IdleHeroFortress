@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using UnityEngine;
 
 namespace IdleHeroFortress.UI.Framework
@@ -82,6 +83,9 @@ namespace IdleHeroFortress.UI.Framework
                 Debug.LogWarning("[ScreenManager] Cannot open an empty screen id.");
                 return false;
             }
+
+            if (screenId == "shop" && !ForestStory.ShopUnlocked(SaveManager.Instance?.CurrentSave))
+                return false;
 
             if (!screensById.TryGetValue(screenId, out UIScreen targetScreen) || targetScreen == null)
             {

@@ -1,4 +1,6 @@
 using System;
+using IdleHeroFortress.Equipment.Factory;
+using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Save;
 
 namespace IdleHeroFortress.Progression
@@ -9,11 +11,17 @@ namespace IdleHeroFortress.Progression
         Legacy, ChooseStarter, FirstPatrol, Training, Search, FirstRescue, SearchLast, LastRescue, Complete
     }
 
+    public enum ForestGuide
+    {
+        Mine, MinerUpgrade, Formation, Equipment, Missions, Achievements, Shop, Boots
+    }
+
     internal static class ForestStory
     {
         internal const string TerritoryId = "forgotten_forest";
         internal const int TrainingGold = 100;
         internal const int RescueGems = 10;
+        internal const string PatrolBootsId = "forest_patrol_boots";
         internal static readonly string[] Heroes = { "knight", "archer", "priest" };
 
         internal static bool IsChoice(ForestChapter chapter) =>
@@ -22,8 +30,20 @@ namespace IdleHeroFortress.Progression
         internal static bool WaitingForPlayer(ForestChapter chapter) =>
             IsChoice(chapter) || chapter == ForestChapter.Training;
 
+        private const string GuardianId = "bastion";
+
+        internal static bool ShopUnlocked(SaveData save) => save?.UnlockedHeroes.Contains(GuardianId) == true;
+
+        internal static void RestoreGuardian(SaveData save)
+        {
+            // Older saves could pass the rescue without claiming the milestone.
+            if (save.ForestChapter is ForestChapter.Legacy or ForestChapter.Complete &&
+                !ShopUnlocked(save) && save.GetTerritoryProgress(TerritoryId)?.HighestWaveReached > 25)
+                save.RecruitStoryHero(GuardianId);
+        }
+
         internal static bool CanDraw(SaveData save, string heroId) =>
-            save.UnlockedHeroes.Contains(heroId) || (heroId != "bastion" && !IsCompanion(heroId));
+            save.UnlockedHeroes.Contains(heroId) || !IsCompanion(heroId);
 
         internal static bool IsCompanion(string heroId) => Array.IndexOf(Heroes, heroId) >= 0;
 
@@ -42,10 +62,20 @@ namespace IdleHeroFortress.Progression
             return WaitingForPlayer(save.ForestChapter);
         }
 
-        internal static bool Recruit(SaveData save, string heroId)
+        internal static bool Recruit(SaveData save, string heroId, out EquipmentInstanceData boots)
         {
+            boots = null;
             if (!IsChoice(save.ForestChapter) || !IsCompanion(heroId) || save.UnlockedHeroes.Contains(heroId))
                 return false;
+
+            if (save.ForestChapter == ForestChapter.FirstRescue)
+            {
+                var definition = EquipmentService.Instance?.Database?.GetById(PatrolBootsId);
+                var inventory = InventoryService.Instance;
+                if (definition == null || inventory == null) return false;
+                boots = new EquipmentFactory(inventory.RarityRuleSet).Create(definition).ToSaveData();
+                save.Equipment.Inventory.Add(boots);
+            }
 
             bool starter = save.ForestChapter == ForestChapter.ChooseStarter;
             if (starter)

@@ -14,14 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_bastion
   DisplayName: Guardián de corteza
-  Description: Llega a la oleada 25 en Forgotten Forest.
+  Description: Supera la oleada 25 en Forgotten Forest y rescata a Arbolardo.
   MissionType: 3
   ResetType: 0
   SortOrder: 10
   ObjectiveType: 1
   TargetId: forgotten_forest
-  RequiredAmount: 25
+  RequiredAmount: 26
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: dcd76617980044df95dc60b8494c08d0, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10
