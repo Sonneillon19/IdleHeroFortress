@@ -60,11 +60,7 @@ namespace IdleHeroFortress.Progression
                 save.CreditResource(Economy.Resources.ResourceType.Gems, RescueGems, out _);
             }
 
-            save.AddUnlockedHeroIfMissing(heroId);
-            save.GetOrCreateHeroProgress(heroId);
-            if (!save.Army.ContainsHero(heroId) && save.Army.SelectedHeroIds.Count < save.Army.MaxRosterSize)
-                save.Army.SelectedHeroIds.Add(heroId);
-            save.Army.RebuildCompatibilitySlots();
+            save.RecruitStoryHero(heroId);
             return true;
         }
     }

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_vera_plano
   DisplayName: La pista imposible
-  Description: Llega a la oleada 90 y reclama a Vera Plano.
+  Description: Llega a la oleada 90 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 70
@@ -23,5 +23,7 @@ MonoBehaviour:
   RequiredAmount: 90
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: 08efc2b8f591415ca45f9bd36de9df57, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10

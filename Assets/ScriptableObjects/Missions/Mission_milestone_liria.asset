@@ -23,5 +23,7 @@ MonoBehaviour:
   RequiredAmount: 30
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: a42a5c05cec04625b27fcc1288784ca9, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10

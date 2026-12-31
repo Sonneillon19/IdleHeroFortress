@@ -119,6 +119,8 @@ namespace IdleHeroFortress.Offline
 
             CopyWaveState(preview.Progress, candidateProgress);
             candidate.ForestChapter = preview.Chapter;
+            foreach (var id in preview.Expedition.RecruitedHeroes)
+                candidate.RecruitStoryHero(id);
             MirrorWaveState(candidate, candidateProgress);
             candidate.QuickExpeditionReadyAtUtcTicks = DateTime.UtcNow.Add(Cooldown).Ticks;
             candidate.Balance.Current.Seconds += preview.SimulatedSeconds;
@@ -143,6 +145,10 @@ namespace IdleHeroFortress.Offline
 
             CopyWaveState(candidateProgress, liveProgress);
             live.ForestChapter = candidate.ForestChapter;
+            foreach (var id in preview.Expedition.RecruitedHeroes)
+                live.RecruitStoryHero(id);
+            if (preview.Expedition.RecruitedHeroes.Count > 0)
+                Army.ArmyManager.Instance?.RefreshFromSave("StoryRecruit");
             MirrorWaveState(live, liveProgress);
             live.QuickExpeditionReadyAtUtcTicks = candidate.QuickExpeditionReadyAtUtcTicks;
             live.Balance = candidate.Balance;
@@ -169,6 +175,8 @@ namespace IdleHeroFortress.Offline
                     ? $"Mayor oleada vencida: {preview.Expedition.HighestClearedWave:N0}"
                     : "Sin oleadas vencidas."
             };
+            if (preview.Expedition?.RecruitedHeroes?.Count > 0)
+                lines.Add(preview.Expedition.RecruitSummary());
             if (ForestStory.WaitingForPlayer(preview.Chapter))
                 lines.Add("La expedición se detiene para continuar la historia del bosque.");
             else if (preview.Progress.RequiresManualRetry)
@@ -201,6 +209,7 @@ namespace IdleHeroFortress.Offline
             JsonUtility.ToJson(new SaveData
             {
                 Army = save.Army,
+                UnlockedHeroes = save.UnlockedHeroes,
                 ForestChapter = save.ForestChapter,
                 HeroProgress = save.HeroProgress,
                 Equipment = save.Equipment,

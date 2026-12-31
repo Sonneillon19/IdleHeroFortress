@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_tia_pixel
   DisplayName: Remiendo de emergencia
-  Description: Llega a la oleada 70 y reclama a Tía Píxel.
+  Description: Llega a la oleada 70 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 60
@@ -23,5 +23,7 @@ MonoBehaviour:
   RequiredAmount: 70
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: 0ae59ad9798b46f9b76c9337ca363953, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10

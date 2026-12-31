@@ -99,7 +99,9 @@ namespace IdleHeroFortress.UI
                 if (!overlay.activeSelf) continue;
                 card.portrait.enabled = card.portrait.sprite != null;
                 card.portrait.color = owned ? Color.white : new Color32(7, 19, 30, 255);
-                card.label.text = owned ? card.hero.HeroName : card.hero.HeroId == "bastion"
+                card.label.text = owned ? card.hero.HeroName : card.hero.IsStoryRecruit
+                    ? $"Desierto · Oleada {card.hero.RecruitAfterWave}"
+                    : card.hero.HeroId == "bastion"
                     ? "??? · Oleada 25"
                     : ForestStory.IsCompanion(card.hero.HeroId)
                         ? "??? · Rescate del bosque"
@@ -107,7 +109,7 @@ namespace IdleHeroFortress.UI
             }
             buttonLabel.text = $"Colección {acquired}/{cards.Count}";
             heading.text = $"Colección de héroes   {acquired}/{cards.Count}";
-            hint.text = acquired == cards.Count ? "¡Colección completa!" : "Rescata aliados en el bosque y abre cofres en la Tienda.";
+            hint.text = acquired == cards.Count ? "¡Colección completa!" : "Completa la historia de cada territorio y abre cofres en la Tienda.";
         }
 
         private void Open()

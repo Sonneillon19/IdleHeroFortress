@@ -125,6 +125,15 @@ namespace IdleHeroFortress.Offline
                 if (progress.IsFarming) expedition.FarmVictories++;
                 else expedition.WavesCleared++;
                 progress.AdvanceAfterVictory(wave, context.IsBoss, territory.FarmVictoriesBeforeBossRetry);
+                if (progress.CurrentWave > wave)
+                {
+                    var recruit = heroes.Database.RecruitAfterVictory(save, territory.TerritoryId, wave);
+                    if (recruit != null)
+                    {
+                        expedition.RecruitedHeroes.Add(recruit.HeroId);
+                        party = BuildParty(save, heroes, territory, progress);
+                    }
+                }
                 if (ForestStory.Advance(save, progress))
                 {
                     if (save.ForestChapter == ForestChapter.Training)

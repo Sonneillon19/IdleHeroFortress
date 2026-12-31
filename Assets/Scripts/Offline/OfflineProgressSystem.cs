@@ -124,7 +124,11 @@ namespace IdleHeroFortress.Offline
             save.LastOnlineUtcTicks = nowTicks;
             save.PendingOfflineProgress = pending.HasContent ? pending : null;
             if (expeditionChanged)
+            {
                 TerritoryManager.Instance.PersistActiveProgress(false);
+                if (pending.Expeditions.Exists(e => e.RecruitedHeroes?.Count > 0))
+                    Army.ArmyManager.Instance?.RefreshFromSave("StoryRecruit");
+            }
             saveManager.TrySave();
             if (pending.HasContent)
                 PresentPendingProgress(pending);

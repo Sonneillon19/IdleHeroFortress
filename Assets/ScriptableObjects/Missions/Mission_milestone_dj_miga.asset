@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_dj_miga
   DisplayName: Fiesta de migas
-  Description: Llega a la oleada 60 y reclama a DJ Miga.
+  Description: Llega a la oleada 60 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 50
@@ -23,5 +23,7 @@ MonoBehaviour:
   RequiredAmount: 60
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: d372bf26122e4e78b258f609cd6496d1, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10

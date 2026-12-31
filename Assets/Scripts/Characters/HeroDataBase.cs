@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using IdleHeroFortress.Save;
 using UnityEngine;
 
 namespace IdleHeroFortress.Characters
@@ -11,6 +12,20 @@ namespace IdleHeroFortress.Characters
         [SerializeField] private List<HeroDefinition> heroes = new();
 
         public IReadOnlyList<HeroDefinition> Heroes => heroes;
+
+        internal HeroDefinition RecruitAfterVictory(SaveData save, string territoryId, int clearedWave)
+        {
+            foreach (var hero in heroes)
+            {
+                if (hero == null || !hero.IsStoryRecruit || hero.StoryTerritoryId != territoryId ||
+                    hero.RecruitAfterWave != clearedWave || save.UnlockedHeroes.Contains(hero.HeroId))
+                    continue;
+
+                save.RecruitStoryHero(hero.HeroId);
+                return hero;
+            }
+            return null;
+        }
 
         public HeroDefinition GetHeroById(string heroId)
         {

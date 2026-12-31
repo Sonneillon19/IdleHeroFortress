@@ -19,6 +19,14 @@ namespace IdleHeroFortress.Save
         public int FarmVictories;
         public int BlockedBossWave;
         public int PendingRetryWave;
+        public List<string> RecruitedHeroes = new();
+
+        internal string RecruitSummary()
+        {
+            var database = UnityEngine.Object.FindAnyObjectByType<Characters.HeroSpawner>()?.Database;
+            var names = RecruitedHeroes.ConvertAll(id => database?.GetHeroById(id)?.HeroName ?? id);
+            return "Nuevos aliados: " + string.Join(" · ", names);
+        }
     }
 
     [Serializable]

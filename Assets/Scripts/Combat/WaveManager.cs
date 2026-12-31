@@ -43,6 +43,7 @@ namespace IdleHeroFortress.Combat
 
         private Coroutine initializationCoroutine;
         private bool waitingForStory;
+        private Characters.HeroDatabase heroDatabase;
 
         private void Start()
         {
@@ -210,6 +211,16 @@ namespace IdleHeroFortress.Combat
 
             progress.AdvanceAfterVictory(CurrentWave, IsBossWave, territory.FarmVictoriesBeforeBossRetry);
             var save = SaveManager.Instance?.CurrentSave;
+            if (save != null && progress.CurrentWave > CurrentWave)
+            {
+                heroDatabase ??= FindAnyObjectByType<Characters.HeroSpawner>()?.Database;
+                var recruit = heroDatabase?.RecruitAfterVictory(save, territory.TerritoryId, CurrentWave);
+                if (recruit != null)
+                {
+                    Army.ArmyManager.Instance?.RefreshFromSave("StoryRecruit");
+                    EventBus.Publish(new HeroStateChangedEvent(recruit.HeroId, HeroStateChangeReason.Reward, "StoryRecruit"));
+                }
+            }
             if (save?.ForestChapter == ForestChapter.FirstPatrol && progress.HighestWaveReached > 1 &&
                 progress.TerritoryId == ForestStory.TerritoryId)
                 Economy.Resources.ResourceSystem.Instance?.Add(Economy.Resources.ResourceType.Gold, ForestStory.TrainingGold);

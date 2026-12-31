@@ -31,6 +31,9 @@ namespace IdleHeroFortress.Characters
         [Header("Progression")]
         public HeroRarity Rarity;
         public bool ExcludeFromChests;
+        public string StoryTerritoryId;
+        [Min(0)] public int RecruitAfterWave;
+        internal bool IsStoryRecruit => RecruitAfterWave > 0 && !string.IsNullOrWhiteSpace(StoryTerritoryId);
         internal bool IsCollectible => !ExcludeFromChests && HeroPrefab != null && !string.IsNullOrWhiteSpace(HeroId);
         public const int PiecesPerEvolution = 3;
         public const int MaxRarityCompensation = 5;

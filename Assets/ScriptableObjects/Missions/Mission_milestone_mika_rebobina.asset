@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_mika_rebobina
   DisplayName: Otra vez lunes
-  Description: Llega a la oleada 50 y reclama a Mika Rebobina.
+  Description: Llega a la oleada 50 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 40
@@ -23,5 +23,7 @@ MonoBehaviour:
   RequiredAmount: 50
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: e08572a4d3154303bce5a4f506890321, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10

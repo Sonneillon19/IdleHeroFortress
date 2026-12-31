@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40fcb8915fe5e9946ad1e0476c95947f, type: 3}
+  m_Name: amatisto_Definition
+  m_EditorClassIdentifier: Assembly-CSharp::IdleHeroFortress.Characters.HeroDefinition
+  HeroId: amatisto
+  Role: 0
+  HeroName: Amatisto
+  Description: Custodia las dunas de cristal. Despertó al Coloso de amatista al golpear su escudo para llamar a cenar.
+  AttackCooldown: 1.3
+  AttackRange: 6
+  HeroPrefab: {fileID: 6286021723543781849, guid: 2a52085d5d4b48e41b26129ce70465e4, type: 3}
+  Portrait: {fileID: 21300002, guid: 791539ec62c840ae9cd4f03bcd45891c, type: 3}
+  CombatSprite: {fileID: 21300006, guid: 791539ec62c840ae9cd4f03bcd45891c, type: 3}
+  VisualTint: {r: 1, g: 1, b: 1, a: 1}
+  Rarity: 2
+  StoryTerritoryId: crystal_desert
+  RecruitAfterWave: 50
+  HeroMaterial: {fileID: 2100000, guid: 184b5f1cb01e76348a1ec578afca5e32, type: 2}
+  SkillName: Escudazo de geoda
+  SkillDescription: Golpea al enemigo con su escudo de cristal y causa daño físico.
+  SkillType: 1
+  SkillPowerPerRank: 0

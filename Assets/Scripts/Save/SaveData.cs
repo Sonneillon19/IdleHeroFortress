@@ -270,6 +270,15 @@ namespace IdleHeroFortress.Save
             AddUnlockedHeroIfMissing("priest");
         }
 
+        internal void RecruitStoryHero(string heroId)
+        {
+            AddUnlockedHeroIfMissing(heroId);
+            GetOrCreateHeroProgress(heroId);
+            if (!Army.ContainsHero(heroId) && Army.SelectedHeroIds.Count < Army.MaxRosterSize)
+                Army.SelectedHeroIds.Add(heroId);
+            Army.RebuildCompatibilitySlots();
+        }
+
         public void AddUnlockedHeroIfMissing(string heroId)
         {
             if (string.IsNullOrWhiteSpace(heroId))

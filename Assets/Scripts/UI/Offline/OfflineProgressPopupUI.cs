@@ -195,6 +195,8 @@ namespace IdleHeroFortress.UI.Offline
                             : expedition.BlockedBossWave > 0
                             ? $"\nOleada {expedition.CurrentWave} · Jefe pendiente en {expedition.BlockedBossWave}"
                             : $"\nSiguiente oleada: {expedition.CurrentWave}";
+                        if (expedition.RecruitedHeroes?.Count > 0)
+                            summary += "\n" + expedition.RecruitSummary();
                     }
                 }
                 if (evt.WasCapped)

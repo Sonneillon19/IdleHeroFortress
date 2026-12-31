@@ -153,6 +153,7 @@ namespace IdleHeroFortress.UI
             EventBus.Subscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
             EventBus.Subscribe<WaveStartedEvent>(OnWaveStarted);
             EventBus.Subscribe<TerritoryChangedEvent>(OnTerritoryChanged);
+            EventBus.Subscribe<HeroStateChangedEvent>(OnStoryRecruit);
             RefreshAll();
         }
 
@@ -163,6 +164,7 @@ namespace IdleHeroFortress.UI
             EventBus.Unsubscribe<WaveProgressChangedEvent>(OnWaveProgressChanged);
             EventBus.Unsubscribe<WaveStartedEvent>(OnWaveStarted);
             EventBus.Unsubscribe<TerritoryChangedEvent>(OnTerritoryChanged);
+            EventBus.Unsubscribe<HeroStateChangedEvent>(OnStoryRecruit);
 
             if (wavePulseRoutine != null)
                 StopCoroutine(wavePulseRoutine);
@@ -292,14 +294,25 @@ namespace IdleHeroFortress.UI
             travelRoutine = StartCoroutine(ShowArrival());
         }
 
-        private IEnumerator ShowArrival()
+        private void OnStoryRecruit(HeroStateChangedEvent change)
+        {
+            if (change.Detail != "StoryRecruit" || travelBanner == null) return;
+            var hero = FindAnyObjectByType<Characters.HeroSpawner>()?.Database?.GetHeroById(change.HeroId);
+            if (hero == null) return;
+            HideTravelBanner();
+            bool deployed = SaveManager.Instance.CurrentSave.Army.ContainsHero(hero.HeroId);
+            travelTitle.text = $"{hero.HeroName}\n{(deployed ? "Se une al ejército" : "Disponible en Héroes")}";
+            travelRoutine = StartCoroutine(ShowArrival(2.5f));
+        }
+
+        private IEnumerator ShowArrival(float duration = 1.1f)
         {
             travelBanner.gameObject.SetActive(true);
             float elapsed = 0;
-            while (elapsed < 1.1f)
+            while (elapsed < duration)
             {
                 float appear = Mathf.Clamp01(elapsed / .16f);
-                float disappear = Mathf.Clamp01((1.1f - elapsed) / .36f);
+                float disappear = Mathf.Clamp01((duration - elapsed) / .36f);
                 travelBanner.alpha = Mathf.Min(appear, disappear);
                 travelTitle.rectTransform.localScale = Vector3.one * Mathf.Lerp(.92f, 1, appear);
                 yield return null;

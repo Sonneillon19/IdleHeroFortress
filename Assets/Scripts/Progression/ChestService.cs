@@ -75,7 +75,8 @@ namespace IdleHeroFortress.Progression
             if (type == ChestType.Heroes)
             {
                 var roster = heroes.Heroes.Where(h => h != null && h.IsCollectible &&
-                    ForestStory.CanDraw(save, h.HeroId)).ToArray();
+                    ForestStory.CanDraw(save, h.HeroId) &&
+                    (!h.IsStoryRecruit || save.UnlockedHeroes.Contains(h.HeroId))).ToArray();
                 if (roster.Length == 0) return false;
                 for (int i = 0; i < count; i++)
                 {

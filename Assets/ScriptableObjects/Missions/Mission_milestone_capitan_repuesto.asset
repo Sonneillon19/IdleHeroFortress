@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_capitan_repuesto
   DisplayName: La capa de reserva
-  Description: Llega a la oleada 40 y reclama a Capitán Repuesto.
+  Description: Llega a la oleada 40 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 30
@@ -23,5 +23,7 @@ MonoBehaviour:
   RequiredAmount: 40
   StartsUnlocked: 1
   RequiredFortressRating: 0
-  HeroReward: {fileID: 11400000, guid: 752231623fcf486c8e5020b66498bb0c, type: 2}
-  Rewards: []
+  HeroReward: {fileID: 0}
+  Rewards:
+  - ResourceId: Gems
+    Amount: 10
