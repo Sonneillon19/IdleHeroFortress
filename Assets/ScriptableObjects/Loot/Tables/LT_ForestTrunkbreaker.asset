@@ -29,6 +29,7 @@ MonoBehaviour:
   - lootDefinition: {fileID: 11400000, guid: 1217549cc47b4785a9a48176a2233e15, type: 2}
     weight: 100
     dropChance: 0.35
+    guaranteeFirstVictory: 1
     minimumAmount: 1
     maximumAmount: 1
     minimumWave: 0

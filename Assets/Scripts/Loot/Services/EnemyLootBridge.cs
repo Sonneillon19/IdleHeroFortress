@@ -1,5 +1,6 @@
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Managers;
 using UnityEngine;
 
 namespace IdleHeroFortress.Loot
@@ -51,7 +52,8 @@ namespace IdleHeroFortress.Loot
 
             LootGrantBatchReport report = LootService.Instance.ResolveAndGrant(
                 eventData.EnemyDefinition.LootTable,
-                context);
+                context,
+                SaveManager.Instance?.CurrentSave);
 
             if (logGrantedLoot && report != null)
             {

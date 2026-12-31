@@ -34,11 +34,16 @@ namespace IdleHeroFortress.Progression
 
         internal static bool ShopUnlocked(SaveData save) => save?.UnlockedHeroes.Contains(GuardianId) == true;
 
-        internal static void RestoreGuardian(SaveData save)
+        internal static void RestoreProgress(SaveData save)
         {
+            int highestWave = save.GetTerritoryProgress(TerritoryId)?.HighestWaveReached ?? 0;
+            // Saves predating guaranteed drops only recorded the highest wave reached.
+            if (highestWave > 20)
+                save.AddProgressFlag(SaveData.FirstVictoryKey("forest_trunkbreaker_gauntlets"));
+
             // Older saves could pass the rescue without claiming the milestone.
             if (save.ForestChapter is ForestChapter.Legacy or ForestChapter.Complete &&
-                !ShopUnlocked(save) && save.GetTerritoryProgress(TerritoryId)?.HighestWaveReached > 25)
+                !ShopUnlocked(save) && highestWave > 25)
                 save.RecruitStoryHero(GuardianId);
         }
 

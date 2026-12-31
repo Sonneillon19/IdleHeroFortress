@@ -5,6 +5,7 @@ using IdleHeroFortress.Characters.Runtime;
 using IdleHeroFortress.Combat;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Enemies;
+using IdleHeroFortress.Equipment.Services;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Loot;
 using IdleHeroFortress.Progression;
@@ -120,7 +121,7 @@ namespace IdleHeroFortress.Offline
                     continue;
                 }
 
-                CollectRewards(territory, context, lineup, rewards);
+                CollectRewards(territory, context, lineup, rewards, save, expedition);
                 expedition.HighestClearedWave = Mathf.Max(expedition.HighestClearedWave, wave);
                 if (progress.IsFarming) expedition.FarmVictories++;
                 else expedition.WavesCleared++;
@@ -318,14 +319,14 @@ namespace IdleHeroFortress.Offline
             damage <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(damage * context.HeroDamageMultiplier));
 
         private void CollectRewards(TerritoryDefinition territory, EncounterContext context,
-            List<EnemyDefinition> lineup, Dictionary<ResourceType, long> rewards)
+            List<EnemyDefinition> lineup, Dictionary<ResourceType, long> rewards, SaveData save, OfflineExpeditionSummary expedition)
         {
             var encounter = new EncounterRuntime(context);
             for (int i = 0; i < lineup.Count; i++)
             {
                 EnemyDefinition enemy = lineup[i];
                 if (enemy.LootTable != null)
-                    CollectTable(enemy.LootTable, LootContextBuilder.FromEnemyDefeat(enemy, encounter, i), rewards);
+                    CollectTable(enemy.LootTable, LootContextBuilder.FromEnemyDefeat(enemy, encounter, i), rewards, save, expedition);
                 if (enemy.GrantsScaledGold)
                 {
                     var scaling = enemy.Prefab.GetComponent<EnemyScalingComponent>();
@@ -347,15 +348,22 @@ namespace IdleHeroFortress.Offline
                 CollectTable(territory.BossBonusLootTable, LootContextBuilder.FromEncounterCompletion(encounter, "BossBonus"), rewards);
         }
 
-        private void CollectTable(LootTable table, LootContext context, Dictionary<ResourceType, long> rewards)
+        private void CollectTable(LootTable table, LootContext context, Dictionary<ResourceType, long> rewards,
+            SaveData victorySave = null, OfflineExpeditionSummary expedition = null)
         {
             if (table == null)
                 return;
 
-            foreach (LootResult result in lootResolver.Resolve(table, context))
+            foreach (LootResult result in lootResolver.Resolve(table, context, victorySave))
             {
                 if (result.IsValid && result.LootType == LootType.Resource)
                     AddReward(rewards, result.Definition.ResourceType, result.Amount);
+                else if (result.FirstVictory)
+                {
+                    var item = EquipmentLootGrantHandler.CreateInstance(result, context, InventoryService.Instance?.RarityRuleSet).ToSaveData();
+                    if (victorySave.AddFirstVictoryEquipment(item))
+                        expedition.FirstVictoryEquipment.Add(item);
+                }
             }
         }
 

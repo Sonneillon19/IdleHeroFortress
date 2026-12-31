@@ -99,6 +99,7 @@ namespace IdleHeroFortress.Offline
                 ? (float)TimeSpan.FromTicks(nowTicks - lastTicks).TotalSeconds
                 : 0f;
             var pending = save.PendingOfflineProgress ?? new OfflineProgressData();
+            int previousInventoryCount = save.Equipment.Inventory.Count;
             bool expeditionChanged = false;
 
             if (actualSeconds > 0f && actualSeconds >= minimumOfflineSeconds)
@@ -130,6 +131,8 @@ namespace IdleHeroFortress.Offline
                     Army.ArmyManager.Instance?.RefreshFromSave("StoryRecruit");
             }
             saveManager.TrySave();
+            for (int i = previousInventoryCount; i < save.Equipment.Inventory.Count; i++)
+                EventBus.Publish(new InventoryChangedEvent(save.Equipment.Inventory[i].InstanceId, "OfflineExpedition", save.Equipment.Inventory.Count));
             if (pending.HasContent)
                 PresentPendingProgress(pending);
         }

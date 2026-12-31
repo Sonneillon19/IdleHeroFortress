@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using IdleHeroFortress.Core;
 using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Save;
 using UnityEngine;
 
 namespace IdleHeroFortress.Loot
@@ -32,7 +33,7 @@ namespace IdleHeroFortress.Loot
             }
         }
 
-        public IReadOnlyList<LootResult> Resolve(LootTable table, LootContext context)
+        public IReadOnlyList<LootResult> Resolve(LootTable table, LootContext context, SaveData victorySave = null)
         {
             if (table == null)
             {
@@ -41,15 +42,15 @@ namespace IdleHeroFortress.Loot
             }
 
             context ??= new LootContext("Unknown");
-            IReadOnlyList<LootResult> results = resolver.Resolve(table, context);
+            IReadOnlyList<LootResult> results = resolver.Resolve(table, context, victorySave);
             EventBus.Publish(new LootResolvedEvent(table, context, results));
             return results;
         }
 
-        public LootGrantBatchReport ResolveAndGrant(LootTable table, LootContext context)
+        public LootGrantBatchReport ResolveAndGrant(LootTable table, LootContext context, SaveData victorySave = null)
         {
             context ??= new LootContext("Unknown");
-            IReadOnlyList<LootResult> results = Resolve(table, context);
+            IReadOnlyList<LootResult> results = Resolve(table, context, victorySave);
 
             if (LootGrantService.Instance == null)
             {

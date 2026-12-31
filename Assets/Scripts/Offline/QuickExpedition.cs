@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using IdleHeroFortress.Characters;
 using IdleHeroFortress.Combat;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Gameplay.Expedition;
@@ -121,6 +123,9 @@ namespace IdleHeroFortress.Offline
             candidate.ForestChapter = preview.Chapter;
             foreach (var id in preview.Expedition.RecruitedHeroes)
                 candidate.RecruitStoryHero(id);
+            foreach (var item in preview.Expedition.FirstVictoryEquipment)
+                if (!candidate.AddFirstVictoryEquipment(item))
+                    return Fail("La recompensa ya se obtuvo. Vuelve a calcular la vista previa.", out error);
             MirrorWaveState(candidate, candidateProgress);
             candidate.QuickExpeditionReadyAtUtcTicks = DateTime.UtcNow.Add(Cooldown).Ticks;
             candidate.Balance.Current.Seconds += preview.SimulatedSeconds;
@@ -147,6 +152,8 @@ namespace IdleHeroFortress.Offline
             live.ForestChapter = candidate.ForestChapter;
             foreach (var id in preview.Expedition.RecruitedHeroes)
                 live.RecruitStoryHero(id);
+            foreach (var item in preview.Expedition.FirstVictoryEquipment)
+                live.AddFirstVictoryEquipment(item);
             if (preview.Expedition.RecruitedHeroes.Count > 0)
                 Army.ArmyManager.Instance?.RefreshFromSave("StoryRecruit");
             MirrorWaveState(live, liveProgress);
@@ -157,6 +164,8 @@ namespace IdleHeroFortress.Offline
 
             runtime.RestartActiveTerritory("Exploración rápida aplicada.");
             manager.PersistActiveProgress(false);
+            foreach (var item in preview.Expedition.FirstVictoryEquipment)
+                EventBus.Publish(new InventoryChangedEvent(item.InstanceId, "QuickExpedition", live.Equipment.Inventory.Count));
             foreach (var balance in balances)
                 ResourceSystem.Instance?.PublishResourceChanged(balance.Key, balance.Value.Previous, balance.Value.Updated);
 
@@ -177,6 +186,8 @@ namespace IdleHeroFortress.Offline
             };
             if (preview.Expedition?.RecruitedHeroes?.Count > 0)
                 lines.Add(preview.Expedition.RecruitSummary());
+            if (preview.Expedition?.FirstVictoryEquipment?.Count > 0)
+                lines.Add(preview.Expedition.EquipmentSummary());
             if (ForestStory.WaitingForPlayer(preview.Chapter))
                 lines.Add("La expedición se detiene para continuar la historia del bosque.");
             else if (preview.Progress.RequiresManualRetry)
@@ -213,6 +224,7 @@ namespace IdleHeroFortress.Offline
                 ForestChapter = save.ForestChapter,
                 HeroProgress = save.HeroProgress,
                 Equipment = save.Equipment,
+                ProgressFlags = save.ProgressFlags,
                 TerritoryProgress = new List<TerritoryProgressData> { progress }
             });
 

@@ -197,6 +197,8 @@ namespace IdleHeroFortress.UI.Offline
                             : $"\nSiguiente oleada: {expedition.CurrentWave}";
                         if (expedition.RecruitedHeroes?.Count > 0)
                             summary += "\n" + expedition.RecruitSummary();
+                        if (expedition.FirstVictoryEquipment?.Count > 0)
+                            summary += "\n" + expedition.EquipmentSummary();
                     }
                 }
                 if (evt.WasCapped)

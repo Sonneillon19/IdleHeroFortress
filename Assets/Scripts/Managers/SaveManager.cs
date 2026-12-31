@@ -124,7 +124,7 @@ namespace IdleHeroFortress.Managers
                 writesBlocked = false;
                 if (loaded != null)
                 {
-                    Progression.ForestStory.RestoreGuardian(loaded);
+                    Progression.ForestStory.RestoreProgress(loaded);
                     CurrentSave = loaded;
                     Debug.Log("[SaveManager] Save loaded.");
                     return;

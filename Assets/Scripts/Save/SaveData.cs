@@ -492,6 +492,23 @@ namespace IdleHeroFortress.Save
             return false;
         }
 
+        internal static string FirstVictoryKey(string definitionId) => "first_victory:" + definitionId;
+
+        internal bool HasFirstVictoryEquipment(string definitionId) => HasProgressFlag(FirstVictoryKey(definitionId));
+
+        internal bool AddFirstVictoryEquipment(EquipmentInstanceData item)
+        {
+            if (!AddProgressFlag(FirstVictoryKey(item.DefinitionId))) return false;
+            Equipment.Inventory.Add(item);
+            return true;
+        }
+
+        internal void UndoFirstVictoryEquipment(EquipmentInstanceData item)
+        {
+            Equipment.Inventory.Remove(item);
+            ProgressFlags.Remove(FirstVictoryKey(item.DefinitionId));
+        }
+
         public bool HasProgressFlag(string flagId)
         {
             return !string.IsNullOrWhiteSpace(flagId) &&

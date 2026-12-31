@@ -97,6 +97,22 @@ namespace IdleHeroFortress.Equipment.Services
             return instance;
         }
 
+        internal bool GrantFirstVictory(EquipmentInstance instance, string reason)
+        {
+            var manager = SaveManager.Instance;
+            var save = manager?.CurrentSave;
+            if (save == null) return false;
+            var item = instance.ToSaveData();
+            if (!save.AddFirstVictoryEquipment(item)) return false;
+            if (!manager.TrySave())
+            {
+                save.UndoFirstVictoryEquipment(item);
+                return false;
+            }
+            EventBus.Publish(new InventoryChangedEvent(item.InstanceId, reason, Count));
+            return true;
+        }
+
         public bool Remove(string instanceId, string reason = "Remove")
         {
             EquipmentSaveData data = EquipmentSave;

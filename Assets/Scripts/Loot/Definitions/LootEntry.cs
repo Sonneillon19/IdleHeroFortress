@@ -18,6 +18,7 @@ namespace IdleHeroFortress.Loot
         [Min(0)]
         [SerializeField] private int minimumWave;
         [SerializeField] private bool bossOnly;
+        [SerializeField] private bool guaranteeFirstVictory;
 
         public LootDefinition LootDefinition => lootDefinition;
         public float Weight => Mathf.Max(0f, weight);
@@ -26,6 +27,7 @@ namespace IdleHeroFortress.Loot
         public int MaximumAmount => Mathf.Max(MinimumAmount, maximumAmount);
         public int MinimumWave => Mathf.Max(0, minimumWave);
         public bool BossOnly => bossOnly;
+        internal bool GuaranteeFirstVictory => guaranteeFirstVictory && bossOnly && lootDefinition?.LootType == LootType.Equipment;
 
         public bool IsEligible(LootContext context)
         {

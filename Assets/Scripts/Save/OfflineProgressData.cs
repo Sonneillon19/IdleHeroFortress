@@ -20,6 +20,14 @@ namespace IdleHeroFortress.Save
         public int BlockedBossWave;
         public int PendingRetryWave;
         public List<string> RecruitedHeroes = new();
+        public List<EquipmentInstanceData> FirstVictoryEquipment = new();
+
+        internal string EquipmentSummary()
+        {
+            var database = Equipment.Services.EquipmentService.Instance?.Database;
+            var names = FirstVictoryEquipment.ConvertAll(item => database?.GetById(item.DefinitionId)?.DisplayName ?? item.DefinitionId);
+            return "Primera victoria: " + string.Join(" · ", names);
+        }
 
         internal string RecruitSummary()
         {
@@ -51,6 +59,8 @@ namespace IdleHeroFortress.Save
         internal void EnsureDefaults()
         {
             Expeditions ??= new List<OfflineExpeditionSummary>();
+            foreach (var expedition in Expeditions)
+                expedition.FirstVictoryEquipment ??= new List<EquipmentInstanceData>();
             Rewards ??= new List<ProductionReportEntry>();
             if (ExpeditionStartWave <= 0) return;
 

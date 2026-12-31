@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using IdleHeroFortress.Save;
 
 namespace IdleHeroFortress.Loot
 {
     public sealed class LootResolver
     {
-        public IReadOnlyList<LootResult> Resolve(LootTable table, LootContext context)
+        public IReadOnlyList<LootResult> Resolve(LootTable table, LootContext context, SaveData victorySave = null)
         {
             List<LootResult> results = new();
             if (table == null || context == null)
@@ -23,7 +24,7 @@ namespace IdleHeroFortress.Loot
 
             if (table.SelectionMode == LootSelectionMode.IndependentChance)
             {
-                ResolveIndependent(table, context, eligibleEntries, rollCount, random, results);
+                ResolveIndependent(table, context, eligibleEntries, rollCount, random, results, victorySave);
                 return results;
             }
 
@@ -83,7 +84,8 @@ namespace IdleHeroFortress.Loot
             List<LootEntry> eligible,
             int rollCount,
             Random random,
-            List<LootResult> results)
+            List<LootResult> results,
+            SaveData victorySave)
         {
             HashSet<LootDefinition> grantedDefinitions = new();
 
@@ -96,19 +98,21 @@ namespace IdleHeroFortress.Loot
                         continue;
 
                     double adjustedChance = Math.Min(1d, entry.DropChance * Math.Max(0f, context.LuckMultiplier));
-                    if (random.NextDouble() > adjustedChance)
+                    bool firstVictory = victorySave != null && entry.GuaranteeFirstVictory &&
+                        !victorySave.HasFirstVictoryEquipment(entry.LootDefinition.EquipmentDefinition.EquipmentId);
+                    if (random.NextDouble() > adjustedChance && !firstVictory)
                         continue;
 
-                    results.Add(CreateResult(entry, table.TableId, rollIndex, random));
+                    results.Add(CreateResult(entry, table.TableId, rollIndex, random, firstVictory));
                     grantedDefinitions.Add(entry.LootDefinition);
                 }
             }
         }
 
-        private static LootResult CreateResult(LootEntry entry, string tableId, int rollIndex, Random random)
+        private static LootResult CreateResult(LootEntry entry, string tableId, int rollIndex, Random random, bool firstVictory = false)
         {
             int amount = random.Next(entry.MinimumAmount, entry.MaximumAmount + 1);
-            return new LootResult(entry.LootDefinition, amount, tableId, rollIndex);
+            return new LootResult(entry.LootDefinition, amount, tableId, rollIndex, firstVictory);
         }
     }
 }
