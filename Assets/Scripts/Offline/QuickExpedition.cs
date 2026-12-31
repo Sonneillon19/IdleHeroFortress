@@ -6,6 +6,7 @@ using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Gameplay.Expedition;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Formatting;
@@ -27,6 +28,7 @@ namespace IdleHeroFortress.Offline
             public int StartingWave;
             public float Hours;
             public TerritoryProgressData Progress;
+            public ForestChapter Chapter;
             public OfflineProgressData Report;
             public OfflineExpeditionSummary Expedition => Report.Expeditions.Count == 0 ? null : Report.Expeditions[0];
             public bool HasVictories => Expedition != null && (Expedition.WavesCleared > 0 || Expedition.FarmVictories > 0);
@@ -64,6 +66,8 @@ namespace IdleHeroFortress.Offline
                 return Fail($"La partida no tiene progreso guardado para {territory.DisplayName}.", out error);
             if (snapshot.Army.SelectedHeroIds.Count == 0)
                 return Fail("Añade al menos un héroe al ejército.", out error);
+            if (ForestStory.WaitingForPlayer(snapshot.ForestChapter))
+                return Fail("Completa el encuentro del bosque antes de explorar.", out error);
 
             preview = new Preview
             {
@@ -80,6 +84,7 @@ namespace IdleHeroFortress.Offline
             new OfflineExpeditionSimulator().Simulate(snapshot, territory, progress, heroes, enemies,
                 hours * 3600f, preview.Report, quick: true);
             preview.SimulatedSeconds = snapshot.Balance.Current.Seconds - start;
+            preview.Chapter = snapshot.ForestChapter;
             if (!(current.Balance.Current.Stall?.BossWave > 0))
                 preview.Stall = snapshot.Balance.Current.Stall;
             error = null;
@@ -113,6 +118,7 @@ namespace IdleHeroFortress.Offline
                 return Fail("El progreso guardado del territorio no está disponible.", out error);
 
             CopyWaveState(preview.Progress, candidateProgress);
+            candidate.ForestChapter = preview.Chapter;
             MirrorWaveState(candidate, candidateProgress);
             candidate.QuickExpeditionReadyAtUtcTicks = DateTime.UtcNow.Add(Cooldown).Ticks;
             candidate.Balance.Current.Seconds += preview.SimulatedSeconds;
@@ -136,6 +142,7 @@ namespace IdleHeroFortress.Offline
                 return Fail("No se pudo guardar la exploración. Puedes volver a intentarlo.", out error);
 
             CopyWaveState(candidateProgress, liveProgress);
+            live.ForestChapter = candidate.ForestChapter;
             MirrorWaveState(live, liveProgress);
             live.QuickExpeditionReadyAtUtcTicks = candidate.QuickExpeditionReadyAtUtcTicks;
             live.Balance = candidate.Balance;
@@ -162,7 +169,9 @@ namespace IdleHeroFortress.Offline
                     ? $"Mayor oleada vencida: {preview.Expedition.HighestClearedWave:N0}"
                     : "Sin oleadas vencidas."
             };
-            if (preview.Progress.RequiresManualRetry)
+            if (ForestStory.WaitingForPlayer(preview.Chapter))
+                lines.Add("La expedición se detiene para continuar la historia del bosque.");
+            else if (preview.Progress.RequiresManualRetry)
                 lines.Add($"Farmeo: {preview.Progress.FarmWave:N0} · Volver a intentar la oleada {preview.Progress.PendingRetryWave:N0}");
             else if (preview.Progress.IsFarming)
                 lines.Add($"Jefe pendiente: {preview.Progress.BlockedBossWave:N0} · Farmeo: {preview.Progress.FarmWave:N0}");
@@ -192,6 +201,7 @@ namespace IdleHeroFortress.Offline
             JsonUtility.ToJson(new SaveData
             {
                 Army = save.Army,
+                ForestChapter = save.ForestChapter,
                 HeroProgress = save.HeroProgress,
                 Equipment = save.Equipment,
                 TerritoryProgress = new List<TerritoryProgressData> { progress }

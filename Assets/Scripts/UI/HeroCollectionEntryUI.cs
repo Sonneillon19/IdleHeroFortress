@@ -31,6 +31,8 @@ namespace IdleHeroFortress.UI
 
         private HeroDefinition heroDefinition;
         internal Button RosterButton => rosterButton;
+        internal Button UpgradeButton => upgradeButton;
+        internal string HeroId => heroDefinition?.HeroId;
         private Action<HeroDefinition> onSelected;
         private Action<HeroDefinition> onUpgradeRequested;
         private Action<HeroDefinition> onRosterToggleRequested;

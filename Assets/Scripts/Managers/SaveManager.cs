@@ -58,7 +58,11 @@ namespace IdleHeroFortress.Managers
         /// </summary>
         public void CreateNewSave()
         {
-            CurrentSave = new SaveData { FirstRunTutorialPending = true };
+            CurrentSave = new SaveData
+            {
+                FirstRunTutorialPending = true,
+                ForestChapter = Progression.ForestChapter.ChooseStarter
+            };
             CurrentSave.EnsureDefaults();
         }
 
@@ -81,7 +85,7 @@ namespace IdleHeroFortress.Managers
                     return false;
 
                 Debug.LogWarning("[SaveManager] CurrentSave is null. Creating new save before saving.");
-                CurrentSave = new SaveData();
+                CreateNewSave();
             }
 
             return TrySaveSnapshot(CurrentSave, logSuccess);

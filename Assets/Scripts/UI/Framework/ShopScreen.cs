@@ -29,8 +29,8 @@ namespace IdleHeroFortress.UI.Framework
 
         private TMP_Text balance;
         private TMP_Text notice;
-        private Button single;
-        private Button batch;
+        private readonly Button[] singles = new Button[2];
+        private readonly Button[] batches = new Button[2];
         private RectTransform overlay;
         private RectTransform panel;
         private TMP_Text heading;
@@ -54,16 +54,11 @@ namespace IdleHeroFortress.UI.Framework
             background.color = Navy;
             Label(transform, "Tienda", 20, 12, 470, 85, 54, Cream);
             balance = Label(transform, "", 500, 12, 550, 85, 40, Cyan);
-            Frame(transform, 24, 110, 1032, 570, Slate);
-            Icon(transform, chestIcon, 52, 144, 242, 242);
-            Label(transform, "Cofre de héroes y equipo", 306, 138, 720, 84, 46, Gold);
-            Label(transform, $"Héroes {ChestService.HeroChance} %   ·   Equipo {100 - ChestService.HeroChance} %",
-                306, 222, 720, 64, 34, Cream);
-            Label(transform, $"Repetido  +1 pieza de evolución\n{HeroDefinition.PiecesPerEvolution} piezas suben la rareza\nPrismático repetido  +{HeroDefinition.MaxRarityCompensation} gemas",
-                306, 286, 720, 114, 30, Cream);
-            single = Purchase(52, 1);
-            batch = Purchase(554, ChestService.BatchSize);
-            notice = Label(transform, "", 48, 570, 984, 94, 32, Cream);
+            BuildChest(ChestType.Heroes, 110, "Cofre de héroes",
+                $"Repetido: +1 pieza · {HeroDefinition.PiecesPerEvolution} piezas suben la rareza\nPrismático repetido: +{HeroDefinition.MaxRarityCompensation} gemas", Gold);
+            BuildChest(ChestType.Equipment, 388, "Cofre de equipo",
+                "Armas y armaduras para tus héroes.\nMejora y fusiona las piezas en Forja.", Cyan);
+            notice = Label(transform, "", 48, 656, 984, 44, 30, Cream);
 
             Label(transform, "Más ofertas", 24, 698, 1032, 84, 38, Cream);
             string[] offers = { "Paquetes de gemas", "Bolsas de oro", "Polvo de forja" };
@@ -107,23 +102,36 @@ namespace IdleHeroFortress.UI.Framework
         {
             int gems = SaveManager.Instance?.CurrentSave?.Gems ?? 0;
             balance.text = $"{ResourceAmountFormatter.FormatAmount(gems)} gemas";
-            single.interactable = gems >= ChestService.Price;
-            batch.interactable = gems >= ChestService.Price * ChestService.BatchSize;
-            notice.text = batch.interactable ? "" : "Consigue más gemas en Misiones.";
+            bool canOpenBatch = gems >= ChestService.Price * ChestService.BatchSize;
+            foreach (var button in singles) button.interactable = gems >= ChestService.Price;
+            foreach (var button in batches) button.interactable = canOpenBatch;
+            notice.text = canOpenBatch ? "" : "Consigue más gemas en Misiones.";
         }
 
-        private Button Purchase(float x, int count)
+        private void BuildChest(ChestType type, float y, string title, string description, Color accent)
         {
-            var button = ActionButton(transform, x, 420, 474, 144,
+            Frame(transform, 24, y, 1032, 266, Slate);
+            Icon(transform, chestIcon, 48, y + 18, 144, 144);
+            Label(transform, title, 206, y + 8, 820, 68, 44, accent);
+            Label(transform, description, 206, y + 76, 820, 82, 29, Cream);
+            singles[(int)type] = Purchase(type, 52, y + 164, 1, accent);
+            batches[(int)type] = Purchase(type, 554, y + 164, ChestService.BatchSize, accent);
+        }
+
+        private Button Purchase(ChestType type, float x, float y, int count, Color accent)
+        {
+            var button = ActionButton(transform, x, y, 474, 90,
                 $"Abrir ×{count}\n{count * ChestService.Price} gemas");
-            button.onClick.AddListener(() => OpenChest(count));
+            button.name = $"Chest_{type}_{count}";
+            button.image.color = accent;
+            button.onClick.AddListener(() => OpenChest(type, count));
             return button;
         }
 
-        private void OpenChest(int count)
+        private void OpenChest(ChestType type, int count)
         {
             if (opening.IsPlaying || overlay.gameObject.activeSelf) return;
-            if (!ChestService.TryOpen(heroDatabase, count, out var rewards, out var error))
+            if (!ChestService.TryOpen(heroDatabase, type, count, out var rewards, out var error))
             {
                 notice.text = error;
                 return;
@@ -143,8 +151,9 @@ namespace IdleHeroFortress.UI.Framework
                     new Vector2(i % 2 == 0 ? -264 : 264, 470 - i / 2 * 230);
                 rect.sizeDelta = count == 1 ? new Vector2(780, 380) : new Vector2(512, 214);
             }
-            heading.text = count == 1 ? "Tu recompensa" : "Tus 10 recompensas";
-            summary.text = $"Piezas de evolución  +{pieces}   ·   Saldo  {ResourceAmountFormatter.FormatAmount(SaveManager.Instance.CurrentSave.Gems)} gemas";
+            heading.text = type == ChestType.Heroes ? "Cofre de héroes" : "Cofre de equipo";
+            string received = type == ChestType.Heroes ? $"Piezas de evolución +{pieces}" : $"Piezas de equipo +{count}";
+            summary.text = $"{received}   ·   Saldo  {ResourceAmountFormatter.FormatAmount(SaveManager.Instance.CurrentSave.Gems)} gemas";
             opening.PlayChest(count, skipped =>
             {
                 overlay.SetAsLastSibling();

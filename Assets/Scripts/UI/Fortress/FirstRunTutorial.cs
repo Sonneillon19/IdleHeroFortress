@@ -1,4 +1,10 @@
+using IdleHeroFortress.Army;
+using IdleHeroFortress.Characters;
+using IdleHeroFortress.Core;
+using IdleHeroFortress.Core.Events;
+using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.UI.Fortress.Barracks;
 using IdleHeroFortress.UI.Forge;
 using IdleHeroFortress.UI.Framework;
@@ -28,6 +34,13 @@ namespace IdleHeroFortress.UI.Fortress
         private readonly TMP_Text instruction;
         private readonly TMP_Text progress;
         private readonly TMP_Text action;
+        private readonly RectTransform banner;
+        private readonly RectTransform story;
+        private readonly TMP_Text chapterTitle;
+        private readonly TMP_Text chapterText;
+        private readonly Button[] choices = new Button[ForestStory.Heroes.Length];
+        private ForestChapter shownChapter;
+        private Save.SaveData storySave;
         private bool saveError;
         private Step shownStep = (Step)(-1);
 
@@ -41,7 +54,7 @@ namespace IdleHeroFortress.UI.Fortress
             guide.sortingOrder = canvas.sortingOrder + 10;
             root.gameObject.AddComponent<GraphicRaycaster>();
 
-            var banner = Image("Mensaje", root, Navy).rectTransform;
+            banner = Image("Mensaje", root, Navy).rectTransform;
             Place(banner, new Vector2(.035f, 1), new Vector2(.965f, 1));
             banner.offsetMin = new Vector2(0, -ResponsiveCombatLayout.CombatHeight + 18);
             banner.offsetMax = new Vector2(0, -ResponsiveCombatLayout.CombatHeight + 228);
@@ -67,6 +80,22 @@ namespace IdleHeroFortress.UI.Fortress
                     horizontal ? new Vector2(1, side) : new Vector2(side, 1));
                 edge.sizeDelta = horizontal ? new Vector2(0, 6) : new Vector2(6, 0);
             }
+            story = Image("Historia del bosque", root, new Color32(10, 24, 36, 222)).rectTransform;
+            Place(story, Vector2.zero, Vector2.one);
+            story.GetComponent<Image>().raycastTarget = true;
+            var panel = Image("Encuentro", story, Navy).rectTransform;
+            Place(panel, new Vector2(.055f, .12f), new Vector2(.945f, .88f));
+            chapterTitle = Label(panel, Gold, new Vector2(.04f, .84f), new Vector2(.96f, .97f), 52);
+            chapterText = Label(panel, Cream, new Vector2(.06f, .67f), new Vector2(.94f, .84f), 36);
+            for (int i = 0; i < choices.Length; i++)
+            {
+                var card = choices[i] = Button(panel, Vector2.zero, Vector2.one, new Color32(54, 83, 104, 255));
+                var portrait = Image("Retrato", card.transform, Color.white);
+                portrait.preserveAspect = true;
+                Place(portrait.rectTransform, new Vector2(.025f, .06f), new Vector2(.28f, .94f));
+                Label(card.transform, Cream, new Vector2(.30f, .53f), new Vector2(.97f, .94f), 42);
+                Label(card.transform, Gold, new Vector2(.30f, .06f), new Vector2(.97f, .51f), 33);
+            }
             Canvas.preWillRenderCanvases += Refresh;
             Refresh();
         }
@@ -82,11 +111,30 @@ namespace IdleHeroFortress.UI.Fortress
             if (root == null) return;
             var save = SaveManager.Instance?.CurrentSave;
             var screen = ScreenManager.Instance?.CurrentScreen;
-            bool visible = save?.FirstRunTutorialPending == true && screen != null &&
+            bool choice = save != null && ForestStory.IsChoice(save.ForestChapter);
+            bool training = save?.ForestChapter == ForestChapter.Training;
+            bool guide = save?.FirstRunTutorialPending == true && save.ForestChapter != ForestChapter.FirstPatrol;
+            bool visible = (choice || training || guide) && screen != null &&
                 screen.ScreenId != "developer_tools" && screen.ScreenId != "offline_progress" &&
                 screen is not ShopScreen { ShowingRewards: true } && screen is not ForgeScreen { ShowingFusion: true };
             if (root.gameObject.activeSelf != visible) root.gameObject.SetActive(visible);
             if (!visible) return;
+
+            story.gameObject.SetActive(choice);
+            banner.gameObject.SetActive(!choice);
+            if (choice)
+            {
+                highlight.gameObject.SetActive(false);
+                ShowStory(save);
+                return;
+            }
+            if (training)
+            {
+                shownStep = (Step)(-1);
+                progress.text = "Primera patrulla";
+                ShowTraining(save, screen);
+                return;
+            }
 
             var step = GetStep(save, screen);
             if (save.FirstRunTutorialStep != (int)step)
@@ -101,6 +149,104 @@ namespace IdleHeroFortress.UI.Fortress
                 progress.text = $"Guía  {(int)step + 1}/{(int)Step.Finish + 1}";
             }
             ShowStep(step, screen);
+        }
+
+        private void ShowStory(Save.SaveData save)
+        {
+            if (storySave == save && shownChapter == save.ForestChapter) return;
+            var database = Object.FindAnyObjectByType<HeroSpawner>()?.Database;
+            if (database == null) return;
+            storySave = save;
+            shownChapter = save.ForestChapter;
+            bool starter = shownChapter == ForestChapter.ChooseStarter;
+            bool first = shownChapter == ForestChapter.FirstRescue;
+            chapterTitle.text = starter ? "Elige a tu héroe" : first ? "El derrumbe" : "El último rescate";
+            chapterText.text = starter
+                ? "Una señal de auxilio llega desde Forgotten Forest. Dos compañeros siguen ahí fuera. ¿Quién irá a buscarlos?"
+                : first
+                    ? "Superaste la oleada 5. Dos voces se oyen entre las raíces. Elige a quién rescatar primero."
+                    : "Superaste la oleada 15. Una última señal te guía hasta tu compañero. Las raíces se mueven bajo tus pies.";
+
+            int count = 0;
+            foreach (var id in ForestStory.Heroes)
+                if (!save.UnlockedHeroes.Contains(id)) count++;
+            int index = 0;
+            foreach (var id in ForestStory.Heroes)
+            {
+                if (save.UnlockedHeroes.Contains(id)) continue;
+                var hero = database.GetHeroById(id);
+                if (hero == null) continue;
+                var card = choices[index++];
+                card.gameObject.SetActive(true);
+                card.name = "Reclutar " + id;
+                float top = .64f - (index - 1) * .205f;
+                if (count == 1) top = .45f;
+                Place((RectTransform)card.transform, new Vector2(.05f, top - .18f), new Vector2(.95f, top));
+                var portrait = card.transform.GetChild(0).GetComponent<Image>();
+                portrait.sprite = hero.Portrait != null ? hero.Portrait : hero.CombatSprite;
+                card.transform.GetChild(1).GetComponent<TMP_Text>().text = hero.HeroName;
+                string role = hero.Role == HeroRole.Tank ? "Defensa" : hero.Role == HeroRole.Support ? "Apoyo" : "Daño";
+                card.transform.GetChild(2).GetComponent<TMP_Text>().text = starter
+                    ? $"{role} · {hero.SkillName}" : $"Rescatar · +{ForestStory.RescueGems} gemas";
+                card.onClick.RemoveAllListeners();
+                card.onClick.AddListener(() => Recruit(hero));
+            }
+            for (; index < choices.Length; index++) choices[index].gameObject.SetActive(false);
+        }
+
+        private void Recruit(HeroDefinition hero)
+        {
+            var manager = SaveManager.Instance;
+            var save = manager?.CurrentSave;
+            if (save != storySave || save.ForestChapter != shownChapter) return;
+            var candidate = save.CreateSnapshot();
+            if (!ForestStory.Recruit(candidate, hero.HeroId)) return;
+            if (!manager.TrySaveSnapshot(candidate))
+            {
+                chapterText.text = "No se pudo guardar. Vuelve a tocar el retrato.";
+                return;
+            }
+
+            int previousGems = save.Gems;
+            save.ForestChapter = candidate.ForestChapter;
+            save.StarterHeroId = candidate.StarterHeroId;
+            save.AddUnlockedHeroIfMissing(hero.HeroId);
+            save.GetOrCreateHeroProgress(hero.HeroId);
+            save.Army.SelectedHeroIds = candidate.Army.SelectedHeroIds;
+            save.Army.RebuildCompatibilitySlots();
+            save.SetResourceAmount(ResourceType.Gems, candidate.Gems);
+            ArmyManager.Instance?.RefreshFromSave("ForestStory");
+            EventBus.Publish(new HeroStateChangedEvent(hero.HeroId, HeroStateChangeReason.Reward));
+            if (previousGems != save.Gems)
+                ResourceSystem.Instance?.PublishResourceChanged(ResourceType.Gems, previousGems, save.Gems);
+            story.gameObject.SetActive(false);
+        }
+
+        private void ShowTraining(Save.SaveData save, UIScreen screen)
+        {
+            if (screen is not BarracksScreen barracks)
+            {
+                Navigate(Heroes, "¡Primera patrulla superada! Ganaste 100 de oro. Abre Héroes para mejorar a tu combatiente.");
+                return;
+            }
+            if (barracks.ShowingArmy)
+            {
+                Prompt("Toca Héroes para ver a tu combatiente.", barracks.HeroesButton);
+                return;
+            }
+            if (UpgradeBatch.Quantity != 1)
+            {
+                Prompt("Toca el multiplicador hasta ver ×1 para comprar un nivel.", navigation?.QuantityButton);
+                return;
+            }
+            foreach (var entry in barracks.GetComponentsInChildren<HeroCollectionEntryUI>())
+            {
+                if (entry.HeroId != save.StarterHeroId) continue;
+                Prompt("Toca Mejorar ×1. Tu héroe ganará vida y daño antes de volver al bosque.",
+                    entry.UpgradeButton?.transform as RectTransform);
+                return;
+            }
+            Prompt("Mejora a tu héroe inicial para continuar la expedición.", null);
         }
 
         private static Step GetStep(Save.SaveData save, UIScreen screen)
@@ -140,7 +286,7 @@ namespace IdleHeroFortress.UI.Fortress
                     else
                     {
                         var entry = barracks.GetComponentInChildren<HeroCollectionEntryUI>();
-                        Prompt("Toca Añadir junto a un héroe. Puedes llevar a los tres al combate.",
+                        Prompt("Toca Añadir junto a un héroe para que entre en combate.",
                             entry?.RosterButton?.transform as RectTransform);
                     }
                     break;
@@ -178,7 +324,7 @@ namespace IdleHeroFortress.UI.Fortress
                     Navigate("shop", "El logro Primer cofre da 10 gemas en la oleada 10. Toca Tienda.");
                     break;
                 case Step.Forge:
-                    Navigate("ForgeScreen", "Con 10 gemas puedes abrir un cofre. Toca Forja para ver tu equipo.");
+                    Navigate("ForgeScreen", "Elige un cofre de héroes o de equipo por 10 gemas. Toca Forja para ver tu equipo.");
                     break;
                 case Step.Finish:
                     Prompt("En Forja mejoras tu equipo. Desde la oleada 25, Renacer desbloquea Mejoras.", null, "Jugar");
@@ -223,11 +369,14 @@ namespace IdleHeroFortress.UI.Fortress
         {
             var manager = SaveManager.Instance;
             var save = manager.CurrentSave;
+            bool training = save.ForestChapter == ForestChapter.Training;
+            if (training) save.ForestChapter = ForestChapter.Search;
             save.FirstRunTutorialPending = false;
             saveError = !manager.TrySave();
             if (saveError)
             {
                 save.FirstRunTutorialPending = true;
+                if (training) save.ForestChapter = ForestChapter.Training;
                 return;
             }
             root.gameObject.SetActive(false);

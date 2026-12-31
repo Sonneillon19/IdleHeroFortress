@@ -45,6 +45,8 @@ public sealed class MissionScreenUI : UIScreen
 
     protected override void OnOpen()
     {
+        if (MissionSystem.Instance != null)
+            MissionSystem.Instance.MissionsRefreshed += UpdateTitle;
         SelectType(defaultType);
     }
 
@@ -56,11 +58,13 @@ public sealed class MissionScreenUI : UIScreen
 
     protected override void OnClose()
     {
-        // Reservado para animaciones, popups internos o limpieza futura.
+        if (MissionSystem.Instance != null)
+            MissionSystem.Instance.MissionsRefreshed -= UpdateTitle;
     }
 
     private void OnDestroy()
     {
+        OnClose();
         if (dailyButton != null)
             dailyButton.onClick.RemoveListener(ShowDaily);
 
@@ -102,11 +106,9 @@ public sealed class MissionScreenUI : UIScreen
         StyleTab(achievementsButton, type == MissionType.Achievement);
         StyleTab(milestonesButton, type == MissionType.Milestone);
 
-        if (sectionTitleText != null)
-            sectionTitleText.text = GetTitle(type);
-
         if (missionList != null)
             missionList.SetMissionType(type);
+        UpdateTitle();
 
         if (dailySelected != null)
             dailySelected.SetActive(type == MissionType.Daily);
@@ -119,6 +121,19 @@ public sealed class MissionScreenUI : UIScreen
 
         if (milestonesSelected != null)
             milestonesSelected.SetActive(type == MissionType.Milestone);
+    }
+
+    private void UpdateTitle()
+    {
+        if (sectionTitleText == null) return;
+        if (selectedType != MissionType.Weekly || MissionSystem.Instance?.Database == null)
+        {
+            sectionTitleText.text = GetTitle(selectedType);
+            return;
+        }
+        var (completed, total, paid) = MissionSystem.Instance.WeeklyBonusStatus();
+        string bonus = paid ? "recibidas" : "al completar";
+        sectionTitleText.text = $"Semanales {completed}/{total} · +{MissionSystem.WeeklyBonusGems} gemas {bonus}";
     }
 
     private static void StyleTab(Button button, bool active)

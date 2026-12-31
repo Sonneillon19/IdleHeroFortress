@@ -38,13 +38,14 @@ namespace IdleHeroFortress.Progression
         }
     }
 
+    internal enum ChestType { Heroes, Equipment }
+
     internal static class ChestService
     {
         internal const int Price = 10;
-        internal const int HeroChance = 50;
         internal const int BatchSize = 10;
 
-        internal static bool TryOpen(HeroDatabase heroes, int count, out ChestReward[] rewards, out string error)
+        internal static bool TryOpen(HeroDatabase heroes, ChestType type, int count, out ChestReward[] rewards, out string error)
         {
             rewards = null;
             var manager = SaveManager.Instance;
@@ -54,8 +55,10 @@ namespace IdleHeroFortress.Progression
             var resources = ResourceSystem.Instance;
             error = "El cofre todavía no está disponible.";
             if (count != 1 && count != BatchSize) return false;
-            if (save == null || heroes == null || database == null || inventory == null || resources == null)
-                return false;
+            if (save == null || resources == null) return false;
+            if (type == ChestType.Heroes && heroes == null) return false;
+            if (type == ChestType.Equipment && (database == null || inventory == null)) return false;
+            if (type != ChestType.Heroes && type != ChestType.Equipment) return false;
 
             int gems = save.Gems;
             int price = count * Price;
@@ -65,24 +68,28 @@ namespace IdleHeroFortress.Progression
                 return false;
             }
 
-            var roster = heroes.Heroes.Where(h => h != null && h.IsCollectible).ToArray();
-            var items = database.EquipmentDefinitions.Where(e => e != null && !e.ExcludeFromChests &&
-                !string.IsNullOrWhiteSpace(e.EquipmentId) && e.Slot != EquipmentSlot.None).ToArray();
-            if (roster.Length == 0 || items.Length == 0) return false;
-
             // Draw in order so later copies see unlocks and evolutions from earlier draws.
             var candidate = save.CreateSnapshot();
             candidate.SetResourceAmount(ResourceType.Gems, gems - price);
-            var factory = new EquipmentFactory(inventory.RarityRuleSet);
             var batch = new ChestReward[count];
-            for (int i = 0; i < count; i++)
+            if (type == ChestType.Heroes)
             {
-                if (Random.Range(0, 100) < HeroChance)
+                var roster = heroes.Heroes.Where(h => h != null && h.IsCollectible &&
+                    ForestStory.CanDraw(save, h.HeroId)).ToArray();
+                if (roster.Length == 0) return false;
+                for (int i = 0; i < count; i++)
                 {
                     var hero = roster[Random.Range(0, roster.Length)];
                     batch[i] = new ChestReward(hero, candidate);
                 }
-                else
+            }
+            else
+            {
+                var items = database.EquipmentDefinitions.Where(e => e != null && !e.ExcludeFromChests &&
+                    !string.IsNullOrWhiteSpace(e.EquipmentId) && e.Slot != EquipmentSlot.None).ToArray();
+                if (items.Length == 0) return false;
+                var factory = new EquipmentFactory(inventory.RarityRuleSet);
+                for (int i = 0; i < count; i++)
                 {
                     var equipment = items[Random.Range(0, items.Length)];
                     var item = factory.Create(equipment).ToSaveData();

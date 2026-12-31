@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using IdleHeroFortress.Characters;
 using IdleHeroFortress.Managers;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Formatting;
 using TMPro;
@@ -98,11 +99,15 @@ namespace IdleHeroFortress.UI
                 if (!overlay.activeSelf) continue;
                 card.portrait.enabled = card.portrait.sprite != null;
                 card.portrait.color = owned ? Color.white : new Color32(7, 19, 30, 255);
-                card.label.text = owned ? card.hero.HeroName : "???  ·  " + RarityPalette.HeroLabel(card.hero.Rarity);
+                card.label.text = owned ? card.hero.HeroName : card.hero.HeroId == "bastion"
+                    ? "??? · Oleada 25"
+                    : ForestStory.IsCompanion(card.hero.HeroId)
+                        ? "??? · Rescate del bosque"
+                        : "???  ·  " + RarityPalette.HeroLabel(card.hero.Rarity);
             }
             buttonLabel.text = $"Colección {acquired}/{cards.Count}";
             heading.text = $"Colección de héroes   {acquired}/{cards.Count}";
-            hint.text = acquired == cards.Count ? "¡Colección completa!" : "Descubre nuevos héroes en los cofres de la Tienda.";
+            hint.text = acquired == cards.Count ? "¡Colección completa!" : "Rescata aliados en el bosque y abre cofres en la Tienda.";
         }
 
         private void Open()

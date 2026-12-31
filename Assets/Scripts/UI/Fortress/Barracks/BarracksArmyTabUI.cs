@@ -96,7 +96,6 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (armyData == null)
                 return;
 
-            int firstEmpty = ArmyManager.Instance.GetFirstEmptySlotIndex();
             foreach (ArmySlot slot in armyData.Slots)
             {
                 if (slot == null)
@@ -112,8 +111,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                     definition,
                     barracksController != null && barracksController.SelectedSlotIndex == slot.SlotIndex,
                     SelectSlot,
-                    RemoveSlot,
-                    slot.HasHero || slot.SlotIndex == firstEmpty);
+                    RemoveSlot);
             }
         }
 
@@ -127,8 +125,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             ArmySlot selected = armyData?.GetSlot(selectedSlotIndex);
             bool occupied = selected?.HasHero == true;
             HeroDefinition hero = occupied ? heroDatabase?.GetHeroById(selected.HeroId) : null;
-            bool available = selected != null && !selected.Locked &&
-                (occupied || selectedSlotIndex == ArmyManager.Instance.GetFirstEmptySlotIndex());
+            bool available = selected != null && !selected.Locked;
             if (assignSelectedHeroButton != null) assignSelectedHeroButton.interactable = available;
             if (removeSelectedSlotButton != null) removeSelectedSlotButton.interactable = occupied && available;
             if (assignLabel != null) assignLabel.text = occupied ? "Cambiar" : "Añadir";
@@ -162,7 +159,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 }
 
                 int power = CombatPowerCalculator.CalculateArmyPower(armyData, heroDatabase);
-                teamSummaryText.text = $"{filled}/{total}   ·   Poder {ResourceAmountFormatter.FormatAmount(power)}";
+                teamSummaryText.text = $"{filled}/{total}   ·   Poder {ResourceAmountFormatter.FormatAmount(power)}   ·   Arrastra para mover";
             }
         }
 
@@ -197,9 +194,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
             if (barracksController == null)
                 return;
 
-            if (barracksController.RemoveHeroFromSelectedSlot())
-                barracksController.SelectSlot(Mathf.Min(barracksController.SelectedSlotIndex,
-                    ArmyManager.Instance.GetSelectedHeroIds().Count));
+            barracksController.RemoveHeroFromSelectedSlot();
         }
 
         private void HandleArmyChanged(ArmyChangedEvent evt)

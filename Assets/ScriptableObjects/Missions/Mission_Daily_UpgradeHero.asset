@@ -26,3 +26,5 @@ MonoBehaviour:
   Rewards:
   - ResourceId: Gold
     Amount: 200
+  - ResourceId: Gems
+    Amount: 5

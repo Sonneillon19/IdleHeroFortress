@@ -4,6 +4,7 @@ using IdleHeroFortress.Core.Events;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Managers;
 using IdleHeroFortress.Offline;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -41,6 +42,7 @@ namespace IdleHeroFortress.Combat
         public bool IsFarming => ActiveProgress != null && ActiveProgress.IsFarming && !IsBossWave;
 
         private Coroutine initializationCoroutine;
+        private bool waitingForStory;
 
         private void Start()
         {
@@ -50,8 +52,14 @@ namespace IdleHeroFortress.Combat
         private void Update()
         {
             var save = SaveManager.Instance?.CurrentSave;
-            if (save != null && ActiveProgress != null && initializationCoroutine == null)
-                save.Balance.Current.Seconds += Time.deltaTime;
+            if (save == null || ActiveProgress == null || initializationCoroutine != null) return;
+            if (waitingForStory)
+            {
+                if (!ForestStory.WaitingForPlayer(save.ForestChapter))
+                    StartWave(ActiveProgress.CurrentWave);
+                return;
+            }
+            save.Balance.Current.Seconds += Time.deltaTime;
         }
 
         private IEnumerator InitializeWaveRoutine()
@@ -201,6 +209,10 @@ namespace IdleHeroFortress.Combat
             }
 
             progress.AdvanceAfterVictory(CurrentWave, IsBossWave, territory.FarmVictoriesBeforeBossRetry);
+            var save = SaveManager.Instance?.CurrentSave;
+            if (save?.ForestChapter == ForestChapter.FirstPatrol && progress.HighestWaveReached > 1 &&
+                progress.TerritoryId == ForestStory.TerritoryId)
+                Economy.Resources.ResourceSystem.Instance?.Add(Economy.Resources.ResourceType.Gold, ForestStory.TrainingGold);
             StartWave(progress.CurrentWave);
         }
 
@@ -324,7 +336,13 @@ namespace IdleHeroFortress.Combat
             EnemiesRequiredThisWave = CalculateEnemiesForWave(CurrentWave);
             DefeatedEnemiesInWave = 0;
 
-            SaveWaveProgressIfNeeded(writeToDisk && saveOnWaveStart);
+            waitingForStory = ForestStory.Advance(SaveManager.Instance?.CurrentSave, ActiveProgress);
+            SaveWaveProgressIfNeeded(writeToDisk && (saveOnWaveStart || waitingForStory));
+            if (waitingForStory)
+            {
+                PublishProgress();
+                return;
+            }
             EventBus.Publish(new WaveStartedEvent(CurrentWave));
             PublishProgress();
 

@@ -92,6 +92,8 @@ namespace IdleHeroFortress.Characters
             var save = SaveManager.Instance.CurrentSave;
             save.GetTerritoryProgress(save.ActiveTerritoryId)?.RecordGoldInvestment(upgradeCost);
             progress.Level = previousLevel + count;
+            if (save.ForestChapter == ForestChapter.Training && save.StarterHeroId == heroId)
+                save.ForestChapter = ForestChapter.Search;
             SaveManager.Instance.Save();
 
             EventBus.Publish(new HeroLevelChangedEvent(

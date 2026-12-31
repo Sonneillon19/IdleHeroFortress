@@ -22,6 +22,8 @@ namespace IdleHeroFortress.Save
         public long DungeonReadyAtUtcTicks;
         public bool FirstRunTutorialPending;
         public int FirstRunTutorialStep;
+        public Progression.ForestChapter ForestChapter;
+        public string StarterHeroId;
         public bool FirstBossEscapeHintShown;
         public RenacerBalance Balance = new();
 
@@ -38,6 +40,7 @@ namespace IdleHeroFortress.Save
         public List<ProducerProgressData> Producers = new();
 
         public List<MissionProgressData> MissionProgress = new();
+        public string WeeklyBonusKey;
 
         public string ActiveTerritoryId;
         public List<TerritoryProgressData> TerritoryProgress = new();
@@ -128,7 +131,8 @@ namespace IdleHeroFortress.Save
             ProgressFlags ??= new List<string>();
 
             EnsureLegacyResourcesMigrated();
-            EnsureInitialHeroesUnlocked();
+            if (ForestChapter == Progression.ForestChapter.Legacy)
+                EnsureInitialHeroesUnlocked();
 
             Profile ??= new PlayerProfileData();
             Profile.EnsureDefaults();
@@ -606,7 +610,7 @@ namespace IdleHeroFortress.Save
         public int MaxRosterSize = DefaultMaxRosterSize;
         public List<string> SelectedHeroIds = new();
 
-        // Kept temporarily for backwards-compatible save migration and old UI code.
+        // The roster lists deployed heroes. Slots also preserve gaps in the formation.
         public List<ArmySlotSaveData> ActiveSlots = new();
 
         public void EnsureDefaults()
@@ -667,18 +671,60 @@ namespace IdleHeroFortress.Save
 
         public void RebuildCompatibilitySlots()
         {
-            ActiveSlots.Clear();
-            for (int index = 0; index < MaxRosterSize; index++)
+            if (SlotsMatchRoster()) return;
+            var missing = new HashSet<string>(SelectedHeroIds);
+            var slots = new ArmySlotSaveData[MaxRosterSize];
+            foreach (var slot in ActiveSlots)
             {
-                ActiveSlots.Add(new ArmySlotSaveData
+                if (slot == null || slot.SlotIndex < 0 || slot.SlotIndex >= slots.Length ||
+                    slots[slot.SlotIndex] != null) continue;
+                if (!missing.Remove(slot.HeroId))
                 {
-                    SlotIndex = index,
-                    HeroId = index < SelectedHeroIds.Count ? SelectedHeroIds[index] : string.Empty,
-                    Column = index % 5,
-                    Row = index / 5,
-                    Locked = false
-                });
+                    if (!slot.Locked) continue;
+                    slot.HeroId = string.Empty;
+                }
+                slots[slot.SlotIndex] = slot;
             }
+
+            // Old saves only have an ordered roster. Fill free positions in that order.
+            int next = 0;
+            foreach (string id in SelectedHeroIds)
+            {
+                if (!missing.Remove(id)) continue;
+                while (next < slots.Length && slots[next] != null) next++;
+                if (next < slots.Length) slots[next] = new ArmySlotSaveData { HeroId = id };
+            }
+            ActiveSlots.Clear();
+            for (int index = 0; index < slots.Length; index++)
+            {
+                var slot = slots[index] ?? new ArmySlotSaveData { HeroId = string.Empty };
+                slot.SlotIndex = index;
+                slot.Column = index % 5;
+                slot.Row = index / 5;
+                ActiveSlots.Add(slot);
+            }
+            UpdateRosterFromSlots();
+        }
+
+        internal void UpdateRosterFromSlots()
+        {
+            SelectedHeroIds.Clear();
+            foreach (var slot in ActiveSlots)
+                if (slot.HasHero) SelectedHeroIds.Add(slot.HeroId);
+        }
+
+        private bool SlotsMatchRoster()
+        {
+            if (ActiveSlots.Count != MaxRosterSize) return false;
+            int hero = 0;
+            for (int i = 0; i < ActiveSlots.Count; i++)
+            {
+                var slot = ActiveSlots[i];
+                if (slot == null || slot.SlotIndex != i) return false;
+                if (!slot.HasHero) continue;
+                if (hero >= SelectedHeroIds.Count || SelectedHeroIds[hero++] != slot.HeroId) return false;
+            }
+            return hero == SelectedHeroIds.Count;
         }
     }
 

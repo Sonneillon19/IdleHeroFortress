@@ -7,6 +7,7 @@ using IdleHeroFortress.Economy.Resources;
 using IdleHeroFortress.Enemies;
 using IdleHeroFortress.Gameplay.Encounters;
 using IdleHeroFortress.Loot;
+using IdleHeroFortress.Progression;
 using IdleHeroFortress.Progression.Territories;
 using IdleHeroFortress.Save;
 using UnityEngine;
@@ -67,6 +68,7 @@ namespace IdleHeroFortress.Offline
                 enemies == null || !enemies.SupportsOfflineSimulation)
                 return false;
 
+            if (ForestStory.Advance(save, progress)) return false;
             var party = BuildParty(save, heroes, territory, progress);
             if (party.Count == 0)
                 return false;
@@ -123,6 +125,12 @@ namespace IdleHeroFortress.Offline
                 if (progress.IsFarming) expedition.FarmVictories++;
                 else expedition.WavesCleared++;
                 progress.AdvanceAfterVictory(wave, context.IsBoss, territory.FarmVictoriesBeforeBossRetry);
+                if (ForestStory.Advance(save, progress))
+                {
+                    if (save.ForestChapter == ForestChapter.Training)
+                        AddReward(rewards, ResourceType.Gold, ForestStory.TrainingGold);
+                    break;
+                }
             }
 
             if (expedition == null)
@@ -141,13 +149,12 @@ namespace IdleHeroFortress.Offline
             SaveData save, HeroSpawner spawner, TerritoryDefinition territory, TerritoryProgressData progressSnapshot)
         {
             var party = new List<(HeroSkillStats, HeroRuntimeStats, Vector3)>();
-            int index = 0;
             foreach (ArmySlot assignment in ArmyData.FromSaveData(save.Army).Slots)
             {
                 if (!assignment.HasHero)
                     continue;
 
-                BoardSlot slot = spawner.Board.GetSlotByDeploymentIndex(index++);
+                BoardSlot slot = spawner.Board.GetSlotByDeploymentIndex(assignment.SlotIndex);
                 if (slot == null)
                     break;
 

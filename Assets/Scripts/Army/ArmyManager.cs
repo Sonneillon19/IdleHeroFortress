@@ -106,12 +106,15 @@ namespace IdleHeroFortress.Army
             SaveData save = CurrentSave;
             if (save == null) return false;
             save.EnsureDefaults();
-            List<string> roster = save.Army.SelectedHeroIds;
-            if (fromIndex < 0 || fromIndex >= roster.Count || toIndex < 0 || toIndex >= roster.Count)
+            var slots = save.Army.ActiveSlots.FindAll(slot => slot.HasHero);
+            if (fromIndex < 0 || fromIndex >= slots.Count || toIndex < 0 || toIndex >= slots.Count)
                 return false;
-            string hero = roster[fromIndex];
-            roster.RemoveAt(fromIndex);
-            roster.Insert(toIndex, hero);
+            string hero = slots[fromIndex].HeroId;
+            int step = fromIndex < toIndex ? 1 : -1;
+            for (int i = fromIndex; i != toIndex; i += step)
+                slots[i].HeroId = slots[i + step].HeroId;
+            slots[toIndex].HeroId = hero;
+            save.Army.UpdateRosterFromSlots();
             PersistAndNotify("ReorderRoster");
             return true;
         }
@@ -119,14 +122,7 @@ namespace IdleHeroFortress.Army
         // Backwards-compatible APIs used by the existing Barracks UI.
         public bool AssignHeroToSlot(string heroId, int slotIndex)
         {
-            if (!TryGetValidSaveAndHero(heroId, out SaveData save)) return false;
-            List<string> roster = save.Army.SelectedHeroIds;
-            roster.Remove(heroId);
-            int insertIndex = Mathf.Clamp(slotIndex, 0, Mathf.Min(roster.Count, save.Army.MaxRosterSize - 1));
-            if (roster.Count >= save.Army.MaxRosterSize) roster.RemoveAt(roster.Count - 1);
-            roster.Insert(insertIndex, heroId);
-            PersistAndNotify("AssignHeroToSlot");
-            return true;
+            return ReplaceHeroInSlot(heroId, slotIndex);
         }
 
         public bool AssignHeroToFirstEmptySlot(string heroId) => AddHeroToRoster(heroId);
@@ -134,14 +130,14 @@ namespace IdleHeroFortress.Army
         public bool ReplaceHeroInSlot(string heroId, int slotIndex)
         {
             if (!TryGetValidSaveAndHero(heroId, out SaveData save)) return false;
-            List<string> roster = save.Army.SelectedHeroIds;
-            if (slotIndex < 0 || slotIndex >= roster.Count) return false;
+            var destination = save.Army.GetSlot(slotIndex);
+            if (destination == null || destination.Locked) return false;
+            var previous = save.Army.ActiveSlots.Find(slot => slot.HeroId == heroId);
+            if (previous == destination) return true;
+            if (previous != null) return SwapSlots(previous.SlotIndex, slotIndex);
 
-            int previousIndex = roster.IndexOf(heroId);
-            if (previousIndex == slotIndex) return true;
-            if (previousIndex >= 0) return SwapSlots(previousIndex, slotIndex);
-
-            roster[slotIndex] = heroId;
+            destination.HeroId = heroId;
+            save.Army.UpdateRosterFromSlots();
             PersistAndNotify("AssignHeroToSlot");
             return true;
         }
@@ -151,8 +147,10 @@ namespace IdleHeroFortress.Army
             SaveData save = CurrentSave;
             if (save == null) return false;
             save.EnsureDefaults();
-            if (slotIndex < 0 || slotIndex >= save.Army.SelectedHeroIds.Count) return false;
-            save.Army.SelectedHeroIds.RemoveAt(slotIndex);
+            var slot = save.Army.GetSlot(slotIndex);
+            if (slot == null || slot.Locked || !slot.HasHero) return false;
+            slot.HeroId = string.Empty;
+            save.Army.UpdateRosterFromSlots();
             PersistAndNotify("RemoveHeroFromSlot");
             return true;
         }
@@ -162,10 +160,13 @@ namespace IdleHeroFortress.Army
             SaveData save = CurrentSave;
             if (save == null) return false;
             save.EnsureDefaults();
-            List<string> roster = save.Army.SelectedHeroIds;
-            if (firstSlotIndex < 0 || secondSlotIndex < 0 || firstSlotIndex >= roster.Count || secondSlotIndex >= roster.Count)
+            var first = save.Army.GetSlot(firstSlotIndex);
+            var second = save.Army.GetSlot(secondSlotIndex);
+            if (first == null || second == null || first.Locked || second.Locked ||
+                first == second || (!first.HasHero && !second.HasHero))
                 return false;
-            (roster[firstSlotIndex], roster[secondSlotIndex]) = (roster[secondSlotIndex], roster[firstSlotIndex]);
+            (first.HeroId, second.HeroId) = (second.HeroId, first.HeroId);
+            save.Army.UpdateRosterFromSlots();
             PersistAndNotify("SwapSlots");
             return true;
         }
@@ -175,9 +176,7 @@ namespace IdleHeroFortress.Army
             SaveData save = CurrentSave;
             if (save == null) return string.Empty;
             save.EnsureDefaults();
-            return slotIndex >= 0 && slotIndex < save.Army.SelectedHeroIds.Count
-                ? save.Army.SelectedHeroIds[slotIndex]
-                : string.Empty;
+            return save.Army.GetSlot(slotIndex)?.HeroId ?? string.Empty;
         }
 
         public int GetFirstEmptySlotIndex()
@@ -185,9 +184,7 @@ namespace IdleHeroFortress.Army
             SaveData save = CurrentSave;
             if (save == null) return -1;
             save.EnsureDefaults();
-            return save.Army.SelectedHeroIds.Count < save.Army.MaxRosterSize
-                ? save.Army.SelectedHeroIds.Count
-                : -1;
+            return save.Army.ActiveSlots.Find(slot => !slot.HasHero && !slot.Locked)?.SlotIndex ?? -1;
         }
 
         public bool IsHeroInActiveArmy(string heroId)

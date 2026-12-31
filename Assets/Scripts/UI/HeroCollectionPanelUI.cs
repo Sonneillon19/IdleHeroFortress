@@ -84,7 +84,7 @@ namespace IdleHeroFortress.UI
                     !rosterFull,
                     OpenEquipment,
                     slot.HasValue,
-                    slot.HasValue && slot.Value < selectedCount);
+                    slot.HasValue && !string.IsNullOrEmpty(army?.GetHeroInSlot(slot.Value)));
             }
         }
 
@@ -143,9 +143,7 @@ namespace IdleHeroFortress.UI
             if (hero == null || ArmyManager.Instance == null) return;
             if (barracks?.ChoosingSlot is int slot)
             {
-                bool assigned = slot == ArmyManager.Instance.GetFirstEmptySlotIndex()
-                    ? ArmyManager.Instance.AddHeroToRoster(hero.HeroId)
-                    : ArmyManager.Instance.ReplaceHeroInSlot(hero.HeroId, slot);
+                bool assigned = ArmyManager.Instance.ReplaceHeroInSlot(hero.HeroId, slot);
                 if (assigned) barracks.ShowArmyTab();
                 return;
             }

@@ -85,13 +85,14 @@ namespace IdleHeroFortress.Army
             foreach (ArmySlot armySlot in army.Slots)
             {
                 if (armySlot == null || !armySlot.HasHero) continue;
-                BoardSlot boardSlot = boardManager.GetSlotByDeploymentIndex(deploymentIndex++);
+                BoardSlot boardSlot = boardManager.GetSlotByDeploymentIndex(armySlot.SlotIndex);
                 if (boardSlot == null)
                 {
                     Debug.LogWarning("[ArmyDeploymentSystem] Roster exceeds board capacity.", this);
                     break;
                 }
                 heroSpawner.SpawnHeroByIdAtSlot(armySlot.HeroId, boardSlot);
+                deploymentIndex++;
             }
 
             Debug.Log($"[ArmyDeploymentSystem] Expedition roster deployed: {deploymentIndex}/{boardManager.Capacity}.", this);

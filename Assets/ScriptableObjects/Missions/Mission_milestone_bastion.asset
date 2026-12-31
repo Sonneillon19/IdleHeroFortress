@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MissionDefinition
   MissionId: milestone_bastion
   DisplayName: Guardián de corteza
-  Description: Llega a la oleada 15 en Forgotten Forest.
+  Description: Llega a la oleada 25 en Forgotten Forest.
   MissionType: 3
   ResetType: 0
   SortOrder: 10
   ObjectiveType: 1
   TargetId: forgotten_forest
-  RequiredAmount: 15
+  RequiredAmount: 25
   StartsUnlocked: 1
   RequiredFortressRating: 0
   HeroReward: {fileID: 11400000, guid: dcd76617980044df95dc60b8494c08d0, type: 2}

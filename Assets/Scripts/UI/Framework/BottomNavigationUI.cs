@@ -44,6 +44,7 @@ namespace IdleHeroFortress.UI.Framework
         private DungeonShortcut dungeon;
         private Tab shopTab;
         private GameObject quantityButton;
+        internal RectTransform QuantityButton => quantityButton?.transform as RectTransform;
         private RectTransform animatedIcon;
         private Coroutine iconRoutine;
 

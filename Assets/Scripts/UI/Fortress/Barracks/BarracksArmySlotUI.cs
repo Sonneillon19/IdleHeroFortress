@@ -6,11 +6,12 @@ using IdleHeroFortress.Save;
 using IdleHeroFortress.UI.Formatting;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace IdleHeroFortress.UI.Fortress.Barracks
 {
-    public sealed class BarracksArmySlotUI : MonoBehaviour
+    public sealed class BarracksArmySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [Header("Labels")]
         [SerializeField] private TMP_Text slotTitleText;
@@ -27,11 +28,17 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
         [SerializeField] private Button removeButton;
 
         private int slotIndex;
+        private string heroId;
+        private Image dragPortrait;
+        private RectTransform dragCanvas;
+        private ScrollRect scroll;
+        private int dragPointer;
         private Action<int> onSelected;
         private Action<int> onRemoveRequested;
 
         private void Awake()
         {
+            scroll = GetComponentInParent<ScrollRect>();
             if (selectButton != null)
                 selectButton.onClick.AddListener(HandleSelectClicked);
 
@@ -70,6 +77,7 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
                 selectedIndicator.SetActive(isSelected);
 
             bool hasHero = heroDefinition != null;
+            heroId = hasHero && !slot.Locked ? heroDefinition.HeroId : null;
             if (slotTitleText != null)
                 slotTitleText.text = slot.Locked ? "Bloqueado" : hasHero && heroDefinition.Portrait == null
                     ? heroDefinition.HeroName : !hasHero && available ? "+" : string.Empty;
@@ -100,6 +108,68 @@ namespace IdleHeroFortress.UI.Fortress.Barracks
 
             if (removeButton != null)
                 removeButton.interactable = hasHero && !slot.Locked;
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (dragPortrait != null || eventData.button != PointerEventData.InputButton.Left)
+                return;
+            if (heroId == null)
+            {
+                scroll?.OnBeginDrag(eventData);
+                return;
+            }
+            if (removeButton != null && eventData.pointerPress == removeButton.gameObject) return;
+            var canvas = GetComponentInParent<Canvas>()?.rootCanvas;
+            if (canvas == null) return;
+            eventData.eligibleForClick = false;
+            dragPointer = eventData.pointerId;
+            dragCanvas = (RectTransform)canvas.transform;
+            dragPortrait = new GameObject("Héroe en movimiento", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            dragPortrait.transform.SetParent(dragCanvas, false);
+            dragPortrait.raycastTarget = false;
+            dragPortrait.sprite = portraitImage?.sprite;
+            dragPortrait.preserveAspect = true;
+            dragPortrait.color = new Color(1f, 1f, 1f, .85f);
+            dragPortrait.rectTransform.sizeDelta = new Vector2(134, 134);
+            OnDrag(eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (heroId == null)
+            {
+                scroll?.OnDrag(eventData);
+                return;
+            }
+            if (dragPortrait == null || dragPointer != eventData.pointerId) return;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                dragCanvas, eventData.position, eventData.pressEventCamera, out var point))
+                dragPortrait.rectTransform.localPosition = point;
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (heroId == null)
+            {
+                scroll?.OnEndDrag(eventData);
+                return;
+            }
+            if (dragPortrait == null || dragPointer != eventData.pointerId) return;
+            ClearDrag();
+            var target = eventData.pointerCurrentRaycast.gameObject?.GetComponentInParent<BarracksArmySlotUI>();
+            if (target == null || target == this || target.transform.parent != transform.parent) return;
+            var army = ArmyManager.Instance;
+            if (army?.GetHeroInSlot(slotIndex) == heroId)
+                army.SwapSlots(slotIndex, target.slotIndex);
+        }
+
+        private void OnDisable() => ClearDrag();
+
+        private void ClearDrag()
+        {
+            if (dragPortrait != null) Destroy(dragPortrait.gameObject);
+            dragPortrait = null;
         }
 
         private int GetHeroLevel(string heroId)

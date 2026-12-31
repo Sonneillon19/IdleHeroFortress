@@ -35,6 +35,42 @@ public sealed class MissionSystem : MonoBehaviour
     public event Action MissionsRefreshed;
 
     public MissionDatabase Database => missionDatabase;
+    internal const int WeeklyBonusGems = 30;
+
+    internal (int completed, int total, bool paid) WeeklyBonusStatus()
+    {
+        int completed = 0;
+        int total = 0;
+        foreach (var mission in missionDatabase.Missions)
+        {
+            if (mission == null || mission.MissionType != MissionType.Weekly || !mission.IsValid()) continue;
+            total++;
+            if (progressByMissionId.TryGetValue(mission.MissionId, out var progress) &&
+                progress.CurrentAmount >= mission.RequiredAmount)
+                completed++;
+        }
+        return (completed, total, initializedSave?.WeeklyBonusKey == GetResetKey(MissionResetType.Weekly));
+    }
+
+    private void CheckWeeklyBonus()
+    {
+        var save = initializedSave;
+        if (save == null || save.WeeklyBonusKey == GetResetKey(MissionResetType.Weekly)) return;
+        var (completed, total, _) = WeeklyBonusStatus();
+        if (total == 0 || completed != total || save.Gems > int.MaxValue - WeeklyBonusGems) return;
+
+        int previous = save.Gems;
+        string previousKey = save.WeeklyBonusKey;
+        save.WeeklyBonusKey = GetResetKey(MissionResetType.Weekly);
+        save.SetResourceAmount(ResourceType.Gems, previous + WeeklyBonusGems);
+        if (!SaveManager.Instance.TrySave(logSuccess: false))
+        {
+            save.WeeklyBonusKey = previousKey;
+            save.SetResourceAmount(ResourceType.Gems, previous);
+            return;
+        }
+        ResourceSystem.Instance?.PublishResourceChanged(ResourceType.Gems, previous, save.Gems);
+    }
 
     private void Awake()
     {
@@ -181,6 +217,7 @@ public sealed class MissionSystem : MonoBehaviour
         if (!changedAnyMission)
             return;
 
+        CheckWeeklyBonus();
         SaveProgress();
         MissionsRefreshed?.Invoke();
     }
@@ -267,6 +304,7 @@ public sealed class MissionSystem : MonoBehaviour
         if (previousAmount < mission.RequiredAmount && progress.CurrentAmount >= mission.RequiredAmount)
             PublishMissionCompleted(mission.MissionId);
 
+        CheckWeeklyBonus();
         SaveProgress(force: true);
         MissionsRefreshed?.Invoke();
         return true;
@@ -380,6 +418,7 @@ public sealed class MissionSystem : MonoBehaviour
         initializedSave = saveData;
         lastResetCheck = today;
 
+        CheckWeeklyBonus();
         if (changed)
             SaveProgress(force: true);
     }
